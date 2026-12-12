@@ -1,17 +1,90 @@
-import { healthResponseSchema, type HealthResponse } from '@cupoflow/shared';
+import {
+  availabilityResponseSchema,
+  healthResponseSchema,
+  publicAppointmentViewSchema,
+  publicTenantProfileSchema,
+  waitlistEntryResponseSchema,
+  type AvailabilityResponse,
+  type CreatePublicBookingInput,
+  type CreateWaitlistEntryInput,
+  type HealthResponse,
+  type PublicAppointmentView,
+  type PublicTenantProfile,
+  type WaitlistEntryResponse,
+} from '@cupoflow/shared';
 
-const DEFAULT_API_URL = 'http://localhost:3001/api/v1';
+interface SafeParseSchema<T> {
+  safeParse(input: unknown): { success: true; data: T } | { success: false };
+}
+
+export const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api/v1';
+
+export interface ApiFieldError {
+  path: string;
+  message: string;
+}
+
+export class ApiError extends Error {
+  constructor(
+    public readonly status: number,
+    message: string,
+    public readonly fieldErrors: ApiFieldError[] = [],
+  ) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
 
 export interface HealthFetchResult {
   health: HealthResponse | null;
   error: string | null;
 }
 
-export async function fetchHealthStatus(): Promise<HealthFetchResult> {
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? DEFAULT_API_URL;
-
+async function parseErrorPayload(response: Response): Promise<ApiError> {
   try {
-    const response = await fetch(`${apiUrl}/health`, {
+    const payload = (await response.json()) as {
+      message?: string | string[];
+      errors?: ApiFieldError[];
+    };
+    const rawMessage = Array.isArray(payload.message)
+      ? payload.message.join(', ')
+      : payload.message;
+    return new ApiError(
+      response.status,
+      rawMessage ?? `Error HTTP ${response.status}`,
+      payload.errors ?? [],
+    );
+  } catch {
+    return new ApiError(response.status, `Error HTTP ${response.status}`);
+  }
+}
+
+async function requestAndParse<T>(
+  url: string,
+  schema: SafeParseSchema<T>,
+  init?: RequestInit,
+): Promise<T> {
+  const response = await fetch(url, {
+    ...init,
+    cache: 'no-store',
+  });
+
+  if (!response.ok) {
+    throw await parseErrorPayload(response);
+  }
+
+  const payload: unknown = await response.json();
+  const parsed = schema.safeParse(payload);
+  if (!parsed.success) {
+    throw new ApiError(502, 'La respuesta de la API no coincide con el contrato esperado.');
+  }
+  return parsed.data;
+}
+
+export async function fetchHealthStatus(): Promise<HealthFetchResult> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/health`, {
       cache: 'no-store',
     });
 
@@ -36,4 +109,100 @@ export async function fetchHealthStatus(): Promise<HealthFetchResult> {
       error: message,
     };
   }
+}
+
+export async function fetchPublicTenantProfile(
+  slug: string,
+): Promise<PublicTenantProfile | null> {
+  try {
+    return await requestAndParse(
+      `${API_BASE_URL}/public/tenants/${encodeURIComponent(slug)}`,
+      publicTenantProfileSchema,
+    );
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) {
+      return null;
+    }
+    throw error;
+  }
+}
+
+export async function fetchPublicAvailability(
+  slug: string,
+  query: { date: string; serviceId: string; specialistId?: string },
+): Promise<AvailabilityResponse> {
+  const params = new URLSearchParams({
+    date: query.date,
+    serviceId: query.serviceId,
+  });
+  if (query.specialistId) {
+    params.set('specialistId', query.specialistId);
+  }
+
+  return requestAndParse(
+    `${API_BASE_URL}/public/tenants/${encodeURIComponent(slug)}/availability?${params.toString()}`,
+    availabilityResponseSchema,
+  );
+}
+
+export async function createPublicBooking(
+  slug: string,
+  input: CreatePublicBookingInput,
+): Promise<PublicAppointmentView> {
+  return requestAndParse(
+    `${API_BASE_URL}/public/tenants/${encodeURIComponent(slug)}/bookings`,
+    publicAppointmentViewSchema,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    },
+  );
+}
+
+export async function joinPublicWaitlist(
+  slug: string,
+  input: CreateWaitlistEntryInput,
+): Promise<WaitlistEntryResponse> {
+  return requestAndParse(
+    `${API_BASE_URL}/public/tenants/${encodeURIComponent(slug)}/waitlist`,
+    waitlistEntryResponseSchema,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    },
+  );
+}
+
+export async function fetchPublicAppointment(
+  token: string,
+): Promise<PublicAppointmentView | null> {
+  try {
+    return await requestAndParse(
+      `${API_BASE_URL}/public/appointments/${encodeURIComponent(token)}`,
+      publicAppointmentViewSchema,
+    );
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) {
+      return null;
+    }
+    throw error;
+  }
+}
+
+export async function confirmPublicAppointment(token: string): Promise<PublicAppointmentView> {
+  return requestAndParse(
+    `${API_BASE_URL}/public/appointments/${encodeURIComponent(token)}/confirm`,
+    publicAppointmentViewSchema,
+    { method: 'POST' },
+  );
+}
+
+export async function cancelPublicAppointment(token: string): Promise<PublicAppointmentView> {
+  return requestAndParse(
+    `${API_BASE_URL}/public/appointments/${encodeURIComponent(token)}/cancel`,
+    publicAppointmentViewSchema,
+    { method: 'POST' },
+  );
 }

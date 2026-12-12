@@ -1,4 +1,13 @@
-import { Activity, CalendarClock, Database, Layers, Server } from 'lucide-react';
+import Link from 'next/link';
+import {
+  Activity,
+  ArrowRight,
+  CalendarClock,
+  Database,
+  Layers,
+  LayoutDashboard,
+  Server,
+} from 'lucide-react';
 import { fetchHealthStatus } from '@/lib/api-client';
 
 export const dynamic = 'force-dynamic';
@@ -35,9 +44,22 @@ export default async function HomePage() {
               </p>
             </div>
           </div>
-          <span className="rounded-md border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-600">
-            Fase 0 — Entorno base
-          </span>
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              href="/book/clinica-aura"
+              className="inline-flex items-center gap-2 rounded-lg bg-teal-700 px-4 py-2 text-sm font-medium text-white transition hover:bg-teal-800"
+            >
+              Reservar en Clínica Aura
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+            <Link
+              href="/login"
+              className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+            >
+              <LayoutDashboard className="h-4 w-4" />
+              Panel operativo
+            </Link>
+          </div>
         </header>
 
         <section className="grid gap-6 md:grid-cols-3">
@@ -97,7 +119,9 @@ export default async function HomePage() {
                 <p className="mt-1 text-lg font-semibold text-slate-900">
                   {health.status === 'ok' ? '200 OK' : 'Degraded'}
                 </p>
-                <p className="mt-1 text-xs text-slate-500">Uptime: {health.uptimeSeconds}s</p>
+                <p className="mt-1 text-xs text-slate-500 tabular-nums">
+                  Uptime: {health.uptimeSeconds}s
+                </p>
               </div>
 
               <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
@@ -107,7 +131,7 @@ export default async function HomePage() {
                   </p>
                   <StatusBadge status={health.services.database.status} />
                 </div>
-                <p className="mt-2 text-sm font-medium text-slate-800">
+                <p className="mt-2 text-sm font-medium text-slate-800 tabular-nums">
                   {health.services.database.latencyMs !== undefined
                     ? `Latencia: ${health.services.database.latencyMs} ms`
                     : (health.services.database.error ?? 'Sin respuesta')}
@@ -121,7 +145,7 @@ export default async function HomePage() {
                   </p>
                   <StatusBadge status={health.services.redis.status} />
                 </div>
-                <p className="mt-2 text-sm font-medium text-slate-800">
+                <p className="mt-2 text-sm font-medium text-slate-800 tabular-nums">
                   {health.services.redis.latencyMs !== undefined
                     ? `Latencia: ${health.services.redis.latencyMs} ms`
                     : (health.services.redis.error ?? 'Sin respuesta')}

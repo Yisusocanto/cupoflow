@@ -4,6 +4,7 @@ import { useEffect, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
+  BellRing,
   BriefcaseMedical,
   CalendarClock,
   CalendarRange,
@@ -16,6 +17,7 @@ import { useAuth } from '@/components/auth/auth-provider';
 
 const NAV_ITEMS = [
   { href: '/dashboard', label: 'Agenda', icon: CalendarRange },
+  { href: '/dashboard/waitlist', label: 'Lista de espera', icon: BellRing },
   { href: '/dashboard/specialists', label: 'Especialistas', icon: UserSquare2 },
   { href: '/dashboard/services', label: 'Servicios', icon: BriefcaseMedical },
   { href: '/dashboard/customers', label: 'Clientes', icon: Users },

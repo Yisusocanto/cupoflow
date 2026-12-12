@@ -2,6 +2,7 @@ import {
   availabilityResponseSchema,
   healthResponseSchema,
   publicAppointmentViewSchema,
+  publicOfferViewSchema,
   publicTenantProfileSchema,
   waitlistEntryResponseSchema,
   type AvailabilityResponse,
@@ -9,6 +10,7 @@ import {
   type CreateWaitlistEntryInput,
   type HealthResponse,
   type PublicAppointmentView,
+  type PublicOfferView,
   type PublicTenantProfile,
   type WaitlistEntryResponse,
 } from '@cupoflow/shared';
@@ -203,6 +205,36 @@ export async function cancelPublicAppointment(token: string): Promise<PublicAppo
   return requestAndParse(
     `${API_BASE_URL}/public/appointments/${encodeURIComponent(token)}/cancel`,
     publicAppointmentViewSchema,
+    { method: 'POST' },
+  );
+}
+
+export async function fetchPublicOffer(token: string): Promise<PublicOfferView | null> {
+  try {
+    return await requestAndParse(
+      `${API_BASE_URL}/public/offers/${encodeURIComponent(token)}`,
+      publicOfferViewSchema,
+    );
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) {
+      return null;
+    }
+    throw error;
+  }
+}
+
+export async function claimPublicOffer(token: string): Promise<PublicOfferView> {
+  return requestAndParse(
+    `${API_BASE_URL}/public/offers/${encodeURIComponent(token)}/claim`,
+    publicOfferViewSchema,
+    { method: 'POST' },
+  );
+}
+
+export async function declinePublicOffer(token: string): Promise<PublicOfferView> {
+  return requestAndParse(
+    `${API_BASE_URL}/public/offers/${encodeURIComponent(token)}/decline`,
+    publicOfferViewSchema,
     { method: 'POST' },
   );
 }

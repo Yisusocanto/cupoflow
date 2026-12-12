@@ -1,87 +1,223 @@
-# Arquitectura de CupoFlow
+# CupoFlow Technical Architecture
 
-## 1. Propósito y Diseño Multi-Tenant
+This document covers the architectural decisions, domain invariants, database concurrency guarantees, asynchronous orchestration, and deployment topology of **CupoFlow**.
 
-CupoFlow está diseñado como un motor genérico de gestión de tiempo para negocios basados en citas (`Tenants`, `Specialists`, `Services`, `WorkingHours`, `TimeOffBlocks`, `Customers`, `Appointments` y `Waitlist`). Todas las entidades de negocio operan aisladas por `tenant_id`, permitiendo reutilizar el mismo núcleo para clínicas, estudios o consultorios, mientras la configuración de demostración se presenta sobre **Clínica Aura Dental & Estética**.
+---
 
-## 2. Decisiones Técnicas Principales
+## 1. Design Principles & Multi-Tenancy
 
-### Prevención física de solapamientos (`EXCLUDE USING gist`)
+CupoFlow is structured as a **multi-tenant modular monolith** with strict tenant isolation and shared runtime contracts across a `pnpm` + `Turborepo` monorepo.
 
-En lugar de confiar en validaciones previas en memoria, PostgreSQL garantiza la exclusión mutua por especialista y rango horario mediante la extensión `btree_gist`, una columna generada `blocked_range = tstzrange(starts_at, blocked_ends_at, '[)')` y la restricción:
+1. **Industry-agnostic core:** Domain entities (`tenants`, `specialists`, `services`, `specialist_services`, `working_hours`, `time_off_blocks`, `customers`, `appointments`, `waitlist_entries`, `waitlist_offers`, `notification_logs`, `users`, `refresh_tokens`) model time, capacity, buffers, and recovery rules without embedding business-specific logic.
+2. **Strict `tenant_id` scoping:** Every tenant-owned table carries a non-nullable `tenant_id` (`UUID`). Queries, mutations, and composite unique indexes are scoped by `tenant_id` (excluding globally unique public lookup tokens such as `tenants.slug`, `appointments.public_token`, and `waitlist_offers.claim_token`).
+3. **Single source of truth in `@cupoflow/shared`:** Domain enums, valid appointment state transitions, reliability scoring formulas, and Zod request/response schemas live in `packages/shared` and are enforced by both `apps/api` and `apps/web`.
 
-- `starts_at < ends_at <= blocked_ends_at` (incluye el buffer de limpieza o esterilización).
-- `EXCLUDE USING gist (tenant_id WITH =, specialist_id WITH =, blocked_range WITH &&) WHERE (status IN ('HOLD', 'PENDING', 'CONFIRMED', 'IN_PROGRESS'))`.
+---
 
-Al incluir `HOLD` en la restricción, una oferta temporal de lista de espera (TTL de 15 minutos) bloquea físicamente el horario contra reservas públicas simultáneas y reclamos concurrentes. Las colisiones (`23P01`) se traducen en `409 Conflict`.
+## 2. Backend Modular Monolith (`apps/api`)
 
-### Cálculo dinámico de disponibilidad
+Feature modules live under `src/modules/` and cross-cutting infrastructure lives under `src/infrastructure/`:
 
-No se pre-generan slots en base de datos. Los horarios disponibles se calculan bajo demanda proyectando los bloques locales (`working_hours`) a UTC mediante la zona horaria IANA del tenant, restando bloqueos (`time_off_blocks`) y restando citas activas en rango `[starts_at, blocked_ends_at)`.
+```text
+apps/api/src/
+├── infrastructure/
+│   ├── database/        # Global PrismaService lifecycle and PostgreSQL connection
+│   ├── redis/           # Shared ioredis connection provider
+│   ├── queues/          # BullMQ queues (cupoflow-waitlist, cupoflow-reminders, cupoflow-notifications)
+│   └── notifications/   # NotificationProvider interface + Email (SMTP) & Telegram adapters
+└── modules/
+    ├── auth/            # Tenant registration, login, HttpOnly refresh token rotation, JWT + RBAC guards
+    ├── tenant-settings/ # Tenant identity and operational rules management
+    ├── catalog/         # Specialists, Services, SpecialistServices overrides, WorkingHours, TimeOffBlocks
+    ├── customers/       # Customer CRUD, reliability score tracking, appointment & waitlist history
+    ├── availability/    # Real-time slot engine (domain/ + application/ + presentation/)
+    ├── appointments/    # Creation, notes updates, rescheduling, and validated state transitions
+    ├── public-booking/  # Registration-free booking and self-service manage endpoints
+    ├── waitlist/        # Cascade engine, HOLD offer lifecycle, atomic claim/decline, Telegram webhook
+    ├── reminders/       # Delayed 24h and 3h reminder scheduling and execution
+    ├── analytics/       # Revenue, recovered revenue, lost revenue, and real-capacity occupancy
+    └── health/          # PostgreSQL + Redis readiness check
+```
 
-### Colas y temporizadores con Redis + BullMQ
+Core domains (`availability`, `appointments`, `waitlist`, `analytics`) separate pure business rules in `domain/` (unit-tested without IO), transactional orchestration in `application/`, persistence/queue adapters in `infrastructure/`, and HTTP boundaries in `presentation/`.
 
-BullMQ gestiona colas dedicadas (`waitlist`, `reminders`, `notifications`) con delays arbitrarios y cancelación por `jobId` determinista, evitando el bloqueo de cabecera (*head-of-line blocking*) que ocurre en colas FIFO con TTL heterogéneos.
+---
 
-### Trazabilidad de recuperación y Reliability Score
+## 3. Concurrency & Physical Overlap Prevention
 
-Cada cita confirmada desde lista de espera conserva la referencia a la cita cancelada (`recovered_from_appointment_id`) y el precio vigente (`price_cents_snapshot`), permitiendo calcular con exactitud el ingreso recuperado. El historial de asistencias, cancelaciones tardías y ausencias actualiza el `reliability_score` del cliente por tenant.
+Application-level `SELECT`-then-`INSERT` checks alone are vulnerable to race conditions when two users book or claim a slot simultaneously. CupoFlow enforces mutual exclusion across three layers:
 
-## 3. Flujo de Estados y Cascada
+1. **Buffer-inclusive blocking bounds (`blocked_ends_at`):** Every appointment persists `starts_at` (client-facing start), `ends_at` (client-facing end), and `blocked_ends_at` (`ends_at + buffer_minutes`). Preparation and sterilization time is reserved in the schedule without being exposed as service duration to customers.
+2. **PostgreSQL `EXCLUDE USING gist` constraint (`btree_gist`):** The `appointments` table maintains a generated `tstzrange(starts_at, blocked_ends_at, '[)')` column (`blocked_range`) and a partial GiST exclusion constraint:
+
+   ```sql
+   ALTER TABLE "appointments"
+     ADD CONSTRAINT "appointments_valid_bounds"
+     CHECK ("starts_at" < "ends_at" AND "ends_at" <= "blocked_ends_at");
+
+   ALTER TABLE "appointments"
+     ADD CONSTRAINT "appointments_no_overlap"
+     EXCLUDE USING gist (
+       "tenant_id" WITH =,
+       "specialist_id" WITH =,
+       "blocked_range" WITH &&
+     )
+     WHERE ("status" IN ('HOLD', 'PENDING', 'CONFIRMED', 'IN_PROGRESS'));
+   ```
+
+   Exclusion violations (`SQLSTATE 23P01`) are intercepted and mapped cleanly to `409 Conflict`.
+3. **Unified waitlist `HOLD` lock + `pg_advisory_xact_lock`:** When the waitlist engine selects a candidate, it inserts a `HOLD` appointment inside `appointments`. That single table design ensures temporary offers participate in the exact same GiST index as public bookings and manual reschedules. Critical transitions and offer claims also acquire transaction-scoped `pg_advisory_xact_lock` locks to serialize competing updates.
+
+---
+
+## 4. Time Representation & Dynamic Availability Engine
+
+- **UTC instants vs. local recurring schedules:** Concrete timestamps (`starts_at`, `ends_at`, `blocked_ends_at`, `expires_at`, `created_at`) are stored in UTC (`TIMESTAMPTZ`). Weekly recurring schedules (`working_hours`) are stored as day-of-week (`0..6`) plus local wall-clock strings (`HH:mm`), projected to UTC at query time via Luxon using `tenants.timezone` (`America/Caracas` by default on registration).
+- **Zero pre-generated slot tables:** Available slots are computed on demand for `(tenantId, serviceId, date, optional specialistId)`:
+  1. Resolve effective duration, buffer, and price (applying `specialist_services` overrides when present).
+  2. Project each eligible specialist's `working_hours` for that local calendar date into UTC intervals.
+  3. Subtract `time_off_blocks` (tenant-wide or specialist-specific) and active appointments (`HOLD`, `PENDING`, `CONFIRMED`, `IN_PROGRESS`) over `[starts_at, blocked_ends_at)`.
+  4. Emit candidate start times stepped by `slot_granularity_minutes` where the full `[start, start + duration + buffer)` interval fits cleanly inside remaining free intervals.
+
+---
+
+## 5. Asynchronous Queues, Workers & Idempotency
+
+BullMQ backed by Redis orchestrates delayed workflows across three queues without polling crons:
+
+| Queue | Responsibility | Mechanism |
+| :--- | :--- | :--- |
+| `cupoflow-waitlist` | Evaluate cancelled slots and expire unclaimed `HOLD` offers after TTL | Delayed jobs with deterministic `jobId`s so jobs are safely cancellable if claimed or declined early |
+| `cupoflow-reminders` | Dispatch 24h and 3h pre-appointment confirmations | Exact delay scheduling; cancelled and recreated if an appointment is rescheduled or cancelled |
+| `cupoflow-notifications` | Decoupled outbound delivery over Email (SMTP) and Telegram Bot | Retryable dispatch workers writing auditable `notification_logs` keyed by a unique `idempotency_key` |
+
+External messaging providers sit behind explicit NestJS injection tokens (`EmailNotificationAdapter` via Nodemailer and `TelegramNotificationAdapter` with webhook secret verification via `X-Telegram-Bot-Api-Secret-Token`).
+
+---
+
+## 6. Authentication, Sessions & RBAC
+
+- **In-memory access token + rotated `HttpOnly` refresh cookie:** `apps/web` (`AuthProvider`) never writes JWTs to `localStorage` or `sessionStorage`. Short-lived access tokens remain in React memory (`useRef`), while `HttpOnly`, `SameSite=Lax` refresh cookies are backed by SHA-256 hashed tokens in `refresh_tokens`, rotated on refresh and revoked on logout.
+- **Role-based access control:** Protected routes enforce `JwtAuthGuard` and `RolesGuard` across four tenant-scoped roles: `OWNER`, `ADMIN`, `RECEPTIONIST`, and `SPECIALIST`.
+
+---
+
+## 7. Reliability Scoring & Financial Recovery Analytics
+
+- **Customer reliability score (`0..100`, starts at `100`):** Computed centrally in `@cupoflow/shared`:
+  - `COMPLETED`: `+5`
+  - Late cancellation (within `tenant.late_cancel_hours` of start): `-15`
+  - `NO_SHOW`: `-35`
+  - Surfaces low-reliability segments (`score < tenant.min_reliability_score`) inside the CRM and timeline workflows.
+- **Revenue attribution & real-capacity occupancy:** Appointments created from claimed offers link `recovered_from_appointment_id` and snapshot `price_cents_snapshot`. `GET /api/v1/analytics/overview` reports completed revenue, lost revenue (unrecovered cancellations and no-shows), recovered revenue, recovery rate, and specialist occupancy computed against net working hours (`working_hours` minus `time_off_blocks`).
+
+---
+
+## 8. System Diagrams
+
+### Appointment State Machine
 
 ```mermaid
 stateDiagram-v2
-    [*] --> HOLD: Oferta de lista de espera
-    [*] --> PENDING: Reserva pública o manual
-    HOLD --> CONFIRMED: Candidato reclama a tiempo
-    HOLD --> EXPIRED: TTL expira o rechaza
-    PENDING --> CONFIRMED: Confirmación de cliente o recepción
-    PENDING --> CANCELLED: Cancelación
-    CONFIRMED --> IN_PROGRESS: Atención iniciada
-    CONFIRMED --> CANCELLED: Cancelación (dispara cascada)
-    CONFIRMED --> NO_SHOW: Inasistencia
-    IN_PROGRESS --> COMPLETED: Atención finalizada
+    [*] --> HOLD: Waitlist offer created
+    [*] --> PENDING: Public or manual booking
+    HOLD --> CONFIRMED: Candidate claims before TTL
+    HOLD --> EXPIRED: Offer expires or is declined
+    PENDING --> CONFIRMED: Confirmed by customer or staff
+    PENDING --> CANCELLED: Cancelled
+    CONFIRMED --> IN_PROGRESS: Service started
+    CONFIRMED --> CANCELLED: Cancelled (triggers cascade)
+    CONFIRMED --> NO_SHOW: Marked as no-show
+    IN_PROGRESS --> COMPLETED: Completed (+5 reliability)
 ```
+
+### Waitlist Recovery Cascade
 
 ```mermaid
 sequenceDiagram
-    participant C1 as Cliente A
+    participant C1 as Original Customer
     participant API as NestJS API
     participant PG as PostgreSQL (GiST)
     participant Q as Redis / BullMQ
-    participant TG as Canal (Telegram / Web)
-    participant C2 as Candidato #1
+    participant NOTIF as Email / Telegram
+    participant C2 as Waitlist Candidate #1
 
-    C1->>API: Cancela cita
+    C1->>API: Cancels appointment
     API->>PG: UPDATE status = CANCELLED
-    API->>Q: Encola evaluate-gap
-    Q->>API: Selecciona candidato #1
-    API->>PG: INSERT appointment (HOLD) + waitlist_offer
-    API->>Q: Programa expire-offer (delay 15m)
-    API->>TG: Envía oferta con claim_token
-    alt Reclama a tiempo
-        C2->>API: Reclama oferta
-        API->>PG: HOLD -> CONFIRMED
-        API->>Q: Cancela expire-offer
-    else Expira o rechaza
-        Q->>API: Ejecuta expire-offer
-        API->>PG: HOLD -> EXPIRED
-        API->>Q: Lanza siguiente candidato
+    API->>Q: Enqueue evaluate-gap in cupoflow-waitlist
+    Q->>API: Select top eligible waitlist entry
+    API->>PG: Tx + advisory lock -> INSERT Appointment(HOLD) + WaitlistOffer
+    API->>Q: Schedule expire-offer (delay = waitlist_offer_ttl_minutes)
+    API->>Q: Enqueue cupoflow-notifications (idempotencyKey)
+    Q->>NOTIF: Send /claim/:token link
+    alt Claimed within TTL
+        C2->>API: POST /public/offers/:token/claim
+        API->>PG: Appointment HOLD -> CONFIRMED (with recovered_from_appointment_id)
+        API->>Q: Cancel expire-offer and schedule 24h/3h reminders
+    else TTL expires or candidate declines
+        Q->>API: Execute expire-offer / decline
+        API->>PG: Appointment HOLD -> EXPIRED, Offer -> EXPIRED/DECLINED
+        API->>Q: Re-enqueue evaluate-gap for next candidate
     end
 ```
 
+### Multi-Tenant Data Model (13 Tables)
+
 ```mermaid
 erDiagram
+    TENANTS ||--o{ USERS : employs
+    TENANTS ||--o{ REFRESH_TOKENS : scopes
     TENANTS ||--o{ SPECIALISTS : owns
     TENANTS ||--o{ SERVICES : offers
+    TENANTS ||--o{ SPECIALIST_SERVICES : configures
+    TENANTS ||--o{ WORKING_HOURS : defines
+    TENANTS ||--o{ TIME_OFF_BLOCKS : schedules
     TENANTS ||--o{ CUSTOMERS : serves
-    TENANTS ||--o{ APPOINTMENTS : schedules
-    SPECIALISTS ||--o{ WORKING_HOURS : defines
-    SPECIALISTS ||--o{ TIME_OFF_BLOCKS : blocks
+    TENANTS ||--o{ APPOINTMENTS : stores
+    TENANTS ||--o{ WAITLIST_ENTRIES : queues
+    TENANTS ||--o{ WAITLIST_OFFERS : issues
+    TENANTS ||--o{ NOTIFICATION_LOGS : audits
+
+    USERS ||--o{ REFRESH_TOKENS : holds
+    USERS |o--o| SPECIALISTS : links
+    SPECIALISTS ||--o{ SPECIALIST_SERVICES : customizes
+    SERVICES ||--o{ SPECIALIST_SERVICES : assigned_to
+    SPECIALISTS ||--o{ WORKING_HOURS : works
+    SPECIALISTS |o--o{ TIME_OFF_BLOCKS : blocks
     SPECIALISTS ||--o{ APPOINTMENTS : attends
-    SERVICES ||--o{ APPOINTMENTS : booked_for
+    SERVICES ||--o{ APPOINTMENTS : booked_as
     CUSTOMERS ||--o{ APPOINTMENTS : books
     CUSTOMERS ||--o{ WAITLIST_ENTRIES : joins
-    WAITLIST_ENTRIES ||--o{ WAITLIST_OFFERS : receives
-    APPOINTMENTS ||--o| WAITLIST_OFFERS : locks
+    SERVICES ||--o{ WAITLIST_ENTRIES : requests
+    SPECIALISTS |o--o{ WAITLIST_ENTRIES : prefers
+    WAITLIST_ENTRIES ||--o{ WAITLIST_OFFERS : generates
+    APPOINTMENTS ||--o| WAITLIST_OFFERS : holds_slot
+    APPOINTMENTS ||--o{ WAITLIST_OFFERS : source_cancellation
 ```
+
+### Production Container Topology (`docker-compose.prod.yml`)
+
+```mermaid
+flowchart LR
+    Browser["Browser Client / Staff"] -->|HTTP/HTTPS :3000| Web["Next.js Standalone (web)"]
+    Browser -->|Public API & Auth Cookie :3001| API["NestJS API + Workers (api)"]
+    Web -->|Internal SSR API_INTERNAL_URL http://api:3001/api/v1| API
+    API -->|Prisma + btree_gist| PG[("PostgreSQL 16")]
+    API -->|BullMQ + ioredis| Redis[("Redis 7")]
+    API -->|Nodemailer / Bot API| Ext["SMTP / Telegram Webhook"]
+```
+
+---
+
+## 9. REST API Surface (`/api/v1`)
+
+| Domain | Endpoints |
+| :--- | :--- |
+| **Auth** | `POST /auth/register-tenant`, `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`, `GET /auth/me` |
+| **Tenant Settings** | `GET /tenant/settings`, `PATCH /tenant/settings` |
+| **Public Booking** | `GET /public/tenants/:slug`, `GET /public/tenants/:slug/availability`, `POST /public/tenants/:slug/bookings`, `POST /public/tenants/:slug/waitlist`, `GET /public/appointments/:token`, `POST /public/appointments/:token/confirm`, `POST /public/appointments/:token/cancel` |
+| **Offers & Webhook** | `GET /public/offers/:token`, `POST /public/offers/:token/claim`, `POST /public/offers/:token/decline`, `POST /webhooks/telegram` |
+| **Catalog & Schedules** | `GET/POST/PATCH /services`, `GET/POST/PATCH /specialists`, `PUT /specialists/:id/services`, `DELETE /specialists/:id/services/:serviceId`, `GET/PUT /specialists/:id/working-hours`, `GET/POST/DELETE /time-off-blocks` |
+| **Customers & Slots** | `GET/POST /customers`, `GET/PATCH /customers/:id`, `GET /availability` |
+| **Appointments** | `GET/POST /appointments`, `PATCH /appointments/:id`, `PATCH /appointments/:id/status` |
+| **Waitlist & Analytics** | `GET /waitlist/summary`, `POST /waitlist`, `PATCH /waitlist/:id/cancel`, `GET /analytics/overview`, `GET /health` |

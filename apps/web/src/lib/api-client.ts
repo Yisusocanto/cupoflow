@@ -22,6 +22,13 @@ interface SafeParseSchema<T> {
 export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api/v1';
 
+function getRequestBaseUrl(): string {
+  if (typeof window === 'undefined' && process.env.API_INTERNAL_URL) {
+    return process.env.API_INTERNAL_URL;
+  }
+  return API_BASE_URL;
+}
+
 export interface ApiFieldError {
   path: string;
   message: string;
@@ -86,7 +93,7 @@ async function requestAndParse<T>(
 
 export async function fetchHealthStatus(): Promise<HealthFetchResult> {
   try {
-    const response = await fetch(`${API_BASE_URL}/health`, {
+    const response = await fetch(`${getRequestBaseUrl()}/health`, {
       cache: 'no-store',
     });
 
@@ -118,7 +125,7 @@ export async function fetchPublicTenantProfile(
 ): Promise<PublicTenantProfile | null> {
   try {
     return await requestAndParse(
-      `${API_BASE_URL}/public/tenants/${encodeURIComponent(slug)}`,
+      `${getRequestBaseUrl()}/public/tenants/${encodeURIComponent(slug)}`,
       publicTenantProfileSchema,
     );
   } catch (error) {
@@ -142,7 +149,7 @@ export async function fetchPublicAvailability(
   }
 
   return requestAndParse(
-    `${API_BASE_URL}/public/tenants/${encodeURIComponent(slug)}/availability?${params.toString()}`,
+    `${getRequestBaseUrl()}/public/tenants/${encodeURIComponent(slug)}/availability?${params.toString()}`,
     availabilityResponseSchema,
   );
 }
@@ -152,7 +159,7 @@ export async function createPublicBooking(
   input: CreatePublicBookingInput,
 ): Promise<PublicAppointmentView> {
   return requestAndParse(
-    `${API_BASE_URL}/public/tenants/${encodeURIComponent(slug)}/bookings`,
+    `${getRequestBaseUrl()}/public/tenants/${encodeURIComponent(slug)}/bookings`,
     publicAppointmentViewSchema,
     {
       method: 'POST',
@@ -167,7 +174,7 @@ export async function joinPublicWaitlist(
   input: CreateWaitlistEntryInput,
 ): Promise<WaitlistEntryResponse> {
   return requestAndParse(
-    `${API_BASE_URL}/public/tenants/${encodeURIComponent(slug)}/waitlist`,
+    `${getRequestBaseUrl()}/public/tenants/${encodeURIComponent(slug)}/waitlist`,
     waitlistEntryResponseSchema,
     {
       method: 'POST',
@@ -182,7 +189,7 @@ export async function fetchPublicAppointment(
 ): Promise<PublicAppointmentView | null> {
   try {
     return await requestAndParse(
-      `${API_BASE_URL}/public/appointments/${encodeURIComponent(token)}`,
+      `${getRequestBaseUrl()}/public/appointments/${encodeURIComponent(token)}`,
       publicAppointmentViewSchema,
     );
   } catch (error) {
@@ -195,7 +202,7 @@ export async function fetchPublicAppointment(
 
 export async function confirmPublicAppointment(token: string): Promise<PublicAppointmentView> {
   return requestAndParse(
-    `${API_BASE_URL}/public/appointments/${encodeURIComponent(token)}/confirm`,
+    `${getRequestBaseUrl()}/public/appointments/${encodeURIComponent(token)}/confirm`,
     publicAppointmentViewSchema,
     { method: 'POST' },
   );
@@ -203,7 +210,7 @@ export async function confirmPublicAppointment(token: string): Promise<PublicApp
 
 export async function cancelPublicAppointment(token: string): Promise<PublicAppointmentView> {
   return requestAndParse(
-    `${API_BASE_URL}/public/appointments/${encodeURIComponent(token)}/cancel`,
+    `${getRequestBaseUrl()}/public/appointments/${encodeURIComponent(token)}/cancel`,
     publicAppointmentViewSchema,
     { method: 'POST' },
   );
@@ -212,7 +219,7 @@ export async function cancelPublicAppointment(token: string): Promise<PublicAppo
 export async function fetchPublicOffer(token: string): Promise<PublicOfferView | null> {
   try {
     return await requestAndParse(
-      `${API_BASE_URL}/public/offers/${encodeURIComponent(token)}`,
+      `${getRequestBaseUrl()}/public/offers/${encodeURIComponent(token)}`,
       publicOfferViewSchema,
     );
   } catch (error) {
@@ -225,7 +232,7 @@ export async function fetchPublicOffer(token: string): Promise<PublicOfferView |
 
 export async function claimPublicOffer(token: string): Promise<PublicOfferView> {
   return requestAndParse(
-    `${API_BASE_URL}/public/offers/${encodeURIComponent(token)}/claim`,
+    `${getRequestBaseUrl()}/public/offers/${encodeURIComponent(token)}/claim`,
     publicOfferViewSchema,
     { method: 'POST' },
   );
@@ -233,7 +240,7 @@ export async function claimPublicOffer(token: string): Promise<PublicOfferView> 
 
 export async function declinePublicOffer(token: string): Promise<PublicOfferView> {
   return requestAndParse(
-    `${API_BASE_URL}/public/offers/${encodeURIComponent(token)}/decline`,
+    `${getRequestBaseUrl()}/public/offers/${encodeURIComponent(token)}/decline`,
     publicOfferViewSchema,
     { method: 'POST' },
   );

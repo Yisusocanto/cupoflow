@@ -5,41 +5,49 @@ export const APPOINTMENT_STATUS_META: Record<
   { label: string; badgeClass: string }
 > = {
   HOLD: {
-    label: 'En reserva temporal',
-    badgeClass: 'bg-amber-50 text-amber-800 border-amber-200',
+    label: 'Reserva HOLD',
+    badgeClass:
+      'bg-[var(--cf-solar-soft)] text-[var(--cf-solar)] border-[var(--cf-solar)]/30',
   },
   PENDING: {
-    label: 'Pendiente por confirmar',
-    badgeClass: 'bg-sky-50 text-sky-800 border-sky-200',
+    label: 'Por confirmar',
+    badgeClass:
+      'bg-[var(--cf-accent-soft)] text-[var(--cf-accent)] border-[var(--cf-accent)]/30',
   },
   CONFIRMED: {
     label: 'Confirmada',
-    badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+    badgeClass:
+      'bg-[var(--cf-emerald-soft)] text-[var(--cf-emerald)] border-[var(--cf-emerald)]/30',
   },
   IN_PROGRESS: {
     label: 'En atención',
-    badgeClass: 'bg-teal-50 text-teal-800 border-teal-200',
+    badgeClass:
+      'bg-[var(--cf-emerald-soft)] text-[var(--cf-emerald)] border-[var(--cf-emerald)]/40',
   },
   COMPLETED: {
     label: 'Completada',
-    badgeClass: 'bg-slate-100 text-slate-700 border-slate-200',
+    badgeClass:
+      'bg-[var(--cf-surface-2)] text-[var(--cf-ink-2)] border-[var(--cf-border-strong)]',
   },
   CANCELLED: {
     label: 'Cancelada',
-    badgeClass: 'bg-rose-50 text-rose-700 border-rose-200',
+    badgeClass:
+      'bg-[var(--cf-danger-soft)] text-[var(--cf-danger)] border-[var(--cf-danger)]/30',
   },
   NO_SHOW: {
     label: 'No asistió',
-    badgeClass: 'bg-orange-50 text-orange-800 border-orange-200',
+    badgeClass:
+      'bg-[var(--cf-solar-soft)] text-[var(--cf-solar)] border-[var(--cf-solar)]/30',
   },
   EXPIRED: {
     label: 'Expirada',
-    badgeClass: 'bg-slate-100 text-slate-500 border-slate-200',
+    badgeClass:
+      'bg-[var(--cf-surface-2)] text-[var(--cf-ink-3)] border-[var(--cf-border)]',
   },
 };
 
-export function formatCurrency(priceCents: number, currency: string): string {
-  return new Intl.NumberFormat('es-CO', {
+export function formatCurrency(priceCents: number, currency = 'USD'): string {
+  return new Intl.NumberFormat('en-US', {
     style: 'currency',
     currency,
     minimumFractionDigits: priceCents % 100 === 0 ? 0 : 2,
@@ -48,7 +56,7 @@ export function formatCurrency(priceCents: number, currency: string): string {
 }
 
 export function formatTimeInZone(isoString: string, timezone: string): string {
-  return new Intl.DateTimeFormat('es-CO', {
+  return new Intl.DateTimeFormat('es-VE', {
     timeZone: timezone,
     hour: '2-digit',
     minute: '2-digit',
@@ -57,7 +65,7 @@ export function formatTimeInZone(isoString: string, timezone: string): string {
 }
 
 export function formatDateInZone(isoString: string, timezone: string): string {
-  return new Intl.DateTimeFormat('es-CO', {
+  return new Intl.DateTimeFormat('es-VE', {
     timeZone: timezone,
     weekday: 'long',
     day: 'numeric',

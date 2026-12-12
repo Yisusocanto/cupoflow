@@ -9,12 +9,12 @@ import {
 } from 'react';
 import Link from 'next/link';
 import {
+  ArrowRight,
   BellRing,
   CalendarDays,
   CheckCircle2,
   Clock,
   ShieldCheck,
-  Sparkles,
   UserRound,
 } from 'lucide-react';
 import type {
@@ -24,6 +24,7 @@ import type {
   PublicTenantProfile,
   WaitlistEntryResponse,
 } from '@cupoflow/shared';
+import { PublicHeader } from '@/components/ui/public-header';
 import {
   ApiError,
   createPublicBooking,
@@ -47,13 +48,30 @@ interface SelectedSlotState {
   currency: string;
 }
 
+const INPUT_CLASS =
+  'mt-1.5 w-full rounded-xl border border-[var(--cf-border-strong)] bg-[var(--cf-surface)] px-3.5 py-2.5 text-sm text-[var(--cf-ink)] placeholder:text-[var(--cf-ink-3)] focus:border-[var(--cf-accent)] focus:outline-none';
+
+function getDefaultBookingDate(timezone: string): string {
+  let candidate = shiftLocalDate(getTodayDateInZone(timezone), 1);
+  for (let i = 0; i < 4; i += 1) {
+    const day = new Date(`${candidate}T12:00:00Z`).getUTCDay();
+    if (day !== 0 && day !== 6) {
+      return candidate;
+    }
+    candidate = shiftLocalDate(candidate, 1);
+  }
+  return candidate;
+}
+
 export function BookingFlow({ profile }: { profile: PublicTenantProfile }) {
   const { tenant, services, specialists } = profile;
   const todayInZone = useMemo(() => getTodayDateInZone(tenant.timezone), [tenant.timezone]);
 
   const [selectedServiceId, setSelectedServiceId] = useState<string>(services[0]?.id ?? '');
   const [selectedSpecialistId, setSelectedSpecialistId] = useState<string>('any');
-  const [selectedDate, setSelectedDate] = useState<string>(() => shiftLocalDate(todayInZone, 1));
+  const [selectedDate, setSelectedDate] = useState<string>(() =>
+    getDefaultBookingDate(tenant.timezone),
+  );
 
   const [availability, setAvailability] = useState<AvailabilityResponse | null>(null);
   const [loadingSlots, setLoadingSlots] = useState<boolean>(false);
@@ -252,561 +270,600 @@ export function BookingFlow({ profile }: { profile: PublicTenantProfile }) {
 
   if (confirmedBooking) {
     return (
-      <main className="mx-auto max-w-2xl px-6 py-12">
-        <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-xs">
-          <div className="flex items-center gap-3 text-emerald-700">
-            <CheckCircle2 className="h-7 w-7 shrink-0" />
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
-                Reserva registrada
-              </p>
-              <h1 className="text-2xl font-semibold text-slate-900">Tu turno quedó agendado</h1>
+      <div className="min-h-screen bg-[var(--cf-bg)] text-[var(--cf-ink)]">
+        <PublicHeader subtitle={tenant.name} />
+        <main className="mx-auto max-w-2xl px-5 py-12 sm:px-8">
+          <div className="cf-plate rounded-[22px] border border-[var(--cf-border)] p-6 sm:p-8">
+            <div className="flex items-start gap-3.5">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[var(--cf-emerald)]/35 bg-[var(--cf-emerald-soft)] text-[var(--cf-emerald)]">
+                <CheckCircle2 className="h-5 w-5" />
+              </div>
+              <div>
+                <span className="cf-kicker">Reserva confirmada en sistema</span>
+                <h1 className="mt-1.5 font-display text-2xl font-semibold tracking-tight text-[var(--cf-ink)]">
+                  Tu turno quedó agendado
+                </h1>
+              </div>
+            </div>
+
+            <div className="mt-6 space-y-3.5 rounded-2xl border border-[var(--cf-border)] bg-[var(--cf-surface-2)] p-5 text-sm">
+              <div className="flex flex-wrap justify-between gap-2">
+                <span className="text-[var(--cf-ink-2)]">Clínica</span>
+                <span className="font-medium text-[var(--cf-ink)]">
+                  {confirmedBooking.tenant.name}
+                </span>
+              </div>
+              <div className="flex flex-wrap justify-between gap-2">
+                <span className="text-[var(--cf-ink-2)]">Servicio</span>
+                <span className="font-medium text-[var(--cf-ink)]">
+                  {confirmedBooking.service.name}
+                </span>
+              </div>
+              <div className="flex flex-wrap justify-between gap-2">
+                <span className="text-[var(--cf-ink-2)]">Especialista</span>
+                <span className="font-medium text-[var(--cf-ink)]">
+                  {confirmedBooking.specialist.name}
+                </span>
+              </div>
+              <div className="flex flex-wrap justify-between gap-2">
+                <span className="text-[var(--cf-ink-2)]">Fecha y hora</span>
+                <span className="font-mono text-xs font-medium capitalize text-[var(--cf-ink)] tabular-nums">
+                  {formatDateInZone(confirmedBooking.startsAt, confirmedBooking.tenant.timezone)} ·{' '}
+                  {formatTimeInZone(confirmedBooking.startsAt, confirmedBooking.tenant.timezone)}
+                </span>
+              </div>
+              <div className="flex flex-wrap justify-between gap-2 border-t border-dashed border-[var(--cf-border-strong)] pt-3">
+                <span className="text-[var(--cf-ink-2)]">Valor</span>
+                <span className="font-display text-lg font-semibold text-[var(--cf-ink)] tabular-nums">
+                  {formatCurrency(confirmedBooking.priceCentsSnapshot, confirmedBooking.currency)}
+                </span>
+              </div>
+            </div>
+
+            {confirmedBooking.customer.requiresDepositWarning ? (
+              <div className="mt-5 rounded-xl border border-[var(--cf-solar)]/35 bg-[var(--cf-solar-soft)] p-4 text-sm text-[var(--cf-ink)]">
+                Tu perfil tiene un puntaje de confiabilidad reducido (
+                <span className="font-mono font-semibold tabular-nums">
+                  {confirmedBooking.customer.reliabilityScore}/100
+                </span>
+                ). La clínica puede solicitar confirmación anticipada o abono previo para mantener
+                el cupo.
+              </div>
+            ) : null}
+
+            <div className="mt-7 flex flex-wrap gap-3">
+              <Link
+                href={`/manage/${confirmedBooking.publicToken}`}
+                className="inline-flex items-center justify-center gap-2 rounded-full bg-[var(--cf-accent)] px-5 py-2.5 text-sm font-medium text-[var(--cf-accent-ink)] shadow-[var(--cf-shadow-rest)] transition hover:brightness-110"
+              >
+                <span>Gestionar o confirmar cita</span>
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  setConfirmedBooking(null);
+                  setSelectedSlot(null);
+                  setNotes('');
+                  void loadAvailability();
+                }}
+                className="inline-flex items-center justify-center rounded-full border border-[var(--cf-border-strong)] bg-[var(--cf-surface)] px-5 py-2.5 text-sm font-medium text-[var(--cf-ink)] transition hover:bg-[var(--cf-surface-2)]"
+              >
+                Agendar otra cita
+              </button>
             </div>
           </div>
-
-          <div className="mt-6 space-y-4 rounded-xl border border-slate-200 bg-slate-50 p-5 text-sm">
-            <div className="flex flex-wrap justify-between gap-2">
-              <span className="text-slate-500">Clínica</span>
-              <span className="font-medium text-slate-900">{confirmedBooking.tenant.name}</span>
-            </div>
-            <div className="flex flex-wrap justify-between gap-2">
-              <span className="text-slate-500">Servicio</span>
-              <span className="font-medium text-slate-900">{confirmedBooking.service.name}</span>
-            </div>
-            <div className="flex flex-wrap justify-between gap-2">
-              <span className="text-slate-500">Especialista</span>
-              <span className="font-medium text-slate-900">{confirmedBooking.specialist.name}</span>
-            </div>
-            <div className="flex flex-wrap justify-between gap-2">
-              <span className="text-slate-500">Fecha y hora</span>
-              <span className="font-medium capitalize text-slate-900 tabular-nums">
-                {formatDateInZone(confirmedBooking.startsAt, confirmedBooking.tenant.timezone)} ·{' '}
-                {formatTimeInZone(confirmedBooking.startsAt, confirmedBooking.tenant.timezone)}
-              </span>
-            </div>
-            <div className="flex flex-wrap justify-between gap-2">
-              <span className="text-slate-500">Valor</span>
-              <span className="font-semibold text-slate-900 tabular-nums">
-                {formatCurrency(confirmedBooking.priceCentsSnapshot, confirmedBooking.currency)}
-              </span>
-            </div>
-          </div>
-
-          {confirmedBooking.customer.requiresDepositWarning ? (
-            <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-              Tu perfil tiene un puntaje de confiabilidad reducido (
-              <span className="font-semibold tabular-nums">
-                {confirmedBooking.customer.reliabilityScore}/100
-              </span>
-              ). La clínica puede solicitar confirmación anticipada o abono previo para mantener el
-              cupo.
-            </div>
-          ) : null}
-
-          <div className="mt-7 flex flex-wrap gap-3">
-            <Link
-              href={`/manage/${confirmedBooking.publicToken}`}
-              className="inline-flex items-center justify-center rounded-lg bg-teal-700 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-teal-800"
-            >
-              Gestionar o confirmar cita
-            </Link>
-            <button
-              type="button"
-              onClick={() => {
-                setConfirmedBooking(null);
-                setSelectedSlot(null);
-                setNotes('');
-                void loadAvailability();
-              }}
-              className="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
-            >
-              Agendar otra cita
-            </button>
-          </div>
-        </div>
-      </main>
+        </main>
+      </div>
     );
   }
 
   return (
-    <main className="mx-auto max-w-6xl px-6 py-10">
-      <header className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-6">
-        <div>
-          <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-teal-700">
-            <Sparkles className="h-3.5 w-3.5" />
-            Agenda en línea
+    <div className="min-h-screen bg-[var(--cf-bg)] text-[var(--cf-ink)]">
+      <PublicHeader subtitle={tenant.name} actionHref="/login" actionLabel="Panel staff" />
+
+      <main className="mx-auto max-w-6xl px-5 py-10 sm:px-8">
+        <div className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-dashed border-[var(--cf-border-strong)] pb-6">
+          <div>
+            <span className="cf-kicker">Agenda pública en tiempo real</span>
+            <h1 className="mt-2 font-display text-[clamp(1.85rem,3.4vw,2.75rem)] leading-[1.06] font-semibold tracking-[-0.03em] text-[var(--cf-ink)]">
+              {tenant.name}
+            </h1>
+            <p className="mt-1.5 font-mono text-xs text-[var(--cf-ink-2)]">
+              Zona horaria: {tenant.timezone} · Precios en {tenant.currency}
+            </p>
           </div>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">
-            {tenant.name}
-          </h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Horarios mostrados en zona horaria {tenant.timezone}
-          </p>
         </div>
-        <Link
-          href="/"
-          className="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
-        >
-          Volver a CupoFlow
-        </Link>
-      </header>
 
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="space-y-8">
-          <section className="rounded-2xl border border-slate-200 bg-white p-6">
-            <h2 className="text-base font-semibold text-slate-900">1. Elige el servicio</h2>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              {services.map((service) => {
-                const isSelected = service.id === selectedServiceId;
-                return (
-                  <button
-                    key={service.id}
-                    type="button"
-                    onClick={() => handleServiceSelect(service.id)}
-                    className={`rounded-xl border p-4 text-left transition ${
-                      isSelected
-                        ? 'border-teal-700 bg-teal-50/50 ring-1 ring-teal-700'
-                        : 'border-slate-200 bg-white hover:border-slate-300'
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="text-sm font-semibold text-slate-900">{service.name}</span>
-                      <span className="shrink-0 text-sm font-semibold text-teal-800 tabular-nums">
-                        {formatCurrency(service.priceCents, service.currency)}
-                      </span>
-                    </div>
-                    {service.description ? (
-                      <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-                        {service.description}
-                      </p>
-                    ) : null}
-                    <div className="mt-3 flex items-center gap-1.5 text-xs text-slate-500 tabular-nums">
-                      <Clock className="h-3.5 w-3.5" />
-                      {service.durationMinutes} min de atención
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-
-          <section className="rounded-2xl border border-slate-200 bg-white p-6">
-            <div className="grid gap-6 md:grid-cols-2">
-              <div>
-                <h2 className="text-base font-semibold text-slate-900">2. Especialista</h2>
-                <div className="mt-3 space-y-2">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedSpecialistId('any')}
-                    className={`flex w-full items-center justify-between rounded-lg border px-3.5 py-2.5 text-left text-sm transition ${
-                      selectedSpecialistId === 'any'
-                        ? 'border-teal-700 bg-teal-50/60 font-medium text-teal-900'
-                        : 'border-slate-200 text-slate-700 hover:border-slate-300'
-                    }`}
-                  >
-                    <span>Cualquier especialista disponible</span>
-                    <UserRound className="h-4 w-4 text-slate-400" />
-                  </button>
-                  {eligibleSpecialists.map((specialist) => {
-                    const isSelected = specialist.id === selectedSpecialistId;
-                    return (
-                      <button
-                        key={specialist.id}
-                        type="button"
-                        onClick={() => setSelectedSpecialistId(specialist.id)}
-                        className={`flex w-full items-center justify-between rounded-lg border px-3.5 py-2.5 text-left text-sm transition ${
-                          isSelected
-                            ? 'border-teal-700 bg-teal-50/60 font-medium text-teal-900'
-                            : 'border-slate-200 text-slate-700 hover:border-slate-300'
-                        }`}
-                      >
-                        <span className="flex items-center gap-2.5">
-                          <span
-                            className="h-2.5 w-2.5 rounded-full"
-                            style={{ backgroundColor: specialist.colorHex }}
-                          />
-                          <span>
-                            {specialist.name}
-                            {specialist.title ? (
-                              <span className="block text-xs font-normal text-slate-500">
-                                {specialist.title}
-                              </span>
-                            ) : null}
-                          </span>
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_350px]">
+          <div className="space-y-6">
+            <section className="cf-card rounded-[20px] border border-[var(--cf-border)] p-6">
+              <span className="cf-kicker">01 · Elige el servicio</span>
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                {services.map((service) => {
+                  const isSelected = service.id === selectedServiceId;
+                  return (
+                    <button
+                      key={service.id}
+                      type="button"
+                      onClick={() => handleServiceSelect(service.id)}
+                      className={`rounded-2xl border p-4 text-left transition ${
+                        isSelected
+                          ? 'border-[var(--cf-accent)] bg-[var(--cf-accent-soft)] shadow-[var(--cf-shadow-rest)]'
+                          : 'border-[var(--cf-border)] bg-[var(--cf-surface-2)]/60 hover:border-[var(--cf-border-strong)] hover:bg-[var(--cf-surface)]'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="text-sm font-semibold text-[var(--cf-ink)]">
+                          {service.name}
                         </span>
-                      </button>
-                    );
-                  })}
-                </div>
+                        <span className="shrink-0 font-mono text-sm font-semibold text-[var(--cf-accent)] tabular-nums">
+                          {formatCurrency(service.priceCents, service.currency)}
+                        </span>
+                      </div>
+                      {service.description ? (
+                        <p className="mt-1.5 text-xs leading-relaxed text-[var(--cf-ink-2)]">
+                          {service.description}
+                        </p>
+                      ) : null}
+                      <div className="mt-3 flex items-center gap-1.5 font-mono text-[11px] text-[var(--cf-ink-3)] tabular-nums">
+                        <Clock className="h-3.5 w-3.5" />
+                        <span>{service.durationMinutes} min de atención</span>
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
+            </section>
 
-              <div>
-                <label
-                  htmlFor="booking-date"
-                  className="block text-base font-semibold text-slate-900"
-                >
-                  3. Fecha deseada
-                </label>
-                <div className="mt-3">
-                  <div className="relative">
+            <section className="cf-card rounded-[20px] border border-[var(--cf-border)] p-6">
+              <div className="grid gap-6 md:grid-cols-2">
+                <div>
+                  <span className="cf-kicker">02 · Especialista</span>
+                  <div className="mt-3.5 space-y-2">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedSpecialistId('any')}
+                      className={`flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-left text-sm transition ${
+                        selectedSpecialistId === 'any'
+                          ? 'border-[var(--cf-accent)] bg-[var(--cf-accent-soft)] font-semibold text-[var(--cf-ink)]'
+                          : 'border-[var(--cf-border)] bg-[var(--cf-surface-2)]/60 text-[var(--cf-ink-2)] hover:border-[var(--cf-border-strong)]'
+                      }`}
+                    >
+                      <span>Cualquier especialista disponible</span>
+                      <UserRound className="h-4 w-4 opacity-70" />
+                    </button>
+
+                    {eligibleSpecialists.map((specialist) => {
+                      const isSelected = specialist.id === selectedSpecialistId;
+                      return (
+                        <button
+                          key={specialist.id}
+                          type="button"
+                          onClick={() => setSelectedSpecialistId(specialist.id)}
+                          className={`flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-left text-sm transition ${
+                            isSelected
+                              ? 'border-[var(--cf-accent)] bg-[var(--cf-accent-soft)] font-semibold text-[var(--cf-ink)]'
+                              : 'border-[var(--cf-border)] bg-[var(--cf-surface-2)]/60 text-[var(--cf-ink-2)] hover:border-[var(--cf-border-strong)]'
+                          }`}
+                        >
+                          <span className="flex items-center gap-2.5">
+                            <span
+                              className="h-2.5 w-2.5 shrink-0 rounded-full"
+                              style={{ backgroundColor: specialist.colorHex }}
+                            />
+                            <span>
+                              <span className="block text-[var(--cf-ink)]">{specialist.name}</span>
+                              {specialist.title ? (
+                                <span className="block font-mono text-[11px] font-normal text-[var(--cf-ink-3)]">
+                                  {specialist.title}
+                                </span>
+                              ) : null}
+                            </span>
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <label htmlFor="booking-date" className="cf-kicker">
+                    03 · Fecha deseada
+                  </label>
+                  <div className="mt-3.5">
                     <input
                       id="booking-date"
                       type="date"
                       min={todayInZone}
                       value={selectedDate}
                       onChange={(event) => setSelectedDate(event.target.value)}
-                      className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 tabular-nums focus:border-teal-700 focus:outline-none"
+                      className="w-full rounded-xl border border-[var(--cf-border-strong)] bg-[var(--cf-surface)] px-3.5 py-2.5 font-mono text-sm text-[var(--cf-ink)] tabular-nums focus:border-[var(--cf-accent)] focus:outline-none"
                     />
+                    <div className="mt-2.5 flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedDate(todayInZone)}
+                        className="rounded-full border border-[var(--cf-border)] bg-[var(--cf-surface-2)] px-3 py-1 font-mono text-[11px] text-[var(--cf-ink-2)] transition hover:text-[var(--cf-ink)]"
+                      >
+                        Hoy
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedDate(shiftLocalDate(todayInZone, 1))}
+                        className="rounded-full border border-[var(--cf-border)] bg-[var(--cf-surface-2)] px-3 py-1 font-mono text-[11px] text-[var(--cf-ink-2)] transition hover:text-[var(--cf-ink)]"
+                      >
+                        Mañana
+                      </button>
+                    </div>
                   </div>
-                  <p className="mt-2 text-xs text-slate-500">
-                    Puedes probar el próximo día hábil para ver los horarios de demostración.
-                  </p>
                 </div>
               </div>
-            </div>
 
-            <div className="mt-6 border-t border-slate-200 pt-6">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-                  <CalendarDays className="h-4 w-4 text-teal-700" />
-                  Horarios disponibles
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => setShowWaitlistForm((prev) => !prev)}
-                  className="text-xs font-medium text-teal-700 hover:text-teal-800"
-                >
-                  {showWaitlistForm
-                    ? 'Ocultar lista de espera'
-                    : '¿Buscas otra franja? Únete a la lista de espera'}
-                </button>
-              </div>
-
-              {loadingSlots ? (
-                <p className="mt-4 text-sm text-slate-500">Calculando horarios disponibles...</p>
-              ) : availabilityError ? (
-                <p className="mt-4 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
-                  {availabilityError}
-                </p>
-              ) : totalSlotsCount === 0 ? (
-                <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-                  No hay cupos libres para esta combinación en la fecha seleccionada. Puedes cambiar
-                  de fecha o unirte a la lista de espera para recibir aviso automático si se libera
-                  un espacio.
-                </div>
-              ) : (
-                <div className="mt-4 space-y-5">
-                  {availability?.specialists
-                    .filter((item) => item.slots.length > 0)
-                    .map((item) => (
-                      <div key={item.specialistId}>
-                        <div className="mb-2.5 flex items-center justify-between text-xs text-slate-600">
-                          <span className="font-semibold text-slate-800">{item.specialistName}</span>
-                          <span className="tabular-nums">
-                            {item.durationMinutes} min · {formatCurrency(item.priceCents, item.currency)}
-                          </span>
-                        </div>
-                        <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
-                          {item.slots.map((slot) => {
-                            const isPicked =
-                              selectedSlot?.specialistId === item.specialistId &&
-                              selectedSlot.slot.startsAt === slot.startsAt;
-                            return (
-                              <button
-                                key={`${item.specialistId}-${slot.startsAt}`}
-                                type="button"
-                                onClick={() =>
-                                  setSelectedSlot({
-                                    specialistId: item.specialistId,
-                                    specialistName: item.specialistName,
-                                    slot,
-                                    priceCents: item.priceCents,
-                                    durationMinutes: item.durationMinutes,
-                                    currency: item.currency,
-                                  })
-                                }
-                                className={`rounded-lg border px-3 py-2 text-sm font-medium tabular-nums transition ${
-                                  isPicked
-                                    ? 'border-teal-700 bg-teal-700 text-white'
-                                    : 'border-slate-200 bg-white text-slate-800 hover:border-teal-600 hover:bg-teal-50/40'
-                                }`}
-                              >
-                                {formatTimeInZone(slot.startsAt, tenant.timezone)}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    ))}
-                </div>
-              )}
-            </div>
-          </section>
-
-          {selectedSlot ? (
-            <section className="rounded-2xl border border-slate-200 bg-white p-6">
-              <h2 className="text-base font-semibold text-slate-900">4. Tus datos de contacto</h2>
-              <p className="mt-1 text-xs text-slate-500">
-                No necesitas crear contraseña; recibirás un enlace directo para confirmar o cancelar.
-              </p>
-
-              <form onSubmit={handleBookingSubmit} className="mt-5 space-y-4">
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label
-                      htmlFor="customer-name"
-                      className="block text-xs font-medium text-slate-700"
-                    >
-                      Nombre completo
-                    </label>
-                    <input
-                      id="customer-name"
-                      type="text"
-                      required
-                      minLength={2}
-                      value={fullName}
-                      onChange={(event) => setFullName(event.target.value)}
-                      placeholder="Ej. Laura Jiménez"
-                      className="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:border-teal-700 focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label
-                      htmlFor="customer-phone"
-                      className="block text-xs font-medium text-slate-700"
-                    >
-                      Teléfono / WhatsApp
-                    </label>
-                    <input
-                      id="customer-phone"
-                      type="tel"
-                      required
-                      minLength={5}
-                      value={phone}
-                      onChange={(event) => setPhone(event.target.value)}
-                      placeholder="+573001112233"
-                      className="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:border-teal-700 focus:outline-none"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label
-                      htmlFor="customer-email"
-                      className="block text-xs font-medium text-slate-700"
-                    >
-                      Correo electrónico (opcional)
-                    </label>
-                    <input
-                      id="customer-email"
-                      type="email"
-                      value={email}
-                      onChange={(event) => setEmail(event.target.value)}
-                      placeholder="paciente@correo.com"
-                      className="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:border-teal-700 focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label
-                      htmlFor="booking-notes"
-                      className="block text-xs font-medium text-slate-700"
-                    >
-                      Notas para la clínica (opcional)
-                    </label>
-                    <input
-                      id="booking-notes"
-                      type="text"
-                      maxLength={500}
-                      value={notes}
-                      onChange={(event) => setNotes(event.target.value)}
-                      placeholder="Primera consulta, sensibilidad dental..."
-                      className="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:border-teal-700 focus:outline-none"
-                    />
-                  </div>
-                </div>
-
-                {bookingError ? (
-                  <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
-                    {bookingError}
-                  </div>
-                ) : null}
-
-                <button
-                  type="submit"
-                  disabled={submittingBooking}
-                  className="inline-flex w-full items-center justify-center rounded-lg bg-teal-700 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-teal-800 disabled:opacity-60 sm:w-auto"
-                >
-                  {submittingBooking ? 'Registrando reserva...' : 'Confirmar reserva'}
-                </button>
-              </form>
-            </section>
-          ) : null}
-
-          {(!loadingSlots && totalSlotsCount === 0) || showWaitlistForm ? (
-            <section className="rounded-2xl border border-teal-200 bg-teal-50/40 p-6">
-              <div className="flex items-start gap-3">
-                <BellRing className="mt-0.5 h-5 w-5 shrink-0 text-teal-700" />
-                <div>
-                  <h2 className="text-base font-semibold text-slate-900">
-                    Lista de espera automática
+              <div className="mt-6 border-t border-dashed border-[var(--cf-border-strong)] pt-6">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="flex items-center gap-2 text-sm font-semibold text-[var(--cf-ink)]">
+                    <CalendarDays className="h-4 w-4 text-[var(--cf-accent)]" />
+                    <span>Horarios calculados en vivo</span>
                   </h2>
-                  <p className="mt-1 text-xs text-slate-600">
-                    Si alguien cancela dentro de tu franja horaria, recibirás una oferta prioritaria
-                    para reclamar el hueco.
-                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setShowWaitlistForm((prev) => !prev)}
+                    className="font-mono text-xs font-medium text-[var(--cf-accent)] hover:underline"
+                  >
+                    {showWaitlistForm
+                      ? 'Ocultar lista de espera'
+                      : '¿Prefieres otra franja? Unirse a lista de espera'}
+                  </button>
                 </div>
-              </div>
 
-              {waitlistConfirmation ? (
-                <div className="mt-4 rounded-xl border border-emerald-200 bg-white p-4 text-sm text-emerald-900">
-                  Quedaste registrado en lista de espera para{' '}
-                  <span className="font-semibold">{waitlistConfirmation.serviceName}</span> el{' '}
-                  <span className="font-semibold tabular-nums">
-                    {waitlistConfirmation.preferredDate}
-                  </span>{' '}
-                  entre{' '}
-                  <span className="font-semibold tabular-nums">
-                    {waitlistConfirmation.windowStartLocal} y {waitlistConfirmation.windowEndLocal}
-                  </span>
-                  .
-                </div>
-              ) : (
-                <form onSubmit={handleWaitlistSubmit} className="mt-5 space-y-4">
+                {loadingSlots ? (
+                  <div className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-5">
+                    {Array.from({ length: 10 }, (_, idx) => (
+                      <div
+                        key={idx}
+                        className="h-10 animate-pulse rounded-xl bg-[var(--cf-surface-2)]"
+                      />
+                    ))}
+                  </div>
+                ) : availabilityError ? (
+                  <div className="mt-4 rounded-xl border border-[var(--cf-danger)]/35 bg-[var(--cf-danger-soft)] p-3.5 text-sm text-[var(--cf-danger)]">
+                    {availabilityError}
+                  </div>
+                ) : totalSlotsCount === 0 ? (
+                  <div className="mt-4 rounded-xl border border-[var(--cf-solar)]/35 bg-[var(--cf-solar-soft)] p-4 text-sm text-[var(--cf-ink)]">
+                    No hay cupos libres para esta combinación en la fecha seleccionada. Cambia de
+                    día o regístrate abajo en la lista de espera automática.
+                  </div>
+                ) : (
+                  <div className="mt-4 space-y-5">
+                    {availability?.specialists
+                      .filter((item) => item.slots.length > 0)
+                      .map((item) => (
+                        <div key={item.specialistId}>
+                          <div className="mb-2.5 flex items-center justify-between text-xs text-[var(--cf-ink-2)]">
+                            <span className="font-semibold text-[var(--cf-ink)]">
+                              {item.specialistName}
+                            </span>
+                            <span className="font-mono tabular-nums">
+                              {item.durationMinutes} min ·{' '}
+                              {formatCurrency(item.priceCents, item.currency)}
+                            </span>
+                          </div>
+                          <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+                            {item.slots.map((slot) => {
+                              const isPicked =
+                                selectedSlot?.specialistId === item.specialistId &&
+                                selectedSlot.slot.startsAt === slot.startsAt;
+                              return (
+                                <button
+                                  key={`${item.specialistId}-${slot.startsAt}`}
+                                  type="button"
+                                  onClick={() =>
+                                    setSelectedSlot({
+                                      specialistId: item.specialistId,
+                                      specialistName: item.specialistName,
+                                      slot,
+                                      priceCents: item.priceCents,
+                                      durationMinutes: item.durationMinutes,
+                                      currency: item.currency,
+                                    })
+                                  }
+                                  className={`rounded-xl border px-3 py-2 font-mono text-xs font-medium tabular-nums transition ${
+                                    isPicked
+                                      ? 'border-[var(--cf-accent)] bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] shadow-[var(--cf-shadow-rest)]'
+                                      : 'border-[var(--cf-border)] bg-[var(--cf-surface-2)]/70 text-[var(--cf-ink)] hover:border-[var(--cf-accent)] hover:bg-[var(--cf-surface)]'
+                                  }`}
+                                >
+                                  {formatTimeInZone(slot.startsAt, tenant.timezone)}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      ))}
+                  </div>
+                )}
+              </div>
+            </section>
+
+            {selectedSlot ? (
+              <section className="cf-card rounded-[20px] border border-[var(--cf-border)] p-6">
+                <span className="cf-kicker">04 · Tus datos de contacto</span>
+                <p className="mt-2 text-xs text-[var(--cf-ink-2)]">
+                  Sin contraseñas. Recibirás un enlace seguro para confirmar o cancelar en un clic.
+                </p>
+
+                <form onSubmit={handleBookingSubmit} className="mt-5 space-y-4">
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div>
                       <label
-                        htmlFor="waitlist-start"
-                        className="block text-xs font-medium text-slate-700"
+                        htmlFor="customer-name"
+                        className="block text-xs font-medium text-[var(--cf-ink-2)]"
                       >
-                        Desde (hora local)
+                        Nombre completo
                       </label>
                       <input
-                        id="waitlist-start"
-                        type="time"
+                        id="customer-name"
+                        type="text"
                         required
-                        value={windowStartLocal}
-                        onChange={(event) => setWindowStartLocal(event.target.value)}
-                        className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm tabular-nums focus:border-teal-700 focus:outline-none"
+                        minLength={2}
+                        value={fullName}
+                        onChange={(event) => setFullName(event.target.value)}
+                        placeholder="Ej. Mariana Mendoza"
+                        className={INPUT_CLASS}
                       />
                     </div>
                     <div>
                       <label
-                        htmlFor="waitlist-end"
-                        className="block text-xs font-medium text-slate-700"
+                        htmlFor="customer-phone"
+                        className="block text-xs font-medium text-[var(--cf-ink-2)]"
                       >
-                        Hasta (hora local)
+                        Teléfono / WhatsApp
                       </label>
                       <input
-                        id="waitlist-end"
-                        type="time"
+                        id="customer-phone"
+                        type="tel"
                         required
-                        value={windowEndLocal}
-                        onChange={(event) => setWindowEndLocal(event.target.value)}
-                        className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm tabular-nums focus:border-teal-700 focus:outline-none"
+                        minLength={5}
+                        value={phone}
+                        onChange={(event) => setPhone(event.target.value)}
+                        placeholder="+584141120301"
+                        className={INPUT_CLASS}
                       />
                     </div>
                   </div>
 
-                  <div className="grid gap-4 sm:grid-cols-3">
-                    <input
-                      type="text"
-                      required
-                      minLength={2}
-                      value={fullName}
-                      onChange={(event) => setFullName(event.target.value)}
-                      placeholder="Tu nombre completo"
-                      aria-label="Nombre para lista de espera"
-                      className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm focus:border-teal-700 focus:outline-none"
-                    />
-                    <input
-                      type="tel"
-                      required
-                      minLength={5}
-                      value={phone}
-                      onChange={(event) => setPhone(event.target.value)}
-                      placeholder="Teléfono (+57...)"
-                      aria-label="Teléfono para lista de espera"
-                      className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm focus:border-teal-700 focus:outline-none"
-                    />
-                    <input
-                      type="email"
-                      value={email}
-                      onChange={(event) => setEmail(event.target.value)}
-                      placeholder="Correo (opcional)"
-                      aria-label="Correo para lista de espera"
-                      className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm focus:border-teal-700 focus:outline-none"
-                    />
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <label
+                        htmlFor="customer-email"
+                        className="block text-xs font-medium text-[var(--cf-ink-2)]"
+                      >
+                        Correo electrónico (opcional)
+                      </label>
+                      <input
+                        id="customer-email"
+                        type="email"
+                        value={email}
+                        onChange={(event) => setEmail(event.target.value)}
+                        placeholder="paciente@ejemplo.ve"
+                        className={INPUT_CLASS}
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="booking-notes"
+                        className="block text-xs font-medium text-[var(--cf-ink-2)]"
+                      >
+                        Notas para la clínica (opcional)
+                      </label>
+                      <input
+                        id="booking-notes"
+                        type="text"
+                        maxLength={500}
+                        value={notes}
+                        onChange={(event) => setNotes(event.target.value)}
+                        placeholder="Primera consulta, sensibilidad dental..."
+                        className={INPUT_CLASS}
+                      />
+                    </div>
                   </div>
 
-                  {waitlistError ? (
-                    <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
-                      {waitlistError}
+                  {bookingError ? (
+                    <div className="rounded-xl border border-[var(--cf-danger)]/35 bg-[var(--cf-danger-soft)] p-3 text-sm text-[var(--cf-danger)]">
+                      {bookingError}
                     </div>
                   ) : null}
 
                   <button
                     type="submit"
-                    disabled={submittingWaitlist}
-                    className="inline-flex items-center justify-center rounded-lg border border-teal-700 bg-white px-4 py-2 text-sm font-medium text-teal-800 transition hover:bg-teal-50 disabled:opacity-60"
+                    disabled={submittingBooking}
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[var(--cf-accent)] px-6 py-3 text-sm font-medium text-[var(--cf-accent-ink)] shadow-[var(--cf-shadow-rest)] transition hover:brightness-110 disabled:opacity-60 sm:w-auto"
                   >
-                    {submittingWaitlist ? 'Registrando...' : 'Unirme a la lista de espera'}
+                    <span>{submittingBooking ? 'Registrando reserva...' : 'Confirmar reserva'}</span>
+                    <ArrowRight className="h-4 w-4" />
                   </button>
                 </form>
-              )}
-            </section>
-          ) : null}
-        </div>
+              </section>
+            ) : null}
 
-        <aside className="h-fit rounded-2xl border border-slate-200 bg-white p-6 lg:sticky lg:top-6">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
-            Resumen de tu cita
-          </h2>
+            {(!loadingSlots && totalSlotsCount === 0) || showWaitlistForm ? (
+              <section className="cf-card rounded-[20px] border border-[var(--cf-solar)]/35 bg-[var(--cf-solar-soft)]/50 p-6">
+                <div className="flex items-start gap-3">
+                  <BellRing className="mt-0.5 h-5 w-5 shrink-0 text-[var(--cf-solar)]" />
+                  <div>
+                    <h2 className="font-display text-lg font-semibold text-[var(--cf-ink)]">
+                      Lista de espera automática
+                    </h2>
+                    <p className="mt-1 text-xs leading-relaxed text-[var(--cf-ink-2)]">
+                      Si alguien cancela dentro de tu franja horaria, recibirás una oferta exclusiva
+                      de 15 minutos para reclamar el hueco.
+                    </p>
+                  </div>
+                </div>
 
-          {selectedService && selectedSpecialistOverride ? (
-            <div className="mt-4 space-y-4 text-sm">
-              <div>
-                <p className="text-xs text-slate-500">Servicio</p>
-                <p className="font-semibold text-slate-900">{selectedService.name}</p>
-              </div>
-              <div>
-                <p className="text-xs text-slate-500">Especialista</p>
-                <p className="font-medium text-slate-800">
-                  {selectedSpecialistOverride.specialistName}
-                </p>
-              </div>
-              <div>
-                <p className="text-xs text-slate-500">Fecha y hora</p>
-                <p className="font-medium text-slate-800 tabular-nums">
-                  {selectedSlot
-                    ? `${selectedDate} · ${formatTimeInZone(selectedSlot.slot.startsAt, tenant.timezone)}`
-                    : `${selectedDate} · Elige un horario`}
-                </p>
-              </div>
-              <div className="flex items-center justify-between border-t border-slate-200 pt-4">
-                <span className="text-slate-600">
-                  Duración ({selectedSpecialistOverride.durationMinutes} min)
-                </span>
-                <span className="text-base font-semibold text-slate-900 tabular-nums">
-                  {formatCurrency(
-                    selectedSpecialistOverride.priceCents,
-                    selectedSpecialistOverride.currency,
-                  )}
-                </span>
-              </div>
-            </div>
-          ) : null}
+                {waitlistConfirmation ? (
+                  <div className="mt-4 rounded-xl border border-[var(--cf-emerald)]/35 bg-[var(--cf-surface)] p-4 text-sm text-[var(--cf-ink)]">
+                    Quedaste registrado en lista de espera para{' '}
+                    <span className="font-semibold">{waitlistConfirmation.serviceName}</span> el{' '}
+                    <span className="font-mono font-semibold tabular-nums">
+                      {waitlistConfirmation.preferredDate}
+                    </span>{' '}
+                    entre{' '}
+                    <span className="font-mono font-semibold tabular-nums">
+                      {waitlistConfirmation.windowStartLocal} y {waitlistConfirmation.windowEndLocal}
+                    </span>
+                    .
+                  </div>
+                ) : (
+                  <form onSubmit={handleWaitlistSubmit} className="mt-5 space-y-4">
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div>
+                        <label
+                          htmlFor="waitlist-start"
+                          className="block text-xs font-medium text-[var(--cf-ink-2)]"
+                        >
+                          Desde (hora local)
+                        </label>
+                        <input
+                          id="waitlist-start"
+                          type="time"
+                          required
+                          value={windowStartLocal}
+                          onChange={(event) => setWindowStartLocal(event.target.value)}
+                          className={`${INPUT_CLASS} font-mono tabular-nums`}
+                        />
+                      </div>
+                      <div>
+                        <label
+                          htmlFor="waitlist-end"
+                          className="block text-xs font-medium text-[var(--cf-ink-2)]"
+                        >
+                          Hasta (hora local)
+                        </label>
+                        <input
+                          id="waitlist-end"
+                          type="time"
+                          required
+                          value={windowEndLocal}
+                          onChange={(event) => setWindowEndLocal(event.target.value)}
+                          className={`${INPUT_CLASS} font-mono tabular-nums`}
+                        />
+                      </div>
+                    </div>
 
-          <div className="mt-6 flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs leading-relaxed text-slate-600">
-            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-teal-700" />
-            <span>
-              Cancelaciones sin penalización hasta{' '}
-              <strong className="font-semibold text-slate-800">{tenant.lateCancelHours}h</strong>{' '}
-              antes del inicio de tu turno.
-            </span>
+                    <div className="grid gap-3 sm:grid-cols-3">
+                      <input
+                        type="text"
+                        required
+                        minLength={2}
+                        value={fullName}
+                        onChange={(event) => setFullName(event.target.value)}
+                        placeholder="Tu nombre completo"
+                        aria-label="Nombre para lista de espera"
+                        className={INPUT_CLASS}
+                      />
+                      <input
+                        type="tel"
+                        required
+                        minLength={5}
+                        value={phone}
+                        onChange={(event) => setPhone(event.target.value)}
+                        placeholder="+584141120301"
+                        aria-label="Teléfono para lista de espera"
+                        className={INPUT_CLASS}
+                      />
+                      <input
+                        type="email"
+                        value={email}
+                        onChange={(event) => setEmail(event.target.value)}
+                        placeholder="Correo (opcional)"
+                        aria-label="Correo para lista de espera"
+                        className={INPUT_CLASS}
+                      />
+                    </div>
+
+                    {waitlistError ? (
+                      <div className="rounded-xl border border-[var(--cf-danger)]/35 bg-[var(--cf-danger-soft)] p-3 text-sm text-[var(--cf-danger)]">
+                        {waitlistError}
+                      </div>
+                    ) : null}
+
+                    <button
+                      type="submit"
+                      disabled={submittingWaitlist}
+                      className="inline-flex items-center justify-center rounded-full bg-[var(--cf-ink)] px-5 py-2.5 text-xs font-medium text-[var(--cf-surface)] transition hover:opacity-90 disabled:opacity-60"
+                    >
+                      {submittingWaitlist ? 'Registrando...' : 'Unirme a la lista de espera'}
+                    </button>
+                  </form>
+                )}
+              </section>
+            ) : null}
           </div>
-        </aside>
-      </div>
-    </main>
+
+          <aside className="cf-plate h-fit rounded-[22px] border border-[var(--cf-border)] p-6 lg:sticky lg:top-24">
+            <div className="flex items-center justify-between border-b border-[var(--cf-border)] pb-4">
+              <span className="cf-kicker">Pase de tu cita</span>
+              <span className="font-mono text-[11px] text-[var(--cf-ink-3)]">{tenant.currency}</span>
+            </div>
+
+            {selectedService && selectedSpecialistOverride ? (
+              <div className="mt-5 space-y-4 text-sm">
+                <div>
+                  <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--cf-ink-3)]">
+                    Servicio
+                  </p>
+                  <p className="mt-0.5 font-semibold text-[var(--cf-ink)]">
+                    {selectedService.name}
+                  </p>
+                </div>
+
+                <div>
+                  <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--cf-ink-3)]">
+                    Especialista
+                  </p>
+                  <p className="mt-0.5 font-medium text-[var(--cf-ink)]">
+                    {selectedSpecialistOverride.specialistName}
+                  </p>
+                </div>
+
+                <div>
+                  <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--cf-ink-3)]">
+                    Fecha y hora
+                  </p>
+                  <p className="mt-0.5 font-mono text-xs font-medium text-[var(--cf-ink)] tabular-nums">
+                    {selectedSlot
+                      ? `${selectedDate} · ${formatTimeInZone(selectedSlot.slot.startsAt, tenant.timezone)}`
+                      : `${selectedDate} · Selecciona un horario`}
+                  </p>
+                </div>
+
+                <div className="flex items-center justify-between border-t border-dashed border-[var(--cf-border-strong)] pt-4">
+                  <span className="font-mono text-xs text-[var(--cf-ink-2)]">
+                    Duración ({selectedSpecialistOverride.durationMinutes} min)
+                  </span>
+                  <span className="font-display text-xl font-semibold text-[var(--cf-ink)] tabular-nums">
+                    {formatCurrency(
+                      selectedSpecialistOverride.priceCents,
+                      selectedSpecialistOverride.currency,
+                    )}
+                  </span>
+                </div>
+              </div>
+            ) : null}
+
+            <div className="mt-6 flex items-start gap-2.5 rounded-xl border border-[var(--cf-border)] bg-[var(--cf-surface-2)] p-3.5 text-xs leading-relaxed text-[var(--cf-ink-2)]">
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--cf-emerald)]" />
+              <span>
+                Cada horario queda bloqueado atómicamente con su buffer de preparación en
+                PostgreSQL.
+              </span>
+            </div>
+          </aside>
+        </div>
+      </main>
+    </div>
   );
 }

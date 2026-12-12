@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { AlertTriangle, CalendarCheck2, Clock, MapPin } from 'lucide-react';
 import type { PublicAppointmentView } from '@cupoflow/shared';
+import { PublicHeader } from '@/components/ui/public-header';
 import {
   ApiError,
   cancelPublicAppointment,
@@ -67,145 +68,165 @@ export function ManageAppointmentView({
   };
 
   return (
-    <main className="mx-auto max-w-2xl px-6 py-12">
-      <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-xs">
-        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-6">
-          <div>
-            <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
-              {appointment.tenant.name}
-            </p>
-            <h1 className="mt-1 text-2xl font-semibold text-slate-900">Detalle de tu cita</h1>
-          </div>
-          <span
-            className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-medium ${statusMeta.badgeClass}`}
-          >
-            {statusMeta.label}
-          </span>
-        </div>
+    <div className="min-h-screen bg-[var(--cf-bg)] text-[var(--cf-ink)]">
+      <PublicHeader
+        subtitle={appointment.tenant.name}
+        actionHref={`/book/${appointment.tenant.slug}`}
+        actionLabel="Agendar otra cita"
+      />
 
-        <dl className="mt-6 grid gap-4 text-sm sm:grid-cols-2">
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-            <dt className="text-xs text-slate-500">Servicio</dt>
-            <dd className="mt-1 font-semibold text-slate-900">{appointment.service.name}</dd>
-            <dd className="mt-1 flex items-center gap-1.5 text-xs text-slate-600 tabular-nums">
-              <Clock className="h-3.5 w-3.5" />
-              {appointment.service.durationMinutes} min ·{' '}
-              {formatCurrency(appointment.priceCentsSnapshot, appointment.currency)}
-            </dd>
-          </div>
-
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-            <dt className="text-xs text-slate-500">Especialista</dt>
-            <dd className="mt-1 flex items-center gap-2 font-semibold text-slate-900">
-              <span
-                className="h-2.5 w-2.5 rounded-full"
-                style={{ backgroundColor: appointment.specialist.colorHex }}
-              />
-              {appointment.specialist.name}
-            </dd>
-            {appointment.specialist.title ? (
-              <dd className="mt-1 text-xs text-slate-600">{appointment.specialist.title}</dd>
-            ) : null}
-          </div>
-
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 sm:col-span-2">
-            <dt className="text-xs text-slate-500">Fecha y hora ({appointment.tenant.timezone})</dt>
-            <dd className="mt-1 flex flex-wrap items-center gap-2 font-semibold capitalize text-slate-900 tabular-nums">
-              <CalendarCheck2 className="h-4 w-4 text-teal-700" />
-              {formatDateInZone(appointment.startsAt, appointment.tenant.timezone)} ·{' '}
-              {formatTimeInZone(appointment.startsAt, appointment.tenant.timezone)} –{' '}
-              {formatTimeInZone(appointment.endsAt, appointment.tenant.timezone)}
-            </dd>
-            <dd className="mt-1.5 flex items-center gap-1.5 text-xs text-slate-500">
-              <MapPin className="h-3.5 w-3.5" />
-              Paciente: {appointment.customer.fullName} ({appointment.customer.phone})
-            </dd>
-          </div>
-        </dl>
-
-        {appointment.customer.requiresDepositWarning ? (
-          <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>
-              Tu historial registra cancelaciones tardías o inasistencias recientes (score{' '}
-              <strong className="tabular-nums">{appointment.customer.reliabilityScore}/100</strong>
-              ). Confirma tu asistencia para evitar que la clínica libere el espacio.
+      <main className="mx-auto max-w-2xl px-5 py-12 sm:px-8">
+        <div className="cf-plate rounded-[22px] border border-[var(--cf-border)] p-6 sm:p-8">
+          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--cf-border)] pb-6">
+            <div>
+              <span className="cf-kicker">{appointment.tenant.name}</span>
+              <h1 className="mt-2 font-display text-2xl font-semibold tracking-tight text-[var(--cf-ink)]">
+                Detalle de tu cita
+              </h1>
+            </div>
+            <span
+              className={`inline-flex items-center rounded-full border px-3 py-1 font-mono text-xs font-medium ${statusMeta.badgeClass}`}
+            >
+              {statusMeta.label}
             </span>
           </div>
-        ) : null}
 
-        {actionError ? (
-          <div className="mt-5 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
-            {actionError}
-          </div>
-        ) : null}
+          <dl className="mt-6 grid gap-3.5 text-sm sm:grid-cols-2">
+            <div className="rounded-xl border border-[var(--cf-border)] bg-[var(--cf-surface-2)] p-4">
+              <dt className="font-mono text-[11px] uppercase tracking-wider text-[var(--cf-ink-3)]">
+                Servicio
+              </dt>
+              <dd className="mt-1 font-semibold text-[var(--cf-ink)]">
+                {appointment.service.name}
+              </dd>
+              <dd className="mt-1 flex items-center gap-1.5 font-mono text-xs text-[var(--cf-ink-2)] tabular-nums">
+                <Clock className="h-3.5 w-3.5" />
+                {appointment.service.durationMinutes} min ·{' '}
+                {formatCurrency(appointment.priceCentsSnapshot, appointment.currency)}
+              </dd>
+            </div>
 
-        <div className="mt-7 flex flex-wrap items-center gap-3">
-          {canConfirm ? (
-            <button
-              type="button"
-              disabled={loadingAction !== null}
-              onClick={handleConfirm}
-              className="inline-flex items-center justify-center rounded-lg bg-teal-700 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-teal-800 disabled:opacity-60"
-            >
-              {loadingAction === 'confirm' ? 'Confirmando...' : 'Confirmar asistencia'}
-            </button>
+            <div className="rounded-xl border border-[var(--cf-border)] bg-[var(--cf-surface-2)] p-4">
+              <dt className="font-mono text-[11px] uppercase tracking-wider text-[var(--cf-ink-3)]">
+                Especialista
+              </dt>
+              <dd className="mt-1 flex items-center gap-2 font-semibold text-[var(--cf-ink)]">
+                <span
+                  className="h-2.5 w-2.5 rounded-full"
+                  style={{ backgroundColor: appointment.specialist.colorHex }}
+                />
+                {appointment.specialist.name}
+              </dd>
+              {appointment.specialist.title ? (
+                <dd className="mt-1 text-xs text-[var(--cf-ink-2)]">
+                  {appointment.specialist.title}
+                </dd>
+              ) : null}
+            </div>
+
+            <div className="rounded-xl border border-[var(--cf-border)] bg-[var(--cf-surface-2)] p-4 sm:col-span-2">
+              <dt className="font-mono text-[11px] uppercase tracking-wider text-[var(--cf-ink-3)]">
+                Fecha y hora ({appointment.tenant.timezone})
+              </dt>
+              <dd className="mt-1.5 flex flex-wrap items-center gap-2 font-semibold capitalize text-[var(--cf-ink)] tabular-nums">
+                <CalendarCheck2 className="h-4 w-4 text-[var(--cf-accent)]" />
+                {formatDateInZone(appointment.startsAt, appointment.tenant.timezone)} ·{' '}
+                {formatTimeInZone(appointment.startsAt, appointment.tenant.timezone)} –{' '}
+                {formatTimeInZone(appointment.endsAt, appointment.tenant.timezone)}
+              </dd>
+              <dd className="mt-1.5 flex items-center gap-1.5 font-mono text-xs text-[var(--cf-ink-2)]">
+                <MapPin className="h-3.5 w-3.5" />
+                Paciente: {appointment.customer.fullName} ({appointment.customer.phone})
+              </dd>
+            </div>
+          </dl>
+
+          {appointment.customer.requiresDepositWarning ? (
+            <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-[var(--cf-solar)]/35 bg-[var(--cf-solar-soft)] p-4 text-sm text-[var(--cf-ink)]">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--cf-solar)]" />
+              <span>
+                Tu historial registra cancelaciones tardías o inasistencias recientes (score{' '}
+                <strong className="font-mono tabular-nums">
+                  {appointment.customer.reliabilityScore}/100
+                </strong>
+                ). Confirma tu asistencia para evitar que la clínica libere el espacio.
+              </span>
+            </div>
           ) : null}
 
-          {canCancel && !confirmingCancel ? (
-            <button
-              type="button"
-              disabled={loadingAction !== null}
-              onClick={() => setConfirmingCancel(true)}
-              className="inline-flex items-center justify-center rounded-lg border border-rose-300 bg-white px-5 py-2.5 text-sm font-medium text-rose-700 transition hover:bg-rose-50"
-            >
-              Cancelar cita
-            </button>
+          {actionError ? (
+            <div className="mt-5 rounded-xl border border-[var(--cf-danger)]/35 bg-[var(--cf-danger-soft)] p-3 text-sm text-[var(--cf-danger)]">
+              {actionError}
+            </div>
           ) : null}
 
-          <Link
-            href={`/book/${appointment.tenant.slug}`}
-            className="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
-          >
-            Agendar otra cita
-          </Link>
-        </div>
-
-        {confirmingCancel ? (
-          <div className="mt-5 rounded-xl border border-rose-200 bg-rose-50 p-4">
-            <p className="text-sm font-medium text-rose-900">
-              ¿Confirmas que deseas cancelar este turno?
-            </p>
-            {isInsideLateWindow ? (
-              <p className="mt-1 text-xs text-rose-800">
-                Faltan menos de {appointment.tenant.lateCancelHours} horas para la cita; esta
-                cancelación se registrará como tardía (-15 pts en tu puntaje de confiabilidad).
-              </p>
-            ) : (
-              <p className="mt-1 text-xs text-rose-800">
-                El espacio quedará disponible inmediatamente para pacientes en lista de espera.
-              </p>
-            )}
-            <div className="mt-3 flex gap-3">
+          <div className="mt-7 flex flex-wrap items-center gap-3">
+            {canConfirm ? (
               <button
                 type="button"
                 disabled={loadingAction !== null}
-                onClick={handleCancel}
-                className="rounded-lg bg-rose-700 px-4 py-2 text-xs font-medium text-white transition hover:bg-rose-800 disabled:opacity-60"
+                onClick={handleConfirm}
+                className="inline-flex items-center justify-center rounded-full bg-[var(--cf-emerald)] px-5 py-2.5 text-sm font-medium text-white shadow-[var(--cf-shadow-rest)] transition hover:brightness-110 disabled:opacity-60"
               >
-                {loadingAction === 'cancel' ? 'Cancelando...' : 'Sí, cancelar cita'}
+                {loadingAction === 'confirm' ? 'Confirmando...' : 'Confirmar asistencia'}
               </button>
+            ) : null}
+
+            {canCancel && !confirmingCancel ? (
               <button
                 type="button"
-                onClick={() => setConfirmingCancel(false)}
-                className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+                disabled={loadingAction !== null}
+                onClick={() => setConfirmingCancel(true)}
+                className="inline-flex items-center justify-center rounded-full border border-[var(--cf-danger)]/40 bg-[var(--cf-danger-soft)] px-5 py-2.5 text-sm font-medium text-[var(--cf-danger)] transition hover:brightness-95"
               >
-                Mantener cita
+                Cancelar cita
               </button>
-            </div>
+            ) : null}
+
+            <Link
+              href={`/book/${appointment.tenant.slug}`}
+              className="inline-flex items-center justify-center rounded-full border border-[var(--cf-border-strong)] bg-[var(--cf-surface)] px-5 py-2.5 text-sm font-medium text-[var(--cf-ink)] transition hover:bg-[var(--cf-surface-2)]"
+            >
+              Agendar otra cita
+            </Link>
           </div>
-        ) : null}
-      </div>
-    </main>
+
+          {confirmingCancel ? (
+            <div className="mt-5 rounded-2xl border border-[var(--cf-danger)]/35 bg-[var(--cf-danger-soft)] p-4">
+              <p className="text-sm font-semibold text-[var(--cf-ink)]">
+                ¿Confirmas que deseas cancelar este turno?
+              </p>
+              {isInsideLateWindow ? (
+                <p className="mt-1 text-xs leading-relaxed text-[var(--cf-ink-2)]">
+                  Faltan menos de {appointment.tenant.lateCancelHours} horas para la cita; esta
+                  cancelación se registrará como tardía (-15 pts en tu puntaje de confiabilidad).
+                </p>
+              ) : (
+                <p className="mt-1 text-xs leading-relaxed text-[var(--cf-ink-2)]">
+                  El espacio quedará disponible inmediatamente para pacientes en lista de espera.
+                </p>
+              )}
+              <div className="mt-3.5 flex gap-3">
+                <button
+                  type="button"
+                  disabled={loadingAction !== null}
+                  onClick={handleCancel}
+                  className="rounded-full bg-[var(--cf-danger)] px-4 py-2 text-xs font-medium text-white transition hover:brightness-110 disabled:opacity-60"
+                >
+                  {loadingAction === 'cancel' ? 'Cancelando...' : 'Sí, cancelar cita'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmingCancel(false)}
+                  className="rounded-full border border-[var(--cf-border-strong)] bg-[var(--cf-surface)] px-4 py-2 text-xs font-medium text-[var(--cf-ink)]"
+                >
+                  Mantener cita
+                </button>
+              </div>
+            </div>
+          ) : null}
+        </div>
+      </main>
+    </div>
   );
 }

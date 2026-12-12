@@ -28,6 +28,7 @@ interface AuthContextValue {
   tenant: AuthTenant | null;
   login: (input: LoginInput) => Promise<void>;
   logout: () => Promise<void>;
+  refreshSession: () => Promise<void>;
   request: <T>(path: string, init?: RequestInit) => Promise<T>;
 }
 
@@ -127,6 +128,10 @@ export function AuthProvider({
     [refreshAccessToken],
   );
 
+  const refreshSession = useCallback(async () => {
+    await refreshAccessToken();
+  }, [refreshAccessToken]);
+
   const value = useMemo<AuthContextValue>(
     () => ({
       status,
@@ -134,9 +139,10 @@ export function AuthProvider({
       tenant: session?.tenant ?? null,
       login,
       logout,
+      refreshSession,
       request,
     }),
-    [login, logout, request, session, status],
+    [login, logout, refreshSession, request, session, status],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -1,25 +1,395 @@
 @import 'tailwindcss';
 
+@theme inline {
+  --font-display: var(--font-display);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+}
+
 :root {
-  --background: #f6f7f8;
-  --foreground: #111827;
-  --surface: #ffffff;
-  --border: #e2e7ec;
-  --accent: #0f766e;
-  --accent-muted: #f0fdfa;
+  color-scheme: light dark;
+
+  --cf-bg-light: #eceae5;
+  --cf-bg-dark: #141311;
+  --cf-well-light: #e2dfd8;
+  --cf-well-dark: #0d0c0a;
+  --cf-surface-light: #fcfbf8;
+  --cf-surface-dark: #1d1b18;
+  --cf-surface-2-light: #f4f2ec;
+  --cf-surface-2-dark: #262420;
+
+  --cf-ink-light: #161412;
+  --cf-ink-dark: #f4f1ea;
+  --cf-ink-2-light: #59534b;
+  --cf-ink-2-dark: #b5aea3;
+  --cf-ink-3-light: #857e74;
+  --cf-ink-3-dark: #7d776e;
+
+  --cf-border-light: rgba(22, 20, 18, 0.1);
+  --cf-border-dark: rgba(244, 241, 234, 0.1);
+  --cf-border-strong-light: rgba(22, 20, 18, 0.18);
+  --cf-border-strong-dark: rgba(244, 241, 234, 0.18);
+
+  --cf-accent-light: #1d5bf5;
+  --cf-accent-dark: #6b9bff;
+  --cf-accent-soft-light: rgba(29, 91, 245, 0.11);
+  --cf-accent-soft-dark: rgba(107, 155, 255, 0.16);
+  --cf-accent-ink-light: #ffffff;
+  --cf-accent-ink-dark: #0b1120;
+
+  --cf-solar-light: #e85d1f;
+  --cf-solar-dark: #ff7838;
+  --cf-solar-soft-light: rgba(232, 93, 31, 0.11);
+  --cf-solar-soft-dark: rgba(255, 120, 56, 0.16);
+
+  --cf-emerald-light: #0d8a62;
+  --cf-emerald-dark: #36d399;
+  --cf-emerald-soft-light: rgba(13, 138, 98, 0.11);
+  --cf-emerald-soft-dark: rgba(54, 211, 153, 0.16);
+
+  --cf-danger-light: #c93545;
+  --cf-danger-dark: #f87171;
+  --cf-danger-soft-light: rgba(201, 53, 69, 0.1);
+  --cf-danger-soft-dark: rgba(248, 113, 113, 0.16);
+
+  --cf-scrollbar-track-light: #e5e2dc;
+  --cf-scrollbar-track-dark: #191815;
+  --cf-scrollbar-thumb-light: #9e978d;
+  --cf-scrollbar-thumb-dark: #555049;
+
+  --cf-bg: var(--cf-bg-light);
+  --cf-well: var(--cf-well-light);
+  --cf-surface: var(--cf-surface-light);
+  --cf-surface-2: var(--cf-surface-2-light);
+  --cf-ink: var(--cf-ink-light);
+  --cf-ink-2: var(--cf-ink-2-light);
+  --cf-ink-3: var(--cf-ink-3-light);
+  --cf-border: var(--cf-border-light);
+  --cf-border-strong: var(--cf-border-strong-light);
+  --cf-accent: var(--cf-accent-light);
+  --cf-accent-soft: var(--cf-accent-soft-light);
+  --cf-accent-ink: var(--cf-accent-ink-light);
+  --cf-solar: var(--cf-solar-light);
+  --cf-solar-soft: var(--cf-solar-soft-light);
+  --cf-emerald: var(--cf-emerald-light);
+  --cf-emerald-soft: var(--cf-emerald-soft-light);
+  --cf-danger: var(--cf-danger-light);
+  --cf-danger-soft: var(--cf-danger-soft-light);
+  --cf-scrollbar-track: var(--cf-scrollbar-track-light);
+  --cf-scrollbar-thumb: var(--cf-scrollbar-thumb-light);
+
+  --cf-shadow-rest:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 0 0 1px rgba(22, 20, 18, 0.08),
+    0 1px 2px rgba(22, 20, 18, 0.05),
+    0 8px 20px -8px rgba(22, 20, 18, 0.1);
+  --cf-shadow-float:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 0 0 1px rgba(22, 20, 18, 0.09),
+    0 6px 14px -4px rgba(22, 20, 18, 0.09),
+    0 24px 52px -14px rgba(22, 20, 18, 0.18);
+  --cf-shadow-plate:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 0 0 1px rgba(22, 20, 18, 0.09),
+    0 24px 64px -24px rgba(22, 20, 18, 0.18);
+  --cf-hatch-line: rgba(22, 20, 18, 0.09);
+  --cf-hatch-bg: rgba(22, 20, 18, 0.03);
+  --cf-guide-line: rgba(22, 20, 18, 0.1);
+  --cf-scrim-top: rgba(236, 234, 229, 0.82);
+
+  &:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+  }
+
+  &:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    --cf-bg: var(--cf-bg-dark);
+    --cf-well: var(--cf-well-dark);
+    --cf-surface: var(--cf-surface-dark);
+    --cf-surface-2: var(--cf-surface-2-dark);
+    --cf-ink: var(--cf-ink-dark);
+    --cf-ink-2: var(--cf-ink-2-dark);
+    --cf-ink-3: var(--cf-ink-3-dark);
+    --cf-border: var(--cf-border-dark);
+    --cf-border-strong: var(--cf-border-strong-dark);
+    --cf-accent: var(--cf-accent-dark);
+    --cf-accent-soft: var(--cf-accent-soft-dark);
+    --cf-accent-ink: var(--cf-accent-ink-dark);
+    --cf-solar: var(--cf-solar-dark);
+    --cf-solar-soft: var(--cf-solar-soft-dark);
+    --cf-emerald: var(--cf-emerald-dark);
+    --cf-emerald-soft: var(--cf-emerald-soft-dark);
+    --cf-danger: var(--cf-danger-dark);
+    --cf-danger-soft: var(--cf-danger-soft-dark);
+    --cf-scrollbar-track: var(--cf-scrollbar-track-dark);
+    --cf-scrollbar-thumb: var(--cf-scrollbar-thumb-dark);
+  }
+
+  @supports (color: light-dark(white, black)) {
+    --cf-bg: light-dark(var(--cf-bg-light), var(--cf-bg-dark));
+    --cf-well: light-dark(var(--cf-well-light), var(--cf-well-dark));
+    --cf-surface: light-dark(var(--cf-surface-light), var(--cf-surface-dark));
+    --cf-surface-2: light-dark(var(--cf-surface-2-light), var(--cf-surface-2-dark));
+    --cf-ink: light-dark(var(--cf-ink-light), var(--cf-ink-dark));
+    --cf-ink-2: light-dark(var(--cf-ink-2-light), var(--cf-ink-2-dark));
+    --cf-ink-3: light-dark(var(--cf-ink-3-light), var(--cf-ink-3-dark));
+    --cf-border: light-dark(var(--cf-border-light), var(--cf-border-dark));
+    --cf-border-strong: light-dark(var(--cf-border-strong-light), var(--cf-border-strong-dark));
+    --cf-accent: light-dark(var(--cf-accent-light), var(--cf-accent-dark));
+    --cf-accent-soft: light-dark(var(--cf-accent-soft-light), var(--cf-accent-soft-dark));
+    --cf-accent-ink: light-dark(var(--cf-accent-ink-light), var(--cf-accent-ink-dark));
+    --cf-solar: light-dark(var(--cf-solar-light), var(--cf-solar-dark));
+    --cf-solar-soft: light-dark(var(--cf-solar-soft-light), var(--cf-solar-soft-dark));
+    --cf-emerald: light-dark(var(--cf-emerald-light), var(--cf-emerald-dark));
+    --cf-emerald-soft: light-dark(var(--cf-emerald-soft-light), var(--cf-emerald-soft-dark));
+    --cf-danger: light-dark(var(--cf-danger-light), var(--cf-danger-dark));
+    --cf-danger-soft: light-dark(var(--cf-danger-soft-light), var(--cf-danger-soft-dark));
+    --cf-scrollbar-track: light-dark(
+      var(--cf-scrollbar-track-light),
+      var(--cf-scrollbar-track-dark)
+    );
+    --cf-scrollbar-thumb: light-dark(
+      var(--cf-scrollbar-thumb-light),
+      var(--cf-scrollbar-thumb-dark)
+    );
+  }
+
+  scrollbar-color: var(--cf-scrollbar-thumb) var(--cf-scrollbar-track);
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+  --cf-shadow-rest:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 0 0 1px rgba(255, 255, 255, 0.06),
+    0 1px 2px rgba(0, 0, 0, 0.4),
+    0 10px 22px -8px rgba(0, 0, 0, 0.65);
+  --cf-shadow-float:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 0 0 1px rgba(255, 255, 255, 0.08),
+    0 8px 18px -4px rgba(0, 0, 0, 0.5),
+    0 28px 60px -14px rgba(0, 0, 0, 0.85);
+  --cf-shadow-plate:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 0 0 1px rgba(255, 255, 255, 0.08),
+    0 32px 84px -28px rgba(0, 0, 0, 0.85);
+  --cf-hatch-line: rgba(244, 241, 234, 0.08);
+  --cf-hatch-bg: rgba(244, 241, 234, 0.025);
+  --cf-guide-line: rgba(244, 241, 234, 0.08);
+  --cf-scrim-top: rgba(20, 19, 17, 0.82);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) {
+    --cf-shadow-rest:
+      inset 0 1px 0 rgba(255, 255, 255, 0.06),
+      0 0 0 1px rgba(255, 255, 255, 0.06),
+      0 1px 2px rgba(0, 0, 0, 0.4),
+      0 10px 22px -8px rgba(0, 0, 0, 0.65);
+    --cf-shadow-float:
+      inset 0 1px 0 rgba(255, 255, 255, 0.09),
+      0 0 0 1px rgba(255, 255, 255, 0.08),
+      0 8px 18px -4px rgba(0, 0, 0, 0.5),
+      0 28px 60px -14px rgba(0, 0, 0, 0.85);
+    --cf-shadow-plate:
+      inset 0 1px 0 rgba(255, 255, 255, 0.07),
+      0 0 0 1px rgba(255, 255, 255, 0.08),
+      0 32px 84px -28px rgba(0, 0, 0, 0.85);
+    --cf-hatch-line: rgba(244, 241, 234, 0.08);
+    --cf-hatch-bg: rgba(244, 241, 234, 0.025);
+    --cf-guide-line: rgba(244, 241, 234, 0.08);
+    --cf-scrim-top: rgba(20, 19, 17, 0.82);
+  }
+}
+
+@supports not (scrollbar-color: auto) {
+  :root {
+    scrollbar-width: auto;
+  }
+
+  :root::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  :root::-webkit-scrollbar-thumb {
+    background: var(--cf-scrollbar-thumb);
+    border-radius: 9999px;
+  }
+
+  :root::-webkit-scrollbar-track {
+    background: var(--cf-scrollbar-track);
+  }
+}
+
+html {
+  accent-color: var(--cf-accent);
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }
 
 body {
-  background-color: var(--background);
-  color: var(--foreground);
+  background-color: var(--cf-bg);
+  color: var(--cf-ink);
+}
+
+.cf-theme-icon-sun {
+  display: none;
+}
+
+.cf-theme-icon-moon {
+  display: inline-flex;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .cf-theme-icon-sun {
+  display: inline-flex;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .cf-theme-icon-moon {
+  display: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .cf-theme-icon-sun {
+    display: inline-flex;
+  }
+
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .cf-theme-icon-moon {
+    display: none;
+  }
+}
+
+.cf-plate {
+  background-color: var(--cf-surface);
+  box-shadow: var(--cf-shadow-plate);
+}
+
+.cf-card {
+  background-color: var(--cf-surface);
+  box-shadow: var(--cf-shadow-rest);
+  transition: transform 0.16s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.16s cubic-bezier(0.2, 0, 0, 1);
+}
+
+.cf-card-interactive:hover {
+  box-shadow: var(--cf-shadow-float);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cf-card-interactive:hover {
+    transform: translateY(-1px);
+  }
+}
+
+.cf-float-card {
+  background-color: var(--cf-surface);
+  box-shadow: var(--cf-shadow-float);
+}
+
+.cf-buffer-hatch {
+  background-color: var(--cf-hatch-bg);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--cf-hatch-line),
+    var(--cf-hatch-line) 1px,
+    transparent 1px,
+    transparent 6px
+  );
+}
+
+.cf-guide-grid {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    var(--cf-guide-line) 0,
+    var(--cf-guide-line) 3px,
+    transparent 3px,
+    transparent 9px
+  );
+  background-size: 1px 9px;
+}
+
+.cf-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--cf-ink-2);
+}
+
+.cf-kicker::before {
+  content: '';
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 2px;
+  background-color: var(--cf-accent);
+  flex-shrink: 0;
+}
+
+.cf-progressive-blur-layer-1 {
+  backdrop-filter: blur(2px);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 45%, transparent 100%);
+}
+
+.cf-progressive-blur-layer-2 {
+  backdrop-filter: blur(5px);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 32%, transparent 82%);
+}
+
+.cf-progressive-blur-layer-3 {
+  backdrop-filter: blur(10px);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 20%, transparent 65%);
+}
+
+.cf-progressive-blur-layer-4 {
+  backdrop-filter: blur(18px);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 10%, transparent 45%);
 }
 
 dialog:modal {
   overscroll-behavior: contain;
+  color: var(--cf-ink);
+  background-color: var(--cf-surface);
+  box-shadow: var(--cf-shadow-float);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog:modal {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+    transition:
+      opacity 0.2s cubic-bezier(0.2, 0, 0, 1),
+      transform 0.2s cubic-bezier(0.2, 0, 0, 1),
+      display 0.2s,
+      overlay 0.2s;
+    transition-behavior: allow-discrete;
+  }
+
+  dialog[open]:modal {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  @starting-style {
+    dialog[open]:modal {
+      opacity: 0;
+      transform: translateY(8px) scale(0.985);
+    }
+  }
 }
 
 dialog::backdrop {
-  background-color: rgba(15, 23, 42, 0.45);
+  background-color: rgba(13, 12, 10, 0.58);
+  backdrop-filter: blur(4px);
   overflow: hidden;
   overscroll-behavior: contain;
 }

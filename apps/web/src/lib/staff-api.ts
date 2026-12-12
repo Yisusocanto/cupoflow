@@ -5,6 +5,8 @@ import {
   type AuthTenant,
   type AuthUser,
   type LoginInput,
+  type RegisterTenantInput,
+  type WaitlistEntryStatus,
 } from '@cupoflow/shared';
 import { API_BASE_URL, ApiError } from '@/lib/api-client';
 
@@ -64,6 +66,42 @@ export interface StaffCustomer {
   noShowCount: number;
   lateCancelCount: number;
   createdAt: string;
+}
+
+export interface StaffCustomerAppointmentItem {
+  id: string;
+  startsAt: string;
+  endsAt: string;
+  status: AppointmentStatus;
+  priceCentsSnapshot: number;
+  currency: string;
+  notes: string | null;
+  publicToken: string;
+  specialist: {
+    id: string;
+    name: string;
+    colorHex: string;
+  };
+  service: {
+    id: string;
+    name: string;
+    durationMinutes: number;
+  };
+}
+
+export interface StaffCustomerWaitlistItem {
+  id: string;
+  preferredDate: string;
+  windowStartLocal: string;
+  windowEndLocal: string;
+  status: WaitlistEntryStatus;
+  service: { id: string; name: string };
+  preferredSpecialist: { id: string; name: string } | null;
+}
+
+export interface StaffCustomerDetail extends StaffCustomer {
+  appointments: StaffCustomerAppointmentItem[];
+  waitlistEntries: StaffCustomerWaitlistItem[];
 }
 
 export interface StaffAppointment {
@@ -137,6 +175,26 @@ export async function loginRequest(input: LoginInput): Promise<AuthResponse> {
   const parsed = authResponseSchema.safeParse(payload);
   if (!parsed.success) {
     throw new ApiError(502, 'Respuesta de autenticación inválida.');
+  }
+  return parsed.data;
+}
+
+export async function registerTenantRequest(input: RegisterTenantInput): Promise<AuthResponse> {
+  const response = await fetch(`${API_BASE_URL}/auth/register-tenant`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+
+  if (!response.ok) {
+    throw await parseStaffError(response);
+  }
+
+  const payload: unknown = await response.json();
+  const parsed = authResponseSchema.safeParse(payload);
+  if (!parsed.success) {
+    throw new ApiError(502, 'Respuesta de registro inválida.');
   }
   return parsed.data;
 }

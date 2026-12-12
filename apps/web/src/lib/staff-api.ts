@@ -1,0 +1,200 @@
+import {
+  authResponseSchema,
+  type AppointmentStatus,
+  type AuthResponse,
+  type AuthTenant,
+  type AuthUser,
+  type LoginInput,
+} from '@cupoflow/shared';
+import { API_BASE_URL, ApiError } from '@/lib/api-client';
+
+export interface StaffService {
+  id: string;
+  name: string;
+  description: string | null;
+  durationMinutes: number;
+  bufferMinutes: number;
+  priceCents: number;
+  currency: string;
+  isActive: boolean;
+}
+
+export interface StaffSpecialistServiceLink {
+  specialistId: string;
+  serviceId: string;
+  customDurationMinutes: number | null;
+  customBufferMinutes: number | null;
+  customPriceCents: number | null;
+  service: StaffService;
+}
+
+export interface StaffSpecialist {
+  id: string;
+  name: string;
+  title: string | null;
+  colorHex: string;
+  isActive: boolean;
+  specialistServices: StaffSpecialistServiceLink[];
+}
+
+export interface StaffWorkingHour {
+  id: string;
+  specialistId: string;
+  dayOfWeek: number;
+  startLocalTime: string;
+  endLocalTime: string;
+}
+
+export interface StaffTimeOffBlock {
+  id: string;
+  specialistId: string | null;
+  startsAt: string;
+  endsAt: string;
+  reason: string | null;
+}
+
+export interface StaffCustomer {
+  id: string;
+  fullName: string;
+  phone: string;
+  email: string | null;
+  telegramChatId: string | null;
+  reliabilityScore: number;
+  completedCount: number;
+  noShowCount: number;
+  lateCancelCount: number;
+  createdAt: string;
+}
+
+export interface StaffAppointment {
+  id: string;
+  specialistId: string;
+  serviceId: string;
+  customerId: string;
+  startsAt: string;
+  endsAt: string;
+  blockedEndsAt: string;
+  status: AppointmentStatus;
+  priceCentsSnapshot: number;
+  currency: string;
+  publicToken: string;
+  notes: string | null;
+  confirmedAt: string | null;
+  cancelledAt: string | null;
+  specialist: {
+    id: string;
+    name: string;
+    colorHex: string;
+  };
+  service: {
+    id: string;
+    name: string;
+    durationMinutes: number;
+    bufferMinutes: number;
+  };
+  customer: {
+    id: string;
+    fullName: string;
+    phone: string;
+    reliabilityScore: number;
+  };
+}
+
+export interface SessionState {
+  accessToken: string;
+  user: AuthUser;
+  tenant: AuthTenant;
+}
+
+async function parseStaffError(response: Response): Promise<ApiError> {
+  try {
+    const payload = (await response.json()) as {
+      message?: string | string[];
+      errors?: Array<{ path: string; message: string }>;
+    };
+    const message = Array.isArray(payload.message)
+      ? payload.message.join(', ')
+      : payload.message;
+    return new ApiError(response.status, message ?? `Error HTTP ${response.status}`, payload.errors);
+  } catch {
+    return new ApiError(response.status, `Error HTTP ${response.status}`);
+  }
+}
+
+export async function loginRequest(input: LoginInput): Promise<AuthResponse> {
+  const response = await fetch(`${API_BASE_URL}/auth/login`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+
+  if (!response.ok) {
+    throw await parseStaffError(response);
+  }
+
+  const payload: unknown = await response.json();
+  const parsed = authResponseSchema.safeParse(payload);
+  if (!parsed.success) {
+    throw new ApiError(502, 'Respuesta de autenticación inválida.');
+  }
+  return parsed.data;
+}
+
+export async function refreshSessionRequest(): Promise<AuthResponse | null> {
+  const response = await fetch(`${API_BASE_URL}/auth/refresh`, {
+    method: 'POST',
+    credentials: 'include',
+  });
+
+  if (response.status === 401) {
+    return null;
+  }
+
+  if (!response.ok) {
+    throw await parseStaffError(response);
+  }
+
+  const payload: unknown = await response.json();
+  const parsed = authResponseSchema.safeParse(payload);
+  if (!parsed.success) {
+    return null;
+  }
+  return parsed.data;
+}
+
+export async function logoutRequest(): Promise<void> {
+  await fetch(`${API_BASE_URL}/auth/logout`, {
+    method: 'POST',
+    credentials: 'include',
+  });
+}
+
+export async function staffFetchJson<T>(
+  path: string,
+  accessToken: string,
+  init?: RequestInit,
+): Promise<T> {
+  const headers = new Headers(init?.headers);
+  headers.set('Authorization', `Bearer ${accessToken}`);
+  if (init?.body && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json');
+  }
+
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    ...init,
+    headers,
+    credentials: 'include',
+    cache: 'no-store',
+  });
+
+  if (!response.ok) {
+    throw await parseStaffError(response);
+  }
+
+  if (response.status === 204) {
+    return undefined as T;
+  }
+
+  return (await response.json()) as T;
+}

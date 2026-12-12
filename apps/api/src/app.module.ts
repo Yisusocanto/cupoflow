@@ -7,6 +7,7 @@ import { NotificationsModule } from './infrastructure/notifications/notification
 import { QueuesModule } from './infrastructure/queues/queues.module';
 import { RedisModule } from './infrastructure/redis/redis.module';
 import { AppointmentsModule } from './modules/appointments/appointments.module';
+import { AnalyticsModule } from './modules/analytics/analytics.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { AvailabilityModule } from './modules/availability/availability.module';
 import { CatalogModule } from './modules/catalog/catalog.module';
@@ -32,6 +33,7 @@ import { WaitlistModule } from './modules/waitlist/waitlist.module';
     CustomersModule,
     AvailabilityModule,
     AppointmentsModule,
+    AnalyticsModule,
     PublicBookingModule,
     WaitlistModule,
     RemindersModule,

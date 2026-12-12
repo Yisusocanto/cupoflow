@@ -1,6 +1,7 @@
 export * from './domain/reliability-score';
 export * from './enums/domain.enums';
 export * from './state-machines/appointment.transitions';
+export * from './schemas/analytics.schema';
 export * from './schemas/appointment.schema';
 export * from './schemas/auth.schema';
 export * from './schemas/availability.schema';

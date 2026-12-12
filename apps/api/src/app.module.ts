@@ -3,6 +3,8 @@ import { ConfigModule } from '@nestjs/config';
 import { resolve } from 'node:path';
 import { validateEnv } from './config/env.schema';
 import { DatabaseModule } from './infrastructure/database/database.module';
+import { NotificationsModule } from './infrastructure/notifications/notifications.module';
+import { QueuesModule } from './infrastructure/queues/queues.module';
 import { RedisModule } from './infrastructure/redis/redis.module';
 import { AppointmentsModule } from './modules/appointments/appointments.module';
 import { AuthModule } from './modules/auth/auth.module';
@@ -11,6 +13,8 @@ import { CatalogModule } from './modules/catalog/catalog.module';
 import { CustomersModule } from './modules/customers/customers.module';
 import { HealthModule } from './modules/health/health.module';
 import { PublicBookingModule } from './modules/public-booking/public-booking.module';
+import { RemindersModule } from './modules/reminders/reminders.module';
+import { WaitlistModule } from './modules/waitlist/waitlist.module';
 
 @Module({
   imports: [
@@ -21,12 +25,16 @@ import { PublicBookingModule } from './modules/public-booking/public-booking.mod
     }),
     DatabaseModule,
     RedisModule,
+    QueuesModule,
+    NotificationsModule,
     AuthModule,
     CatalogModule,
     CustomersModule,
     AvailabilityModule,
     AppointmentsModule,
     PublicBookingModule,
+    WaitlistModule,
+    RemindersModule,
     HealthModule,
   ],
 })

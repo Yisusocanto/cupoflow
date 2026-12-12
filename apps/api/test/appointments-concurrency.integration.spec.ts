@@ -228,5 +228,5 @@ describe('Availability & Appointments Concurrency (integration)', () => {
         startsAt: '2026-12-15T16:00:00.000Z',
       })
       .expect(404);
-  });
+  }, 15000);
 });

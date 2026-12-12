@@ -9,6 +9,7 @@ import {
 } from '@cupoflow/shared';
 import { DateTime } from 'luxon';
 import { PrismaService } from '../../../infrastructure/database/prisma.service';
+import { QueuesService } from '../../../infrastructure/queues/queues.service';
 import {
   getDayOfWeekInTimezone,
   isIntervalWithinFreeWindows,
@@ -17,7 +18,10 @@ import {
 
 @Injectable()
 export class AppointmentsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly queuesService: QueuesService,
+  ) {}
 
   async create(tenantId: string, input: CreateAppointmentInput) {
     const [tenant, specialist, service, specialistService, customer] = await Promise.all([
@@ -109,26 +113,33 @@ export class AppointmentsService {
       );
     }
 
-    return this.prisma.appointment.create({
-      data: {
-        tenantId,
-        specialistId: specialist.id,
-        serviceId: service.id,
-        customerId: customer.id,
-        startsAt,
-        endsAt,
-        blockedEndsAt,
-        status: 'PENDING',
-        priceCentsSnapshot,
-        currency: service.currency,
-        notes: input.notes,
-      },
-      include: {
-        specialist: { select: { id: true, name: true, colorHex: true } },
-        service: { select: { id: true, name: true, durationMinutes: true, bufferMinutes: true } },
-        customer: { select: { id: true, fullName: true, phone: true, reliabilityScore: true } },
-      },
+    const created = await this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${tenantId}), hashtext(${specialist.id}))`;
+
+      return tx.appointment.create({
+        data: {
+          tenantId,
+          specialistId: specialist.id,
+          serviceId: service.id,
+          customerId: customer.id,
+          startsAt,
+          endsAt,
+          blockedEndsAt,
+          status: 'PENDING',
+          priceCentsSnapshot,
+          currency: service.currency,
+          notes: input.notes,
+        },
+        include: {
+          specialist: { select: { id: true, name: true, colorHex: true } },
+          service: { select: { id: true, name: true, durationMinutes: true, bufferMinutes: true } },
+          customer: { select: { id: true, fullName: true, phone: true, reliabilityScore: true } },
+        },
+      });
     });
+
+    await this.queuesService.scheduleAppointmentReminders(tenantId, created.id, created.startsAt);
+    return created;
   }
 
   async list(tenantId: string, query: ListAppointmentsQueryInput) {
@@ -161,7 +172,7 @@ export class AppointmentsService {
     appointmentId: string,
     input: UpdateAppointmentStatusInput,
   ) {
-    return this.prisma.$transaction(async (tx) => {
+    const updated = await this.prisma.$transaction(async (tx) => {
       const existing = await tx.appointment.findFirst({
         where: { id: appointmentId, tenantId },
         include: {
@@ -233,5 +244,16 @@ export class AppointmentsService {
         },
       });
     });
+
+    if (input.status === 'CANCELLED') {
+      await this.queuesService.cancelAppointmentReminders(updated.id);
+      if (updated.startsAt.getTime() > Date.now()) {
+        await this.queuesService.enqueueEvaluateGap(tenantId, updated.id);
+      }
+    } else if (input.status === 'COMPLETED' || input.status === 'NO_SHOW') {
+      await this.queuesService.cancelAppointmentReminders(updated.id);
+    }
+
+    return updated;
   }
 }

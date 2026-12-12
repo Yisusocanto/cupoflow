@@ -8,3 +8,4 @@ export * from './schemas/catalog.schema';
 export * from './schemas/customer.schema';
 export * from './schemas/health.schema';
 export * from './schemas/public-booking.schema';
+export * from './schemas/waitlist.schema';

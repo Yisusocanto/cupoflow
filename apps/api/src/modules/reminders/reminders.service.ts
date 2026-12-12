@@ -1,0 +1,83 @@
+import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { DateTime } from 'luxon';
+import type { EnvConfig } from '../../config/env.schema';
+import { PrismaService } from '../../infrastructure/database/prisma.service';
+import type { ReminderStage } from '../../infrastructure/queues/queue.constants';
+import { QueuesService } from '../../infrastructure/queues/queues.service';
+
+@Injectable()
+export class RemindersService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly queuesService: QueuesService,
+    private readonly configService: ConfigService<EnvConfig, true>,
+  ) {}
+
+  async processReminder(
+    tenantId: string,
+    appointmentId: string,
+    stage: ReminderStage,
+  ): Promise<void> {
+    const appointment = await this.prisma.appointment.findFirst({
+      where: { id: appointmentId, tenantId },
+      include: {
+        tenant: true,
+        service: true,
+        specialist: true,
+        customer: true,
+      },
+    });
+
+    if (
+      !appointment ||
+      (appointment.status !== 'PENDING' && appointment.status !== 'CONFIRMED')
+    ) {
+      return;
+    }
+
+    const webUrl = this.configService.get('WEB_URL', { infer: true });
+    const manageUrl = `${webUrl}/manage/${appointment.publicToken}`;
+    const localTime = DateTime.fromJSDate(appointment.startsAt, {
+      zone: appointment.tenant.timezone,
+    }).toFormat('dd/MM/yyyy HH:mm');
+
+    const textBody = `Recordatorio (${stage}): tienes una cita de ${appointment.service.name} con ${appointment.specialist.name} en ${appointment.tenant.name} el ${localTime}. Gestiona o confirma tu asistencia aquí: ${manageUrl}`;
+
+    if (appointment.customer.email) {
+      await this.queuesService.enqueueNotification({
+        tenantId,
+        channel: 'EMAIL',
+        recipient: appointment.customer.email,
+        template: `appointment_reminder_${stage}`,
+        idempotencyKey: `reminder:${appointment.id}:${stage}:EMAIL`,
+        subject: `Recordatorio de cita (${stage}) — ${appointment.tenant.name}`,
+        textBody,
+        htmlBody: `<p>Hola <strong>${appointment.customer.fullName}</strong>,</p><p>Te recordamos tu cita de <strong>${appointment.service.name}</strong> con <strong>${appointment.specialist.name}</strong> el <strong>${localTime}</strong>.</p><p><a href="${manageUrl}">Confirmar o gestionar cita</a></p>`,
+        payload: {
+          appointmentId: appointment.id,
+          stage,
+          manageUrl,
+        },
+      });
+    }
+
+    if (appointment.customer.telegramChatId) {
+      await this.queuesService.enqueueNotification({
+        tenantId,
+        channel: 'TELEGRAM',
+        recipient: appointment.customer.telegramChatId,
+        template: `appointment_reminder_${stage}`,
+        idempotencyKey: `reminder:${appointment.id}:${stage}:TELEGRAM`,
+        subject: `Recordatorio de cita (${stage})`,
+        textBody,
+        payload: {
+          appointmentId: appointment.id,
+          stage,
+          manageUrl,
+        },
+        actions: [{ text: 'Gestionar cita', url: manageUrl }],
+      });
+    }
+  }
+}

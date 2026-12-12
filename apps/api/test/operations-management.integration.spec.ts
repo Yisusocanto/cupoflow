@@ -1,0 +1,234 @@
+import { tenantSettingsResponseSchema } from '@cupoflow/shared';
+import type { INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import { DateTime } from 'luxon';
+import { randomUUID } from 'node:crypto';
+import request from 'supertest';
+import { AppModule } from '../src/app.module';
+import { configureApp } from '../src/app.setup';
+import { PrismaService } from '../src/infrastructure/database/prisma.service';
+
+describe('OperationsManagement (integration)', () => {
+  let app: INestApplication;
+  let prisma: PrismaService;
+  const createdTenantIds: string[] = [];
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
+
+    app = moduleRef.createNestApplication();
+    configureApp(app);
+    await app.init();
+
+    prisma = app.get(PrismaService);
+  });
+
+  afterAll(async () => {
+    if (prisma && createdTenantIds.length > 0) {
+      await prisma.tenant.deleteMany({
+        where: { id: { in: createdTenantIds } },
+      });
+    }
+    if (app) {
+      await app.close();
+    }
+  });
+
+  it('supports tenant settings, customer history, appointment rescheduling with overlap guard, staff waitlist and tenant isolation', async () => {
+    const suffix = randomUUID().slice(0, 8);
+    const timezone = 'America/Caracas';
+
+    const tenantARes = await request(app.getHttpServer())
+      .post('/api/v1/auth/register-tenant')
+      .send({
+        tenantName: `Clinic Ops A ${suffix}`,
+        tenantSlug: `ops-a-${suffix}`,
+        timezone,
+        industry: 'clinic',
+        ownerFullName: 'Dra. Ana',
+        email: `owner-a-${suffix}@cupoflow.test`,
+        password: 'StrongPassword123!',
+      })
+      .expect(201);
+
+    const tenantAId = tenantARes.body.tenant.id as string;
+    const tokenA = tenantARes.body.accessToken as string;
+    createdTenantIds.push(tenantAId);
+
+    const tenantBRes = await request(app.getHttpServer())
+      .post('/api/v1/auth/register-tenant')
+      .send({
+        tenantName: `Clinic Ops B ${suffix}`,
+        tenantSlug: `ops-b-${suffix}`,
+        timezone,
+        industry: 'clinic',
+        ownerFullName: 'Dr. Beto',
+        email: `owner-b-${suffix}@cupoflow.test`,
+        password: 'StrongPassword123!',
+      })
+      .expect(201);
+
+    const tenantBId = tenantBRes.body.tenant.id as string;
+    const tokenB = tenantBRes.body.accessToken as string;
+    createdTenantIds.push(tenantBId);
+
+    const settingsGet = await request(app.getHttpServer())
+      .get('/api/v1/tenant/settings')
+      .set('Authorization', `Bearer ${tokenA}`)
+      .expect(200);
+    expect(tenantSettingsResponseSchema.parse(settingsGet.body).timezone).toBe(timezone);
+
+    await request(app.getHttpServer())
+      .patch('/api/v1/tenant/settings')
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({ timezone: 'Invalid/Timezone' })
+      .expect(400);
+
+    const settingsPatch = await request(app.getHttpServer())
+      .patch('/api/v1/tenant/settings')
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({
+        name: `Clinica Actualizada ${suffix}`,
+        waitlistOfferTtlMinutes: 20,
+        lateCancelHours: 8,
+        minReliabilityScore: 70,
+      })
+      .expect(200);
+    expect(settingsPatch.body.waitlistOfferTtlMinutes).toBe(20);
+    expect(settingsPatch.body.minReliabilityScore).toBe(70);
+
+    const specRes = await request(app.getHttpServer())
+      .post('/api/v1/specialists')
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({ name: 'Dra. Carmen', title: 'Estetica', colorHex: '#1D5BF5' })
+      .expect(201);
+    const specialistId = specRes.body.id as string;
+
+    const serviceRes = await request(app.getHttpServer())
+      .post('/api/v1/services')
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({
+        name: `Limpieza ${suffix}`,
+        durationMinutes: 45,
+        bufferMinutes: 15,
+        priceCents: 6500,
+      })
+      .expect(201);
+    const serviceId = serviceRes.body.id as string;
+
+    await request(app.getHttpServer())
+      .put(`/api/v1/specialists/${specialistId}/services`)
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({ serviceId })
+      .expect(200);
+
+    const futureLocal = DateTime.now().setZone(timezone).plus({ days: 5 }).startOf('day');
+    const futureDate = futureLocal.toISODate() as string;
+    const futureDayOfWeek = futureLocal.weekday % 7;
+
+    await request(app.getHttpServer())
+      .put(`/api/v1/specialists/${specialistId}/working-hours`)
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({
+        blocks: [{ dayOfWeek: futureDayOfWeek, startLocalTime: '08:00', endLocalTime: '18:00' }],
+      })
+      .expect(200);
+
+    const cust1Res = await request(app.getHttpServer())
+      .post('/api/v1/customers')
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({ fullName: 'Maria Lopez', phone: `+58414${suffix}` })
+      .expect(201);
+    const cust1Id = cust1Res.body.id as string;
+
+    const cust2Res = await request(app.getHttpServer())
+      .post('/api/v1/customers')
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({ fullName: 'Pedro Perez', phone: `+58412${suffix}` })
+      .expect(201);
+    const cust2Id = cust2Res.body.id as string;
+
+    await request(app.getHttpServer())
+      .patch(`/api/v1/customers/${cust1Id}`)
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({
+        fullName: 'Maria Lopez Editada',
+        email: 'maria.editada@ejemplo.ve',
+        telegramChatId: 'tg-12345',
+      })
+      .expect(200);
+
+    const appt1Start = futureLocal.set({ hour: 9, minute: 0 }).toUTC().toISO() as string;
+    const appt2Start = futureLocal.set({ hour: 11, minute: 0 }).toUTC().toISO() as string;
+    const appt1MovedStart = futureLocal.set({ hour: 14, minute: 0 }).toUTC().toISO() as string;
+
+    const appt1Res = await request(app.getHttpServer())
+      .post('/api/v1/appointments')
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({ specialistId, serviceId, customerId: cust1Id, startsAt: appt1Start })
+      .expect(201);
+    const appt1Id = appt1Res.body.id as string;
+
+    await request(app.getHttpServer())
+      .post('/api/v1/appointments')
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({ specialistId, serviceId, customerId: cust2Id, startsAt: appt2Start })
+      .expect(201);
+
+    await request(app.getHttpServer())
+      .patch(`/api/v1/appointments/${appt1Id}`)
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({ startsAt: appt2Start })
+      .expect(409);
+
+    const movedApptRes = await request(app.getHttpServer())
+      .patch(`/api/v1/appointments/${appt1Id}`)
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({ startsAt: appt1MovedStart, notes: 'Reprogramada por recepcion' })
+      .expect(200);
+    expect(movedApptRes.body.notes).toBe('Reprogramada por recepcion');
+
+    const custDetail = await request(app.getHttpServer())
+      .get(`/api/v1/customers/${cust1Id}`)
+      .set('Authorization', `Bearer ${tokenA}`)
+      .expect(200);
+    expect(custDetail.body.fullName).toBe('Maria Lopez Editada');
+    expect(custDetail.body.appointments).toHaveLength(1);
+
+    const waitlistEntryRes = await request(app.getHttpServer())
+      .post('/api/v1/waitlist')
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({
+        customerId: cust2Id,
+        serviceId,
+        preferredSpecialistId: specialistId,
+        preferredDate: futureDate,
+        windowStartLocal: '09:00',
+        windowEndLocal: '13:00',
+      })
+      .expect(201);
+    const waitlistEntryId = waitlistEntryRes.body.id as string;
+
+    const cancelledWaitlistRes = await request(app.getHttpServer())
+      .patch(`/api/v1/waitlist/${waitlistEntryId}/cancel`)
+      .set('Authorization', `Bearer ${tokenA}`)
+      .expect(200);
+    expect(cancelledWaitlistRes.body.status).toBe('CANCELLED');
+
+    await request(app.getHttpServer())
+      .get(`/api/v1/customers/${cust1Id}`)
+      .set('Authorization', `Bearer ${tokenB}`)
+      .expect(404);
+    await request(app.getHttpServer())
+      .patch(`/api/v1/appointments/${appt1Id}`)
+      .set('Authorization', `Bearer ${tokenB}`)
+      .send({ notes: 'hack' })
+      .expect(404);
+    await request(app.getHttpServer())
+      .patch(`/api/v1/waitlist/${waitlistEntryId}/cancel`)
+      .set('Authorization', `Bearer ${tokenB}`)
+      .expect(404);
+  });
+});

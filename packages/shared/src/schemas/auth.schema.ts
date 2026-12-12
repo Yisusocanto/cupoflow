@@ -12,7 +12,7 @@ export const registerTenantSchema = z.object({
     .min(2)
     .max(60)
     .regex(TENANT_SLUG_REGEX, 'Slug must use lowercase letters, numbers, and hyphens only'),
-  timezone: z.string().trim().min(1).max(64).default('America/Bogota'),
+  timezone: z.string().trim().min(1).max(64).default('America/Caracas'),
   industry: z.string().trim().min(2).max(40).default('clinic'),
   ownerFullName: z.string().trim().min(2).max(120),
   email: z.string().trim().toLowerCase().email(),

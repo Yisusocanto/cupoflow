@@ -14,9 +14,11 @@ import {
 import {
   createAppointmentSchema,
   listAppointmentsQuerySchema,
+  updateAppointmentSchema,
   updateAppointmentStatusSchema,
   type CreateAppointmentInput,
   type ListAppointmentsQueryInput,
+  type UpdateAppointmentInput,
   type UpdateAppointmentStatusInput,
 } from '@cupoflow/shared';
 import { CurrentUser } from '../../../common/decorators/current-user.decorator';
@@ -48,6 +50,16 @@ export class AppointmentsController {
     @Query(new ZodValidationPipe(listAppointmentsQuerySchema)) query: ListAppointmentsQueryInput,
   ) {
     return this.appointmentsService.list(user.tenantId, query);
+  }
+
+  @Patch(':id')
+  @Roles('OWNER', 'ADMIN', 'RECEPTIONIST')
+  update(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(updateAppointmentSchema)) body: UpdateAppointmentInput,
+  ) {
+    return this.appointmentsService.update(user.tenantId, id, body);
   }
 
   @Patch(':id/status')

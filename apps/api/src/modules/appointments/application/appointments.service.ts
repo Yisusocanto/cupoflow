@@ -5,6 +5,7 @@ import {
   isLateCancellation,
   type CreateAppointmentInput,
   type ListAppointmentsQueryInput,
+  type UpdateAppointmentInput,
   type UpdateAppointmentStatusInput,
 } from '@cupoflow/shared';
 import { DateTime } from 'luxon';
@@ -252,6 +253,154 @@ export class AppointmentsService {
       }
     } else if (input.status === 'COMPLETED' || input.status === 'NO_SHOW') {
       await this.queuesService.cancelAppointmentReminders(updated.id);
+    }
+
+    return updated;
+  }
+
+  async update(
+    tenantId: string,
+    appointmentId: string,
+    input: UpdateAppointmentInput,
+  ) {
+    const existing = await this.prisma.appointment.findFirst({
+      where: { id: appointmentId, tenantId },
+      include: {
+        tenant: true,
+        service: true,
+      },
+    });
+
+    if (!existing) {
+      throw new NotFoundException('Appointment not found');
+    }
+
+    const isRescheduling = input.startsAt !== undefined || input.specialistId !== undefined;
+    if (!isRescheduling) {
+      return this.prisma.appointment.update({
+        where: { id: existing.id },
+        data: {
+          ...(input.notes !== undefined ? { notes: input.notes } : {}),
+        },
+        include: {
+          specialist: { select: { id: true, name: true, colorHex: true } },
+          service: { select: { id: true, name: true, durationMinutes: true, bufferMinutes: true } },
+          customer: { select: { id: true, fullName: true, phone: true, reliabilityScore: true } },
+        },
+      });
+    }
+
+    if (existing.status !== 'PENDING' && existing.status !== 'CONFIRMED') {
+      throw new BadRequestException(
+        'Only PENDING or CONFIRMED appointments can be rescheduled',
+      );
+    }
+
+    const targetSpecialistId = input.specialistId ?? existing.specialistId;
+    const targetStartsAt = input.startsAt ? new Date(input.startsAt) : existing.startsAt;
+
+    const [specialist, specialistService] = await Promise.all([
+      this.prisma.specialist.findFirst({
+        where: { id: targetSpecialistId, tenantId, isActive: true },
+      }),
+      this.prisma.specialistService.findFirst({
+        where: {
+          tenantId,
+          specialistId: targetSpecialistId,
+          serviceId: existing.serviceId,
+        },
+      }),
+    ]);
+
+    if (!specialist) {
+      throw new NotFoundException('Active specialist not found');
+    }
+    if (!specialistService) {
+      throw new BadRequestException('Specialist is not assigned to the appointment service');
+    }
+
+    const durationMinutes =
+      specialistService.customDurationMinutes ?? existing.service.durationMinutes;
+    const bufferMinutes = specialistService.customBufferMinutes ?? existing.service.bufferMinutes;
+    const targetEndsAt = new Date(targetStartsAt.getTime() + durationMinutes * 60_000);
+    const targetBlockedEndsAt = new Date(targetEndsAt.getTime() + bufferMinutes * 60_000);
+
+    const localStart = DateTime.fromJSDate(targetStartsAt, { zone: existing.tenant.timezone });
+    const localDate = localStart.toISODate();
+    if (!localStart.isValid || !localDate) {
+      throw new BadRequestException('Invalid appointment start timestamp');
+    }
+
+    const dayOfWeek = getDayOfWeekInTimezone(localDate, existing.tenant.timezone);
+    const [workingHours, timeOffBlocks] = await Promise.all([
+      this.prisma.workingHour.findMany({
+        where: {
+          tenantId,
+          specialistId: specialist.id,
+          dayOfWeek,
+        },
+        orderBy: { startLocalTime: 'asc' },
+      }),
+      this.prisma.timeOffBlock.findMany({
+        where: {
+          tenantId,
+          startsAt: { lt: targetBlockedEndsAt },
+          endsAt: { gt: targetStartsAt },
+          OR: [{ specialistId: null }, { specialistId: specialist.id }],
+        },
+      }),
+    ]);
+
+    const workingWindows = projectWorkingHoursToUtc(
+      localDate,
+      existing.tenant.timezone,
+      workingHours,
+    );
+    const timeOffIntervals = timeOffBlocks.map((block) => ({
+      startMs: block.startsAt.getTime(),
+      endMs: block.endsAt.getTime(),
+    }));
+
+    const fitsSchedule = isIntervalWithinFreeWindows(
+      targetStartsAt.getTime(),
+      targetBlockedEndsAt.getTime(),
+      workingWindows,
+      timeOffIntervals,
+    );
+
+    if (!fitsSchedule) {
+      throw new BadRequestException(
+        'Requested slot is outside working hours or overlaps a time-off block',
+      );
+    }
+
+    const updated = await this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${tenantId}), hashtext(${specialist.id}))`;
+
+      return tx.appointment.update({
+        where: { id: existing.id },
+        data: {
+          specialistId: specialist.id,
+          startsAt: targetStartsAt,
+          endsAt: targetEndsAt,
+          blockedEndsAt: targetBlockedEndsAt,
+          ...(input.notes !== undefined ? { notes: input.notes } : {}),
+        },
+        include: {
+          specialist: { select: { id: true, name: true, colorHex: true } },
+          service: { select: { id: true, name: true, durationMinutes: true, bufferMinutes: true } },
+          customer: { select: { id: true, fullName: true, phone: true, reliabilityScore: true } },
+        },
+      });
+    });
+
+    if (targetStartsAt.getTime() !== existing.startsAt.getTime()) {
+      await this.queuesService.cancelAppointmentReminders(updated.id);
+      await this.queuesService.scheduleAppointmentReminders(
+        tenantId,
+        updated.id,
+        updated.startsAt,
+      );
     }
 
     return updated;

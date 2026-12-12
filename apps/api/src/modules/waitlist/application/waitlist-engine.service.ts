@@ -1,7 +1,14 @@
-import { ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
   ACTIVE_BLOCKING_APPOINTMENT_STATUSES,
+  type CreateStaffWaitlistEntryInput,
   type DashboardWaitlistSummary,
   type PublicOfferView,
 } from '@cupoflow/shared';
@@ -527,6 +534,86 @@ export class WaitlistEngineService {
         sentAt: log.sentAt ? log.sentAt.toISOString() : null,
       })),
     };
+  }
+
+  async createStaffEntry(tenantId: string, input: CreateStaffWaitlistEntryInput) {
+    const [customer, service] = await Promise.all([
+      this.prisma.customer.findFirst({ where: { id: input.customerId, tenantId } }),
+      this.prisma.service.findFirst({ where: { id: input.serviceId, tenantId, isActive: true } }),
+    ]);
+
+    if (!customer) {
+      throw new NotFoundException('Customer not found');
+    }
+    if (!service) {
+      throw new NotFoundException('Active service not found');
+    }
+
+    if (input.preferredSpecialistId) {
+      const specialist = await this.prisma.specialist.findFirst({
+        where: { id: input.preferredSpecialistId, tenantId, isActive: true },
+      });
+      if (!specialist) {
+        throw new NotFoundException('Active specialist not found');
+      }
+      const assignment = await this.prisma.specialistService.findFirst({
+        where: {
+          tenantId,
+          specialistId: input.preferredSpecialistId,
+          serviceId: input.serviceId,
+        },
+      });
+      if (!assignment) {
+        throw new BadRequestException('Specialist is not assigned to the requested service');
+      }
+    }
+
+    const preferredDate = new Date(`${input.preferredDate}T00:00:00.000Z`);
+    const existing = await this.prisma.waitlistEntry.findFirst({
+      where: {
+        tenantId,
+        customerId: customer.id,
+        serviceId: service.id,
+        preferredDate,
+        status: { in: ['ACTIVE', 'OFFERED'] },
+      },
+    });
+    if (existing) {
+      throw new ConflictException(
+        'Customer already has an active waitlist request for this service and date',
+      );
+    }
+
+    return this.prisma.waitlistEntry.create({
+      data: {
+        tenantId,
+        customerId: customer.id,
+        serviceId: service.id,
+        preferredSpecialistId: input.preferredSpecialistId ?? null,
+        preferredDate,
+        windowStartLocal: input.windowStartLocal,
+        windowEndLocal: input.windowEndLocal,
+        priorityScore: customer.reliabilityScore,
+        status: 'ACTIVE',
+      },
+    });
+  }
+
+  async cancelEntry(tenantId: string, entryId: string) {
+    const entry = await this.prisma.waitlistEntry.findFirst({
+      where: { id: entryId, tenantId },
+    });
+    if (!entry) {
+      throw new NotFoundException('Waitlist entry not found');
+    }
+    if (entry.status !== 'ACTIVE' && entry.status !== 'OFFERED') {
+      throw new BadRequestException(`Cannot cancel waitlist entry in ${entry.status} status`);
+    }
+
+    return this.prisma.waitlistEntry.update({
+      where: { id: entry.id },
+      data: { status: 'CANCELLED' },
+    });
   }
 
   private async dispatchOfferNotifications(params: {

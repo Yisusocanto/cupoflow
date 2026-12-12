@@ -28,6 +28,37 @@ export class CustomersService {
   async getById(tenantId: string, customerId: string) {
     const customer = await this.prisma.customer.findFirst({
       where: { id: customerId, tenantId },
+      include: {
+        appointments: {
+          orderBy: { startsAt: 'desc' },
+          take: 20,
+          select: {
+            id: true,
+            startsAt: true,
+            endsAt: true,
+            status: true,
+            priceCentsSnapshot: true,
+            currency: true,
+            notes: true,
+            publicToken: true,
+            specialist: { select: { id: true, name: true, colorHex: true } },
+            service: { select: { id: true, name: true, durationMinutes: true } },
+          },
+        },
+        waitlistEntries: {
+          orderBy: { createdAt: 'desc' },
+          take: 10,
+          select: {
+            id: true,
+            preferredDate: true,
+            windowStartLocal: true,
+            windowEndLocal: true,
+            status: true,
+            service: { select: { id: true, name: true } },
+            preferredSpecialist: { select: { id: true, name: true } },
+          },
+        },
+      },
     });
     if (!customer) {
       throw new NotFoundException('Customer not found');

@@ -103,3 +103,18 @@ export const dashboardWaitlistSummarySchema = z.object({
 });
 
 export type DashboardWaitlistSummary = z.infer<typeof dashboardWaitlistSummarySchema>;
+
+export const createStaffWaitlistEntrySchema = z
+  .object({
+    customerId: z.string().uuid(),
+    serviceId: z.string().uuid(),
+    preferredSpecialistId: z.string().uuid().nullable().optional(),
+    preferredDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    windowStartLocal: z.string().regex(/^\d{2}:\d{2}$/),
+    windowEndLocal: z.string().regex(/^\d{2}:\d{2}$/),
+  })
+  .refine((data) => data.windowStartLocal < data.windowEndLocal, {
+    message: 'windowStartLocal must be earlier than windowEndLocal',
+  });
+
+export type CreateStaffWaitlistEntryInput = z.infer<typeof createStaffWaitlistEntrySchema>;

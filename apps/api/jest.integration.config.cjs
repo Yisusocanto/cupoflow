@@ -4,7 +4,7 @@ module.exports = {
   rootDir: 'test',
   testRegex: '.*\\.integration\\.spec\\.ts$',
   transform: {
-    '^.+\\.(t|j)s$': 'ts-jest',
+    '^.+\\.ts$': 'ts-jest',
   },
   testEnvironment: 'node',
 };

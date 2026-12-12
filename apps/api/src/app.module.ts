@@ -5,6 +5,8 @@ import { validateEnv } from './config/env.schema';
 import { DatabaseModule } from './infrastructure/database/database.module';
 import { RedisModule } from './infrastructure/redis/redis.module';
 import { AuthModule } from './modules/auth/auth.module';
+import { CatalogModule } from './modules/catalog/catalog.module';
+import { CustomersModule } from './modules/customers/customers.module';
 import { HealthModule } from './modules/health/health.module';
 
 @Module({
@@ -17,6 +19,8 @@ import { HealthModule } from './modules/health/health.module';
     DatabaseModule,
     RedisModule,
     AuthModule,
+    CatalogModule,
+    CustomersModule,
     HealthModule,
   ],
 })

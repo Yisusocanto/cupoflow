@@ -6,3 +6,337 @@ datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
 }
+
+enum UserRole {
+  OWNER
+  ADMIN
+  SPECIALIST
+  RECEPTIONIST
+}
+
+enum AppointmentStatus {
+  HOLD
+  PENDING
+  CONFIRMED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+  EXPIRED
+}
+
+enum WaitlistEntryStatus {
+  ACTIVE
+  OFFERED
+  CONVERTED
+  EXPIRED
+  CANCELLED
+}
+
+enum WaitlistOfferStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  EXPIRED
+}
+
+enum NotificationChannel {
+  TELEGRAM
+  EMAIL
+  WEB
+}
+
+enum NotificationStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+model Tenant {
+  id                      String   @id @default(uuid()) @db.Uuid
+  slug                    String   @unique
+  name                    String
+  industry                String   @default("clinic")
+  timezone                String   @default("America/Bogota")
+  currency                String   @default("USD")
+  slotGranularityMinutes  Int      @default(15) @map("slot_granularity_minutes")
+  waitlistOfferTtlMinutes Int      @default(15) @map("waitlist_offer_ttl_minutes")
+  lateCancelHours         Int      @default(6) @map("late_cancel_hours")
+  minReliabilityScore     Int      @default(60) @map("min_reliability_score")
+  isActive                Boolean  @default(true) @map("is_active")
+  createdAt               DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt               DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  users              User[]
+  refreshTokens      RefreshToken[]
+  specialists        Specialist[]
+  services           Service[]
+  specialistServices SpecialistService[]
+  workingHours       WorkingHour[]
+  timeOffBlocks      TimeOffBlock[]
+  customers          Customer[]
+  appointments       Appointment[]
+  waitlistEntries    WaitlistEntry[]
+  waitlistOffers     WaitlistOffer[]
+  notificationLogs   NotificationLog[]
+
+  @@map("tenants")
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  tenantId     String   @map("tenant_id") @db.Uuid
+  email        String
+  fullName     String   @map("full_name")
+  passwordHash String   @map("password_hash")
+  role         UserRole
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  tenant        Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  refreshTokens RefreshToken[]
+  specialist    Specialist?
+
+  @@unique([tenantId, email])
+  @@index([email])
+  @@map("users")
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  tenantId  String    @map("tenant_id") @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, userId])
+  @@map("refresh_tokens")
+}
+
+model Specialist {
+  id        String   @id @default(uuid()) @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  userId    String?  @unique @map("user_id") @db.Uuid
+  name      String
+  title     String?
+  colorHex  String   @default("#0F766E") @map("color_hex")
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  tenant             Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user               User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
+  specialistServices SpecialistService[]
+  workingHours       WorkingHour[]
+  timeOffBlocks      TimeOffBlock[]
+  appointments       Appointment[]
+  waitlistEntries    WaitlistEntry[]
+
+  @@unique([tenantId, userId])
+  @@index([tenantId, isActive])
+  @@map("specialists")
+}
+
+model Service {
+  id              String   @id @default(uuid()) @db.Uuid
+  tenantId        String   @map("tenant_id") @db.Uuid
+  name            String
+  description     String?
+  durationMinutes Int      @map("duration_minutes")
+  bufferMinutes   Int      @default(0) @map("buffer_minutes")
+  priceCents      Int      @map("price_cents")
+  currency        String   @default("USD")
+  isActive        Boolean  @default(true) @map("is_active")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  tenant             Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  specialistServices SpecialistService[]
+  appointments       Appointment[]
+  waitlistEntries    WaitlistEntry[]
+
+  @@unique([tenantId, name])
+  @@map("services")
+}
+
+model SpecialistService {
+  tenantId              String   @map("tenant_id") @db.Uuid
+  specialistId          String   @map("specialist_id") @db.Uuid
+  serviceId             String   @map("service_id") @db.Uuid
+  customDurationMinutes Int?     @map("custom_duration_minutes")
+  customBufferMinutes   Int?     @map("custom_buffer_minutes")
+  customPriceCents      Int?     @map("custom_price_cents")
+  createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  tenant     Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  specialist Specialist @relation(fields: [specialistId], references: [id], onDelete: Cascade)
+  service    Service    @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@id([specialistId, serviceId])
+  @@index([tenantId, specialistId])
+  @@index([tenantId, serviceId])
+  @@map("specialist_services")
+}
+
+model WorkingHour {
+  id             String   @id @default(uuid()) @db.Uuid
+  tenantId       String   @map("tenant_id") @db.Uuid
+  specialistId   String   @map("specialist_id") @db.Uuid
+  dayOfWeek      Int      @map("day_of_week")
+  startLocalTime String   @map("start_local_time")
+  endLocalTime   String   @map("end_local_time")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  tenant     Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  specialist Specialist @relation(fields: [specialistId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, specialistId, dayOfWeek])
+  @@map("working_hours")
+}
+
+model TimeOffBlock {
+  id           String   @id @default(uuid()) @db.Uuid
+  tenantId     String   @map("tenant_id") @db.Uuid
+  specialistId String?  @map("specialist_id") @db.Uuid
+  startsAt     DateTime @map("starts_at") @db.Timestamptz
+  endsAt       DateTime @map("ends_at") @db.Timestamptz
+  reason       String?
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  tenant     Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  specialist Specialist? @relation(fields: [specialistId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, specialistId, startsAt, endsAt])
+  @@map("time_off_blocks")
+}
+
+model Customer {
+  id               String   @id @default(uuid()) @db.Uuid
+  tenantId         String   @map("tenant_id") @db.Uuid
+  fullName         String   @map("full_name")
+  phone            String
+  email            String?
+  telegramChatId   String?  @map("telegram_chat_id")
+  reliabilityScore Int      @default(100) @map("reliability_score")
+  completedCount   Int      @default(0) @map("completed_count")
+  noShowCount      Int      @default(0) @map("no_show_count")
+  lateCancelCount  Int      @default(0) @map("late_cancel_count")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  tenant          Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  appointments    Appointment[]
+  waitlistEntries WaitlistEntry[]
+
+  @@unique([tenantId, phone])
+  @@index([tenantId, email])
+  @@map("customers")
+}
+
+model Appointment {
+  id                         String                      @id @default(uuid()) @db.Uuid
+  tenantId                   String                      @map("tenant_id") @db.Uuid
+  specialistId               String                      @map("specialist_id") @db.Uuid
+  serviceId                  String                      @map("service_id") @db.Uuid
+  customerId                 String                      @map("customer_id") @db.Uuid
+  startsAt                   DateTime                    @map("starts_at") @db.Timestamptz
+  endsAt                     DateTime                    @map("ends_at") @db.Timestamptz
+  blockedEndsAt              DateTime                    @map("blocked_ends_at") @db.Timestamptz
+  blockedRange               Unsupported("tstzrange")?   @default(dbgenerated()) @map("blocked_range")
+  status                     AppointmentStatus           @default(PENDING)
+  priceCentsSnapshot         Int                         @map("price_cents_snapshot")
+  currency                   String                      @default("USD")
+  holdExpiresAt              DateTime?                   @map("hold_expires_at") @db.Timestamptz
+  recoveredFromAppointmentId String?                     @map("recovered_from_appointment_id") @db.Uuid
+  publicToken                String                      @unique @default(uuid()) @map("public_token")
+  notes                      String?
+  confirmedAt                DateTime?                   @map("confirmed_at") @db.Timestamptz
+  cancelledAt                DateTime?                   @map("cancelled_at") @db.Timestamptz
+  createdAt                  DateTime                    @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt                  DateTime                    @updatedAt @map("updated_at") @db.Timestamptz
+
+  tenant               Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  specialist           Specialist      @relation(fields: [specialistId], references: [id], onDelete: Restrict)
+  service              Service         @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  customer             Customer        @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  recoveredFrom        Appointment?    @relation("RecoveredAppointments", fields: [recoveredFromAppointmentId], references: [id], onDelete: SetNull)
+  recoveredReplacements Appointment[]  @relation("RecoveredAppointments")
+  holdOffer            WaitlistOffer?  @relation("WaitlistHoldAppointment")
+  sourceCancelledOffers WaitlistOffer[] @relation("WaitlistSourceAppointment")
+
+  @@index([tenantId, specialistId, startsAt])
+  @@index([tenantId, status, startsAt])
+  @@map("appointments")
+}
+
+model WaitlistEntry {
+  id                    String              @id @default(uuid()) @db.Uuid
+  tenantId              String              @map("tenant_id") @db.Uuid
+  customerId            String              @map("customer_id") @db.Uuid
+  serviceId             String              @map("service_id") @db.Uuid
+  preferredSpecialistId String?             @map("preferred_specialist_id") @db.Uuid
+  preferredDate         DateTime            @map("preferred_date") @db.Date
+  windowStartLocal      String              @map("window_start_local")
+  windowEndLocal        String              @map("window_end_local")
+  priorityScore         Int                 @default(0) @map("priority_score")
+  status                WaitlistEntryStatus @default(ACTIVE)
+  createdAt             DateTime            @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt             DateTime            @updatedAt @map("updated_at") @db.Timestamptz
+
+  tenant              Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  customer            Customer        @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  service             Service         @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  preferredSpecialist Specialist?     @relation(fields: [preferredSpecialistId], references: [id], onDelete: SetNull)
+  offers              WaitlistOffer[]
+
+  @@index([tenantId, status, preferredDate, serviceId])
+  @@map("waitlist_entries")
+}
+
+model WaitlistOffer {
+  id                         String              @id @default(uuid()) @db.Uuid
+  tenantId                   String              @map("tenant_id") @db.Uuid
+  waitlistEntryId            String              @map("waitlist_entry_id") @db.Uuid
+  holdAppointmentId          String              @unique @map("hold_appointment_id") @db.Uuid
+  sourceCancelledAppointmentId String            @map("source_cancelled_appointment_id") @db.Uuid
+  claimToken                 String              @unique @default(uuid()) @map("claim_token")
+  status                     WaitlistOfferStatus @default(PENDING)
+  expiresAt                  DateTime            @map("expires_at") @db.Timestamptz
+  respondedAt                DateTime?           @map("responded_at") @db.Timestamptz
+  createdAt                  DateTime            @default(now()) @map("created_at") @db.Timestamptz
+
+  tenant                     Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  waitlistEntry              WaitlistEntry @relation(fields: [waitlistEntryId], references: [id], onDelete: Cascade)
+  holdAppointment            Appointment   @relation("WaitlistHoldAppointment", fields: [holdAppointmentId], references: [id], onDelete: Cascade)
+  sourceCancelledAppointment Appointment   @relation("WaitlistSourceAppointment", fields: [sourceCancelledAppointmentId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, status, expiresAt])
+  @@map("waitlist_offers")
+}
+
+model NotificationLog {
+  id             String              @id @default(uuid()) @db.Uuid
+  tenantId       String              @map("tenant_id") @db.Uuid
+  channel        NotificationChannel
+  recipient      String
+  template       String
+  status         NotificationStatus  @default(PENDING)
+  externalId     String?             @map("external_id")
+  idempotencyKey String              @unique @map("idempotency_key")
+  payload        Json
+  errorMessage   String?             @map("error_message")
+  createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz
+  sentAt         DateTime?           @map("sent_at") @db.Timestamptz
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, createdAt])
+  @@map("notification_logs")
+}

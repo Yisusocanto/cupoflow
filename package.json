@@ -12,7 +12,9 @@
     "format:check": "prettier --check \"**/*.{ts,tsx,md,json,yml,yaml}\"",
     "infra:up": "docker compose up -d",
     "infra:down": "docker compose down",
-    "prisma:generate": "pnpm --filter @cupoflow/api prisma:generate"
+    "prisma:generate": "pnpm --filter @cupoflow/api prisma:generate",
+    "prisma:migrate": "pnpm --filter @cupoflow/api prisma:migrate",
+    "test:integration": "pnpm --filter @cupoflow/api test:integration"
   },
   "devDependencies": {
     "prettier": "^3.5.3",

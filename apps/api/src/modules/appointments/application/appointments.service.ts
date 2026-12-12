@@ -1,6 +1,8 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import {
   canTransitionAppointmentStatus,
+  computeNextReliabilityScore,
+  isLateCancellation,
   type CreateAppointmentInput,
   type ListAppointmentsQueryInput,
   type UpdateAppointmentStatusInput,
@@ -159,33 +161,77 @@ export class AppointmentsService {
     appointmentId: string,
     input: UpdateAppointmentStatusInput,
   ) {
-    const existing = await this.prisma.appointment.findFirst({
-      where: { id: appointmentId, tenantId },
-    });
+    return this.prisma.$transaction(async (tx) => {
+      const existing = await tx.appointment.findFirst({
+        where: { id: appointmentId, tenantId },
+        include: {
+          tenant: { select: { lateCancelHours: true } },
+          customer: { select: { id: true, reliabilityScore: true } },
+        },
+      });
 
-    if (!existing) {
-      throw new NotFoundException('Appointment not found');
-    }
+      if (!existing) {
+        throw new NotFoundException('Appointment not found');
+      }
 
-    if (!canTransitionAppointmentStatus(existing.status, input.status)) {
-      throw new BadRequestException(
-        `Invalid appointment transition from ${existing.status} to ${input.status}`,
-      );
-    }
+      if (!canTransitionAppointmentStatus(existing.status, input.status)) {
+        throw new BadRequestException(
+          `Invalid appointment transition from ${existing.status} to ${input.status}`,
+        );
+      }
 
-    const now = new Date();
-    return this.prisma.appointment.update({
-      where: { id: existing.id },
-      data: {
-        status: input.status,
-        ...(input.status === 'CONFIRMED' && !existing.confirmedAt ? { confirmedAt: now } : {}),
-        ...(input.status === 'CANCELLED' && !existing.cancelledAt ? { cancelledAt: now } : {}),
-      },
-      include: {
-        specialist: { select: { id: true, name: true, colorHex: true } },
-        service: { select: { id: true, name: true, durationMinutes: true, bufferMinutes: true } },
-        customer: { select: { id: true, fullName: true, phone: true, reliabilityScore: true } },
-      },
+      const now = new Date();
+      if (input.status === 'COMPLETED') {
+        await tx.customer.update({
+          where: { id: existing.customer.id },
+          data: {
+            completedCount: { increment: 1 },
+            reliabilityScore: computeNextReliabilityScore(
+              existing.customer.reliabilityScore,
+              'COMPLETED',
+            ),
+          },
+        });
+      } else if (input.status === 'NO_SHOW') {
+        await tx.customer.update({
+          where: { id: existing.customer.id },
+          data: {
+            noShowCount: { increment: 1 },
+            reliabilityScore: computeNextReliabilityScore(
+              existing.customer.reliabilityScore,
+              'NO_SHOW',
+            ),
+          },
+        });
+      } else if (
+        input.status === 'CANCELLED' &&
+        isLateCancellation(existing.startsAt, now, existing.tenant.lateCancelHours)
+      ) {
+        await tx.customer.update({
+          where: { id: existing.customer.id },
+          data: {
+            lateCancelCount: { increment: 1 },
+            reliabilityScore: computeNextReliabilityScore(
+              existing.customer.reliabilityScore,
+              'LATE_CANCEL',
+            ),
+          },
+        });
+      }
+
+      return tx.appointment.update({
+        where: { id: existing.id },
+        data: {
+          status: input.status,
+          ...(input.status === 'CONFIRMED' && !existing.confirmedAt ? { confirmedAt: now } : {}),
+          ...(input.status === 'CANCELLED' && !existing.cancelledAt ? { cancelledAt: now } : {}),
+        },
+        include: {
+          specialist: { select: { id: true, name: true, colorHex: true } },
+          service: { select: { id: true, name: true, durationMinutes: true, bufferMinutes: true } },
+          customer: { select: { id: true, fullName: true, phone: true, reliabilityScore: true } },
+        },
+      });
     });
   }
 }

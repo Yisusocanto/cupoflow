@@ -21,6 +21,7 @@ export class AvailabilityService {
   async getAvailability(
     tenantId: string,
     query: AvailabilityQueryInput,
+    options?: { minStartUtcMs?: number },
   ): Promise<AvailabilityResponse> {
     const [tenant, service] = await Promise.all([
       this.prisma.tenant.findFirst({
@@ -155,6 +156,7 @@ export class AvailabilityService {
         durationMinutes,
         bufferMinutes,
         granularityMinutes: tenant.slotGranularityMinutes,
+        minStartUtcMs: options?.minStartUtcMs,
       });
 
       return {

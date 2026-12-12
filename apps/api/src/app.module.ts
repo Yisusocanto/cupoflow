@@ -10,6 +10,7 @@ import { AvailabilityModule } from './modules/availability/availability.module';
 import { CatalogModule } from './modules/catalog/catalog.module';
 import { CustomersModule } from './modules/customers/customers.module';
 import { HealthModule } from './modules/health/health.module';
+import { PublicBookingModule } from './modules/public-booking/public-booking.module';
 
 @Module({
   imports: [
@@ -25,6 +26,7 @@ import { HealthModule } from './modules/health/health.module';
     CustomersModule,
     AvailabilityModule,
     AppointmentsModule,
+    PublicBookingModule,
     HealthModule,
   ],
 })

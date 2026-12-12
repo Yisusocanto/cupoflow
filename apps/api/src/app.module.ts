@@ -4,7 +4,9 @@ import { resolve } from 'node:path';
 import { validateEnv } from './config/env.schema';
 import { DatabaseModule } from './infrastructure/database/database.module';
 import { RedisModule } from './infrastructure/redis/redis.module';
+import { AppointmentsModule } from './modules/appointments/appointments.module';
 import { AuthModule } from './modules/auth/auth.module';
+import { AvailabilityModule } from './modules/availability/availability.module';
 import { CatalogModule } from './modules/catalog/catalog.module';
 import { CustomersModule } from './modules/customers/customers.module';
 import { HealthModule } from './modules/health/health.module';
@@ -21,6 +23,8 @@ import { HealthModule } from './modules/health/health.module';
     AuthModule,
     CatalogModule,
     CustomersModule,
+    AvailabilityModule,
+    AppointmentsModule,
     HealthModule,
   ],
 })

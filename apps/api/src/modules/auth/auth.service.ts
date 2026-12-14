@@ -90,10 +90,6 @@ export class AuthService {
 
   async login(input: LoginInput): Promise<AuthIssueResult> {
     const account = await this.findAccountForLogin(input);
-    const passwordMatches = await verifyPassword(input.password, account.user.passwordHash);
-    if (!passwordMatches) {
-      throw new UnauthorizedException('Invalid credentials');
-    }
 
     const rawRefreshToken = this.generateRefreshToken();
     const refreshExpiresAt = this.computeRefreshExpiry();
@@ -230,6 +226,11 @@ export class AuthService {
         throw new UnauthorizedException('Invalid credentials');
       }
 
+      const passwordMatches = await verifyPassword(input.password, user.passwordHash);
+      if (!passwordMatches) {
+        throw new UnauthorizedException('Invalid credentials');
+      }
+
       return { user, tenant };
     }
 
@@ -246,13 +247,32 @@ export class AuthService {
       throw new UnauthorizedException('Invalid credentials');
     }
 
-    if (candidates.length > 1) {
-      throw new ConflictException(
-        'Multiple workspaces found for this email; please specify tenantSlug',
-      );
+    const matched: typeof candidates = [];
+    for (const candidate of candidates) {
+      if (await verifyPassword(input.password, candidate.passwordHash)) {
+        matched.push(candidate);
+      }
     }
 
-    const [match] = candidates;
+    if (matched.length === 0) {
+      throw new UnauthorizedException('Invalid credentials');
+    }
+
+    if (matched.length > 1) {
+      throw new ConflictException({
+        statusCode: 409,
+        code: 'WORKSPACE_SELECTION_REQUIRED',
+        message:
+          'Tu correo pertenece a más de un negocio. Selecciona el espacio al que deseas ingresar.',
+        workspaces: matched.map((item) => ({
+          slug: item.tenant.slug,
+          name: item.tenant.name,
+          role: item.role,
+        })),
+      });
+    }
+
+    const [match] = matched;
     if (!match) {
       throw new UnauthorizedException('Invalid credentials');
     }

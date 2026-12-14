@@ -1,14 +1,20 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
-import type {
-  AssignSpecialistServiceInput,
-  CreateServiceInput,
-  CreateSpecialistInput,
-  CreateTimeOffBlockInput,
-  ReplaceWorkingHoursInput,
-  UpdateServiceInput,
-  UpdateSpecialistInput,
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import {
+  workingHourBlockSchema,
+  type AssignSpecialistServiceInput,
+  type CreateScheduleTemplateInput,
+  type CreateServiceInput,
+  type CreateSpecialistInput,
+  type CreateTimeOffBlockInput,
+  type ReplaceWorkingHoursInput,
+  type ScheduleTemplateItem,
+  type UpdateScheduleTemplateInput,
+  type UpdateServiceInput,
+  type UpdateSpecialistInput,
 } from '@cupoflow/shared';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
+import { isUniqueViolationError } from '../auth/prisma-auth.helpers';
 
 @Injectable()
 export class CatalogService {
@@ -27,14 +33,42 @@ export class CatalogService {
   }
 
   async createSpecialist(tenantId: string, input: CreateSpecialistInput) {
-    return this.prisma.specialist.create({
-      data: {
-        tenantId,
-        name: input.name,
-        title: input.title,
-        colorHex: input.colorHex,
-        isActive: input.isActive,
-      },
+    return this.prisma.$transaction(async (tx) => {
+      let templateBlocks: Array<{ dayOfWeek: number; startLocalTime: string; endLocalTime: string }> =
+        [];
+      if (input.scheduleTemplateId) {
+        const template = await tx.scheduleTemplate.findFirst({
+          where: { id: input.scheduleTemplateId, tenantId },
+        });
+        if (!template) {
+          throw new NotFoundException('Schedule template not found');
+        }
+        templateBlocks = workingHourBlockSchema.array().parse(template.blocks);
+      }
+
+      const specialist = await tx.specialist.create({
+        data: {
+          tenantId,
+          name: input.name,
+          title: input.title,
+          colorHex: input.colorHex,
+          isActive: input.isActive,
+        },
+      });
+
+      if (templateBlocks.length > 0) {
+        await tx.workingHour.createMany({
+          data: templateBlocks.map((block) => ({
+            tenantId,
+            specialistId: specialist.id,
+            dayOfWeek: block.dayOfWeek,
+            startLocalTime: block.startLocalTime,
+            endLocalTime: block.endLocalTime,
+          })),
+        });
+      }
+
+      return specialist;
     });
   }
 
@@ -208,6 +242,116 @@ export class CatalogService {
     if (deleted.count === 0) {
       throw new NotFoundException('Time-off block not found');
     }
+  }
+
+  async listScheduleTemplates(tenantId: string): Promise<ScheduleTemplateItem[]> {
+    const rows = await this.prisma.scheduleTemplate.findMany({
+      where: { tenantId },
+      orderBy: { name: 'asc' },
+    });
+    return rows.map((row) => ({
+      id: row.id,
+      tenantId: row.tenantId,
+      name: row.name,
+      description: row.description,
+      blocks: workingHourBlockSchema.array().parse(row.blocks),
+      createdAt: row.createdAt.toISOString(),
+      updatedAt: row.updatedAt.toISOString(),
+    }));
+  }
+
+  async createScheduleTemplate(
+    tenantId: string,
+    input: CreateScheduleTemplateInput,
+  ): Promise<ScheduleTemplateItem> {
+    try {
+      const created = await this.prisma.scheduleTemplate.create({
+        data: {
+          tenantId,
+          name: input.name,
+          description: input.description,
+          blocks: input.blocks as unknown as Prisma.InputJsonValue,
+        },
+      });
+      return {
+        id: created.id,
+        tenantId: created.tenantId,
+        name: created.name,
+        description: created.description,
+        blocks: workingHourBlockSchema.array().parse(created.blocks),
+        createdAt: created.createdAt.toISOString(),
+        updatedAt: created.updatedAt.toISOString(),
+      };
+    } catch (error) {
+      if (isUniqueViolationError(error)) {
+        throw new ConflictException('Ya existe una plantilla con ese nombre');
+      }
+      throw error;
+    }
+  }
+
+  async updateScheduleTemplate(
+    tenantId: string,
+    templateId: string,
+    input: UpdateScheduleTemplateInput,
+  ): Promise<ScheduleTemplateItem> {
+    const existing = await this.prisma.scheduleTemplate.findFirst({
+      where: { id: templateId, tenantId },
+    });
+    if (!existing) {
+      throw new NotFoundException('Schedule template not found');
+    }
+
+    try {
+      const updated = await this.prisma.scheduleTemplate.update({
+        where: { id: existing.id },
+        data: {
+          ...(input.name !== undefined ? { name: input.name } : {}),
+          ...(input.description !== undefined ? { description: input.description } : {}),
+          ...(input.blocks !== undefined
+            ? { blocks: input.blocks as unknown as Prisma.InputJsonValue }
+            : {}),
+        },
+      });
+      return {
+        id: updated.id,
+        tenantId: updated.tenantId,
+        name: updated.name,
+        description: updated.description,
+        blocks: workingHourBlockSchema.array().parse(updated.blocks),
+        createdAt: updated.createdAt.toISOString(),
+        updatedAt: updated.updatedAt.toISOString(),
+      };
+    } catch (error) {
+      if (isUniqueViolationError(error)) {
+        throw new ConflictException('Ya existe una plantilla con ese nombre');
+      }
+      throw error;
+    }
+  }
+
+  async deleteScheduleTemplate(tenantId: string, templateId: string): Promise<void> {
+    const deleted = await this.prisma.scheduleTemplate.deleteMany({
+      where: { id: templateId, tenantId },
+    });
+    if (deleted.count === 0) {
+      throw new NotFoundException('Schedule template not found');
+    }
+  }
+
+  async applyScheduleTemplateToSpecialist(
+    tenantId: string,
+    specialistId: string,
+    templateId: string,
+  ) {
+    const template = await this.prisma.scheduleTemplate.findFirst({
+      where: { id: templateId, tenantId },
+    });
+    if (!template) {
+      throw new NotFoundException('Schedule template not found');
+    }
+    const blocks = workingHourBlockSchema.array().parse(template.blocks);
+    return this.replaceWorkingHours(tenantId, specialistId, { blocks });
   }
 
   private async assertSpecialistExists(tenantId: string, specialistId: string): Promise<void> {

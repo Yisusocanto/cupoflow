@@ -13,10 +13,12 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import {
+  applyScheduleTemplateSchema,
   assignSpecialistServiceSchema,
   createSpecialistSchema,
   replaceWorkingHoursSchema,
   updateSpecialistSchema,
+  type ApplyScheduleTemplateInput,
   type AssignSpecialistServiceInput,
   type CreateSpecialistInput,
   type ReplaceWorkingHoursInput,
@@ -97,5 +99,19 @@ export class SpecialistsController {
     @Body(new ZodValidationPipe(replaceWorkingHoursSchema)) body: ReplaceWorkingHoursInput,
   ) {
     return this.catalogService.replaceWorkingHours(user.tenantId, id, body);
+  }
+
+  @Post(':id/apply-schedule-template')
+  @Roles('OWNER', 'ADMIN')
+  applyScheduleTemplate(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(applyScheduleTemplateSchema)) body: ApplyScheduleTemplateInput,
+  ) {
+    return this.catalogService.applyScheduleTemplateToSpecialist(
+      user.tenantId,
+      id,
+      body.templateId,
+    );
   }
 }

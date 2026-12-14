@@ -16,6 +16,7 @@ import { HealthModule } from './modules/health/health.module';
 import { PublicBookingModule } from './modules/public-booking/public-booking.module';
 import { RemindersModule } from './modules/reminders/reminders.module';
 import { TenantSettingsModule } from './modules/tenant-settings/tenant-settings.module';
+import { UsersModule } from './modules/users/users.module';
 import { WaitlistModule } from './modules/waitlist/waitlist.module';
 
 @Module({
@@ -37,6 +38,7 @@ import { WaitlistModule } from './modules/waitlist/waitlist.module';
     AnalyticsModule,
     PublicBookingModule,
     TenantSettingsModule,
+    UsersModule,
     WaitlistModule,
     RemindersModule,
     HealthModule,

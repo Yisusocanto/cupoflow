@@ -300,4 +300,144 @@ describe('OperationsManagement (integration)', () => {
     });
     expect(linkedCustomer.telegramChatId).toBe('998877665');
   });
+
+  it('supports team users management, RBAC, multi-workspace login and schedule templates', async () => {
+    const suffix = randomUUID().slice(0, 8);
+    const timezone = 'America/Caracas';
+
+    const tenantARes = await request(app.getHttpServer())
+      .post('/api/v1/auth/register-tenant')
+      .send({
+        tenantName: `Barber Team A ${suffix}`,
+        tenantSlug: `team-a-${suffix}`,
+        timezone,
+        industry: 'barbershop',
+        ownerFullName: 'Dueño A',
+        email: `owner-team-a-${suffix}@cupoflow.test`,
+        password: 'StrongPassword123!',
+      })
+      .expect(201);
+    const tokenA = tenantARes.body.accessToken as string;
+    createdTenantIds.push(tenantARes.body.tenant.id as string);
+
+    const tenantBRes = await request(app.getHttpServer())
+      .post('/api/v1/auth/register-tenant')
+      .send({
+        tenantName: `Barber Team B ${suffix}`,
+        tenantSlug: `team-b-${suffix}`,
+        timezone,
+        industry: 'barbershop',
+        ownerFullName: 'Dueño B',
+        email: `owner-team-b-${suffix}@cupoflow.test`,
+        password: 'StrongPassword123!',
+      })
+      .expect(201);
+    const tokenB = tenantBRes.body.accessToken as string;
+    createdTenantIds.push(tenantBRes.body.tenant.id as string);
+
+    const sharedEmail = `staff-${suffix}@cupoflow.test`;
+    const recRes = await request(app.getHttpServer())
+      .post('/api/v1/users')
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({
+        fullName: 'Recepcionista Compartida',
+        email: sharedEmail,
+        password: 'SharedPassword123!',
+        role: 'RECEPTIONIST',
+      })
+      .expect(201);
+    const recUserId = recRes.body.id as string;
+
+    await request(app.getHttpServer())
+      .post('/api/v1/users')
+      .set('Authorization', `Bearer ${tokenB}`)
+      .send({
+        fullName: 'Especialista B',
+        email: sharedEmail,
+        password: 'SharedPassword123!',
+        role: 'SPECIALIST',
+      })
+      .expect(201);
+
+    await request(app.getHttpServer())
+      .post('/api/v1/auth/login')
+      .send({ email: sharedEmail, password: 'WrongPassword!' })
+      .expect(401);
+
+    const multiRes = await request(app.getHttpServer())
+      .post('/api/v1/auth/login')
+      .send({ email: sharedEmail, password: 'SharedPassword123!' })
+      .expect(409);
+    expect(multiRes.body.code).toBe('WORKSPACE_SELECTION_REQUIRED');
+    expect(multiRes.body.workspaces).toHaveLength(2);
+
+    const recLoginRes = await request(app.getHttpServer())
+      .post('/api/v1/auth/login')
+      .send({
+        email: sharedEmail,
+        password: 'SharedPassword123!',
+        tenantSlug: `team-a-${suffix}`,
+      })
+      .expect(200);
+    const recToken = recLoginRes.body.accessToken as string;
+
+    await request(app.getHttpServer())
+      .post('/api/v1/schedule-templates')
+      .set('Authorization', `Bearer ${recToken}`)
+      .send({
+        name: 'Turno prohibido',
+        blocks: [{ dayOfWeek: 1, startLocalTime: '08:00', endLocalTime: '12:00' }],
+      })
+      .expect(403);
+
+    const tplRes = await request(app.getHttpServer())
+      .post('/api/v1/schedule-templates')
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({
+        name: 'Jornada Diurna',
+        description: 'Lunes a viernes 08:00-17:00',
+        blocks: [
+          { dayOfWeek: 1, startLocalTime: '08:00', endLocalTime: '17:00' },
+          { dayOfWeek: 2, startLocalTime: '08:00', endLocalTime: '17:00' },
+        ],
+      })
+      .expect(201);
+    const templateId = tplRes.body.id as string;
+
+    await request(app.getHttpServer())
+      .get('/api/v1/schedule-templates')
+      .set('Authorization', `Bearer ${recToken}`)
+      .expect(200);
+
+    const newSpecRes = await request(app.getHttpServer())
+      .post('/api/v1/specialists')
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({
+        name: 'Barbero Nuevo',
+        title: 'Barbero senior',
+        scheduleTemplateId: templateId,
+      })
+      .expect(201);
+
+    const specHoursRes = await request(app.getHttpServer())
+      .get(`/api/v1/specialists/${newSpecRes.body.id}/working-hours`)
+      .set('Authorization', `Bearer ${tokenA}`)
+      .expect(200);
+    expect(specHoursRes.body).toHaveLength(2);
+
+    await request(app.getHttpServer())
+      .patch(`/api/v1/users/${recUserId}`)
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({ isActive: false })
+      .expect(200);
+
+    await request(app.getHttpServer())
+      .post('/api/v1/auth/login')
+      .send({
+        email: sharedEmail,
+        password: 'SharedPassword123!',
+        tenantSlug: `team-a-${suffix}`,
+      })
+      .expect(401);
+  });
 });

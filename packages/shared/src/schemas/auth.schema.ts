@@ -62,3 +62,11 @@ export const authResponseSchema = z.object({
 });
 
 export type AuthResponse = z.infer<typeof authResponseSchema>;
+
+export const workspaceChoiceSchema = z.object({
+  slug: z.string(),
+  name: z.string(),
+  role: userRoleSchema,
+});
+
+export type WorkspaceChoice = z.infer<typeof workspaceChoiceSchema>;

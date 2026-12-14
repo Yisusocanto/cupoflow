@@ -8,6 +8,7 @@ export const createSpecialistSchema = z.object({
   title: z.string().trim().max(120).optional(),
   colorHex: z.string().regex(HEX_COLOR_REGEX, 'Color must be a 6-digit hex code').default('#0F766E'),
   isActive: z.boolean().default(true),
+  scheduleTemplateId: z.string().uuid().optional(),
 });
 
 export type CreateSpecialistInput = z.infer<typeof createSpecialistSchema>;
@@ -74,38 +75,93 @@ export const workingHourBlockSchema = z
 
 export type WorkingHourBlockInput = z.infer<typeof workingHourBlockSchema>;
 
+function addBlockOverlapIssues(
+  blocks: readonly WorkingHourBlockInput[],
+  ctx: z.RefinementCtx,
+): void {
+  const byDay = new Map<number, WorkingHourBlockInput[]>();
+  for (const block of blocks) {
+    const list = byDay.get(block.dayOfWeek) ?? [];
+    list.push(block);
+    byDay.set(block.dayOfWeek, list);
+  }
+
+  for (const [dayOfWeek, dayBlocks] of byDay.entries()) {
+    const sorted = [...dayBlocks].sort((a, b) => a.startLocalTime.localeCompare(b.startLocalTime));
+    for (let i = 1; i < sorted.length; i += 1) {
+      const previous = sorted[i - 1];
+      const current = sorted[i];
+      if (previous && current && current.startLocalTime < previous.endLocalTime) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['blocks'],
+          message: `Working hour blocks overlap on dayOfWeek ${dayOfWeek}`,
+        });
+        return;
+      }
+    }
+  }
+}
+
 export const replaceWorkingHoursSchema = z
   .object({
     blocks: z.array(workingHourBlockSchema).max(42),
   })
   .superRefine((data, ctx) => {
-    const byDay = new Map<number, WorkingHourBlockInput[]>();
-    for (const block of data.blocks) {
-      const list = byDay.get(block.dayOfWeek) ?? [];
-      list.push(block);
-      byDay.set(block.dayOfWeek, list);
-    }
-
-    for (const [dayOfWeek, dayBlocks] of byDay.entries()) {
-      const sorted = [...dayBlocks].sort((a, b) =>
-        a.startLocalTime.localeCompare(b.startLocalTime),
-      );
-      for (let i = 1; i < sorted.length; i += 1) {
-        const previous = sorted[i - 1];
-        const current = sorted[i];
-        if (previous && current && current.startLocalTime < previous.endLocalTime) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            path: ['blocks'],
-            message: `Working hour blocks overlap on dayOfWeek ${dayOfWeek}`,
-          });
-          return;
-        }
-      }
-    }
+    addBlockOverlapIssues(data.blocks, ctx);
   });
 
 export type ReplaceWorkingHoursInput = z.infer<typeof replaceWorkingHoursSchema>;
+
+export const createScheduleTemplateSchema = z
+  .object({
+    name: z.string().trim().min(2).max(100),
+    description: z.string().trim().max(240).optional(),
+    blocks: z.array(workingHourBlockSchema).min(1).max(42),
+  })
+  .superRefine((data, ctx) => {
+    addBlockOverlapIssues(data.blocks, ctx);
+  });
+
+export type CreateScheduleTemplateInput = z.infer<typeof createScheduleTemplateSchema>;
+
+export const updateScheduleTemplateSchema = z
+  .object({
+    name: z.string().trim().min(2).max(100).optional(),
+    description: z.string().trim().max(240).nullable().optional(),
+    blocks: z.array(workingHourBlockSchema).min(1).max(42).optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (Object.keys(data).length === 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'At least one field must be provided',
+      });
+    }
+    if (data.blocks) {
+      addBlockOverlapIssues(data.blocks, ctx);
+    }
+  });
+
+export type UpdateScheduleTemplateInput = z.infer<typeof updateScheduleTemplateSchema>;
+
+export const applyScheduleTemplateSchema = z.object({
+  templateId: z.string().uuid(),
+});
+
+export type ApplyScheduleTemplateInput = z.infer<typeof applyScheduleTemplateSchema>;
+
+export const scheduleTemplateItemSchema = z.object({
+  id: z.string().uuid(),
+  tenantId: z.string().uuid(),
+  name: z.string(),
+  description: z.string().nullable(),
+  blocks: z.array(workingHourBlockSchema),
+  createdAt: z.string().datetime(),
+  updatedAt: z.string().datetime(),
+});
+
+export type ScheduleTemplateItem = z.infer<typeof scheduleTemplateItemSchema>;
 
 export const createTimeOffBlockSchema = z
   .object({

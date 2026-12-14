@@ -73,6 +73,7 @@ model Tenant {
   services           Service[]
   specialistServices SpecialistService[]
   workingHours       WorkingHour[]
+  scheduleTemplates  ScheduleTemplate[]
   timeOffBlocks      TimeOffBlock[]
   customers          Customer[]
   appointments       Appointment[]
@@ -199,6 +200,22 @@ model WorkingHour {
 
   @@index([tenantId, specialistId, dayOfWeek])
   @@map("working_hours")
+}
+
+model ScheduleTemplate {
+  id          String   @id @default(uuid()) @db.Uuid
+  tenantId    String   @map("tenant_id") @db.Uuid
+  name        String
+  description String?
+  blocks      Json
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, name])
+  @@index([tenantId])
+  @@map("schedule_templates")
 }
 
 model TimeOffBlock {

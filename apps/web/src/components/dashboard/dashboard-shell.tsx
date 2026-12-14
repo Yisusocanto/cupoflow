@@ -11,21 +11,24 @@ import {
   ExternalLink,
   LogOut,
   Settings,
+  UserCog,
   Users,
   UserSquare2,
 } from 'lucide-react';
 import { useAuth } from '@/components/auth/auth-provider';
 import { BrandMark } from '@/components/ui/brand-mark';
+import { DashboardPageSkeleton } from '@/components/ui/skeletons';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
 
 const NAV_ITEMS = [
-  { href: '/dashboard', label: 'Agenda', icon: CalendarRange },
-  { href: '/dashboard/waitlist', label: 'Lista de espera', icon: BellRing },
-  { href: '/dashboard/analytics', label: 'Analíticas', icon: BarChart3 },
-  { href: '/dashboard/specialists', label: 'Especialistas', icon: UserSquare2 },
-  { href: '/dashboard/services', label: 'Servicios', icon: BriefcaseMedical },
-  { href: '/dashboard/customers', label: 'Clientes', icon: Users },
-  { href: '/dashboard/settings', label: 'Configuración', icon: Settings },
+  { href: '/dashboard', label: 'Agenda', icon: CalendarRange, adminOnly: false },
+  { href: '/dashboard/waitlist', label: 'Lista de espera', icon: BellRing, adminOnly: false },
+  { href: '/dashboard/analytics', label: 'Analíticas', icon: BarChart3, adminOnly: false },
+  { href: '/dashboard/specialists', label: 'Especialistas', icon: UserSquare2, adminOnly: false },
+  { href: '/dashboard/services', label: 'Servicios', icon: BriefcaseMedical, adminOnly: false },
+  { href: '/dashboard/customers', label: 'Clientes', icon: Users, adminOnly: false },
+  { href: '/dashboard/team', label: 'Equipo', icon: UserCog, adminOnly: true },
+  { href: '/dashboard/settings', label: 'Configuración', icon: Settings, adminOnly: false },
 ] as const;
 
 export function DashboardShell({ children }: { children: ReactNode }) {
@@ -39,22 +42,12 @@ export function DashboardShell({ children }: { children: ReactNode }) {
     }
   }, [router, status]);
 
-  if (status === 'loading') {
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[var(--cf-bg)] text-sm text-[var(--cf-ink-2)]">
-        <span className="h-6 w-6 animate-spin rounded-full border-2 border-[var(--cf-border-strong)] border-t-[var(--cf-accent)]" />
-        <span className="font-mono text-xs">Verificando sesión operativa...</span>
-      </div>
-    );
+  if (status === 'loading' || status === 'unauthenticated' || !user || !tenant) {
+    return <DashboardPageSkeleton />;
   }
 
-  if (status === 'unauthenticated' || !user || !tenant) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-[var(--cf-bg)] font-mono text-xs text-[var(--cf-ink-2)]">
-        Redirigiendo al acceso operativo...
-      </div>
-    );
-  }
+  const canManageTeam = user.role === 'OWNER' || user.role === 'ADMIN';
+  const visibleNavItems = NAV_ITEMS.filter((item) => !item.adminOnly || canManageTeam);
 
   const handleLogout = async () => {
     await logout();
@@ -80,7 +73,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           </div>
 
           <nav aria-label="Navegación del panel" className="flex flex-wrap gap-1.5 lg:flex-col">
-            {NAV_ITEMS.map((item) => {
+            {visibleNavItems.map((item) => {
               const Icon = item.icon;
               const isActive =
                 item.href === '/dashboard'

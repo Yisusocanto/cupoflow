@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { Pencil, Plus, Search, X } from 'lucide-react';
 import { useAuth } from '@/components/auth/auth-provider';
+import { SkeletonBox } from '@/components/ui/skeletons';
 import { ApiError } from '@/lib/api-client';
 import { formatCurrency } from '@/lib/format';
 import type { StaffService, StaffSpecialist } from '@/lib/staff-api';
@@ -192,7 +193,7 @@ export default function DashboardServicesPage() {
             Servicios, tiempos y tarifas
           </h1>
           <p className="mt-0.5 text-sm text-[var(--cf-ink-2)]">
-            Configura duración visible para el paciente, pausa de preparación y precio base en {currency}
+            Configura duración visible para el cliente, pausa de preparación y precio base en {currency}
           </p>
         </div>
 
@@ -293,7 +294,7 @@ export default function DashboardServicesPage() {
         {loading ? (
           <div className="space-y-3 p-6">
             {Array.from({ length: 5 }, (_, idx) => (
-              <div key={idx} className="h-12 animate-pulse rounded-xl bg-[var(--cf-surface-2)]" />
+              <SkeletonBox key={idx} className="h-12 w-full" />
             ))}
           </div>
         ) : visibleServices.length === 0 ? (

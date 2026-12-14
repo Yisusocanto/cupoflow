@@ -15,6 +15,7 @@ import {
   type DashboardWaitlistSummary,
 } from '@cupoflow/shared';
 import { useAuth } from '@/components/auth/auth-provider';
+import { TablePageSkeleton } from '@/components/ui/skeletons';
 import { ApiError } from '@/lib/api-client';
 import { formatCurrency, formatTimeInZone, getTodayDateInZone } from '@/lib/format';
 import type { StaffCustomer, StaffService, StaffSpecialist } from '@/lib/staff-api';
@@ -145,7 +146,7 @@ export default function DashboardWaitlistPage() {
         }),
       });
       createDialogRef.current?.close();
-      setFeedback('Paciente añadido a la lista de espera.');
+      setFeedback('Cliente añadido a la lista de espera.');
       await loadSummary();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'No pudimos añadir la solicitud.');
@@ -185,7 +186,7 @@ export default function DashboardWaitlistPage() {
             Lista de espera y ofertas activas
           </h1>
           <p className="mt-0.5 text-sm text-[var(--cf-ink-2)]">
-            Registra pacientes en espera, monitorea invitaciones con tiempo límite y envíos
+            Registra clientes en espera, monitorea invitaciones con tiempo límite y envíos
           </p>
         </div>
 
@@ -345,7 +346,7 @@ export default function DashboardWaitlistPage() {
                 <table className="w-full text-left text-sm">
                   <thead className="border-b border-[var(--cf-border)] bg-[var(--cf-surface-2)] font-mono text-[11px] uppercase text-[var(--cf-ink-3)]">
                     <tr>
-                      <th className="px-4 py-3 font-medium">Paciente</th>
+                      <th className="px-4 py-3 font-medium">Cliente</th>
                       <th className="px-4 py-3 font-medium">Servicio</th>
                       <th className="px-4 py-3 font-medium">Especialista</th>
                       <th className="px-4 py-3 font-medium">Fecha y franja</th>
@@ -555,17 +556,7 @@ export default function DashboardWaitlistPage() {
           ) : null}
         </>
       ) : loading ? (
-        <div className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {Array.from({ length: 4 }, (_, idx) => (
-              <div
-                key={idx}
-                className="cf-card h-24 animate-pulse rounded-[20px] border border-[var(--cf-border)]"
-              />
-            ))}
-          </div>
-          <div className="cf-plate h-64 animate-pulse rounded-[22px] border border-[var(--cf-border)]" />
-        </div>
+        <TablePageSkeleton />
       ) : null}
 
       <dialog
@@ -594,7 +585,7 @@ export default function DashboardWaitlistPage() {
         <form onSubmit={handleCreateEntry} className="mt-5 space-y-4">
           <div>
             <label className="block font-mono text-[11px] uppercase text-[var(--cf-ink-2)]">
-              Paciente
+              Cliente
             </label>
             <select
               required

@@ -8,6 +8,7 @@ import {
   type TenantSettingsResponse,
 } from '@cupoflow/shared';
 import { useAuth } from '@/components/auth/auth-provider';
+import { SplitPanelSkeleton } from '@/components/ui/skeletons';
 import { ApiError } from '@/lib/api-client';
 
 const INPUT_CLASS =
@@ -161,10 +162,7 @@ export default function DashboardSettingsPage() {
       ) : null}
 
       {loading ? (
-        <div className="space-y-4">
-          <div className="cf-card h-28 animate-pulse rounded-[20px] border border-[var(--cf-border)]" />
-          <div className="cf-plate h-80 animate-pulse rounded-[22px] border border-[var(--cf-border)]" />
-        </div>
+        <SplitPanelSkeleton />
       ) : settings ? (
         <div className="space-y-6">
           <section className="cf-card flex flex-wrap items-center justify-between gap-4 rounded-[20px] border border-[var(--cf-border)] p-6">

@@ -13,6 +13,7 @@ import {
   type DailyAnalyticsPoint,
 } from '@cupoflow/shared';
 import { useAuth } from '@/components/auth/auth-provider';
+import { AnalyticsSkeleton } from '@/components/ui/skeletons';
 import { ApiError } from '@/lib/api-client';
 import { formatCurrency } from '@/lib/format';
 
@@ -193,17 +194,7 @@ export function AnalyticsView() {
       ) : null}
 
       {loading && !data ? (
-        <div className="space-y-6">
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-            {Array.from({ length: 5 }, (_, idx) => (
-              <div
-                key={idx}
-                className="cf-card h-28 animate-pulse rounded-[20px] border border-[var(--cf-border)]"
-              />
-            ))}
-          </div>
-          <div className="cf-plate h-80 animate-pulse rounded-[22px] border border-[var(--cf-border)]" />
-        </div>
+        <AnalyticsSkeleton />
       ) : data ? (
         <>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
@@ -344,7 +335,7 @@ export function AnalyticsView() {
                           x={padLeft - 8}
                           y={y + 3.5}
                           textAnchor="end"
-                          fill="var(--cf-ink-muted)"
+                          fill="var(--cf-ink-2)"
                           fontSize="10.5"
                           fontFamily="var(--font-geist-mono), monospace"
                         >
@@ -358,7 +349,7 @@ export function AnalyticsView() {
                   x={padLeft - 8}
                   y={padTop + plotHeight + 3.5}
                   textAnchor="end"
-                  fill="var(--cf-ink-muted)"
+                  fill="var(--cf-ink-2)"
                   fontSize="10.5"
                   fontFamily="var(--font-geist-mono), monospace"
                 >
@@ -457,7 +448,7 @@ export function AnalyticsView() {
                                 ? 'end'
                                 : 'middle'
                           }
-                          fill={isFocused ? 'var(--cf-ink)' : 'var(--cf-ink-muted)'}
+                          fill={isFocused ? 'var(--cf-ink)' : 'var(--cf-ink-2)'}
                           fontSize="10.5"
                           fontFamily="var(--font-geist-mono), monospace"
                         >
@@ -579,14 +570,14 @@ export function AnalyticsView() {
                         <strong className="font-mono tabular-nums">
                           {data.summary.atRiskCustomersCount}
                         </strong>{' '}
-                        pacientes por debajo del umbral de confiabilidad (&lt; 60 pts).
+                        clientes por debajo del umbral de confiabilidad (&lt; 60 pts).
                       </span>
                     </div>
                     <Link
                       href="/dashboard/customers"
                       className="inline-flex items-center gap-1 font-mono font-medium text-[var(--cf-ink)] underline underline-offset-4"
                     >
-                      <span>Revisar pacientes</span>
+                      <span>Revisar clientes</span>
                       <ArrowUpRight className="h-3.5 w-3.5" />
                     </Link>
                   </div>

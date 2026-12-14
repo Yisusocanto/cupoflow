@@ -28,6 +28,7 @@ import {
   type AvailabilityResponse,
 } from '@cupoflow/shared';
 import { useAuth } from '@/components/auth/auth-provider';
+import { SkeletonBox, TimelineSkeleton } from '@/components/ui/skeletons';
 import { ApiError } from '@/lib/api-client';
 import {
   APPOINTMENT_STATUS_META,
@@ -120,6 +121,8 @@ export function TimelineBoard() {
   const [services, setServices] = useState<StaffService[]>([]);
   const [customers, setCustomers] = useState<StaffCustomer[]>([]);
   const [appointments, setAppointments] = useState<StaffAppointment[]>([]);
+  const [overdueAppointments, setOverdueAppointments] = useState<StaffAppointment[]>([]);
+  const [overdueActionId, setOverdueActionId] = useState<string | null>(null);
 
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -169,21 +172,39 @@ export function TimelineBoard() {
 
     const fromIso = `${shiftLocalDate(selectedDate, -1)}T00:00:00.000Z`;
     const toIso = `${shiftLocalDate(selectedDate, 2)}T00:00:00.000Z`;
+    const overdueFromIso = `${shiftLocalDate(todayInZone, -7)}T00:00:00.000Z`;
+    const overdueToIso = `${shiftLocalDate(todayInZone, 1)}T00:00:00.000Z`;
 
     try {
-      const [specsData, servicesData, customersData, appointmentsData] = await Promise.all([
-        request<StaffSpecialist[]>('/specialists'),
-        request<StaffService[]>('/services'),
-        request<StaffCustomer[]>('/customers'),
-        request<StaffAppointment[]>(
-          `/appointments?from=${encodeURIComponent(fromIso)}&to=${encodeURIComponent(toIso)}`,
-        ),
-      ]);
+      const [specsData, servicesData, customersData, appointmentsData, recentAppointments] =
+        await Promise.all([
+          request<StaffSpecialist[]>('/specialists'),
+          request<StaffService[]>('/services'),
+          request<StaffCustomer[]>('/customers'),
+          request<StaffAppointment[]>(
+            `/appointments?from=${encodeURIComponent(fromIso)}&to=${encodeURIComponent(toIso)}`,
+          ),
+          request<StaffAppointment[]>(
+            `/appointments?from=${encodeURIComponent(overdueFromIso)}&to=${encodeURIComponent(overdueToIso)}`,
+          ),
+        ]);
+
+      const nowMs = Date.now();
+      const unclosed = recentAppointments
+        .filter(
+          (appt) =>
+            new Date(appt.endsAt).getTime() < nowMs &&
+            (appt.status === 'PENDING' ||
+              appt.status === 'CONFIRMED' ||
+              appt.status === 'IN_PROGRESS'),
+        )
+        .sort((a, b) => new Date(b.startsAt).getTime() - new Date(a.startsAt).getTime());
 
       setSpecialists(specsData.filter((item) => item.isActive));
       setServices(servicesData.filter((item) => item.isActive));
       setCustomers(customersData);
       setAppointments(appointmentsData);
+      setOverdueAppointments(unclosed);
     } catch (error) {
       setLoadError(
         error instanceof ApiError ? error.message : 'No pudimos cargar la agenda del día.',
@@ -191,7 +212,7 @@ export function TimelineBoard() {
     } finally {
       setLoading(false);
     }
-  }, [request, selectedDate]);
+  }, [request, selectedDate, todayInZone]);
 
   useEffect(() => {
     void loadBoard();
@@ -381,6 +402,7 @@ export function TimelineBoard() {
 
   const handleStatusChange = async (appointmentId: string, nextStatus: AppointmentStatus) => {
     setUpdatingStatus(nextStatus);
+    setOverdueActionId(appointmentId);
     setActionError(null);
 
     try {
@@ -389,12 +411,22 @@ export function TimelineBoard() {
         body: JSON.stringify({ status: nextStatus }),
       });
       setAppointments((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
+      setOverdueAppointments((prev) =>
+        prev.filter(
+          (item) =>
+            item.id !== updated.id ||
+            updated.status === 'PENDING' ||
+            updated.status === 'CONFIRMED' ||
+            updated.status === 'IN_PROGRESS',
+        ),
+      );
     } catch (error) {
       setActionError(
         error instanceof ApiError ? error.message : 'No se pudo actualizar el estado de la cita.',
       );
     } finally {
       setUpdatingStatus(null);
+      setOverdueActionId(null);
     }
   };
 
@@ -518,6 +550,10 @@ export function TimelineBoard() {
       spec.specialistServices.some((link) => link.serviceId === selectedAppointment.serviceId),
     );
   }, [selectedAppointment, specialists]);
+
+  if (loading && specialists.length === 0 && appointments.length === 0) {
+    return <TimelineSkeleton />;
+  }
 
   return (
     <div className="space-y-6">
@@ -658,7 +694,7 @@ export function TimelineBoard() {
               type="search"
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
-              placeholder="Filtrar paciente..."
+              placeholder="Filtrar cliente..."
               className="w-48 rounded-full border border-[var(--cf-border)] bg-[var(--cf-surface)] py-1.5 pr-3 pl-8 text-xs text-[var(--cf-ink)] placeholder:text-[var(--cf-ink-3)] focus:border-[var(--cf-accent)] focus:outline-none"
             />
           </div>
@@ -683,6 +719,91 @@ export function TimelineBoard() {
         </div>
       </div>
 
+      {overdueAppointments.length > 0 ? (
+        <section className="rounded-[20px] border border-[var(--cf-solar)]/45 bg-[var(--cf-solar-soft)]/70 p-4 sm:p-5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex items-start gap-2.5">
+              <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[var(--cf-solar)]" />
+              <div>
+                <p className="font-display text-sm font-semibold text-[var(--cf-ink)]">
+                  {overdueAppointments.length}{' '}
+                  {overdueAppointments.length === 1
+                    ? 'cita pasada pendiente de cierre'
+                    : 'citas pasadas pendientes de cierre'}
+                </p>
+                <p className="mt-0.5 text-xs text-[var(--cf-ink-2)]">
+                  Estas citas ya superaron su hora de fin y aún figuran abiertas. Márcalas como
+                  completadas o no-show para mantener tus ingresos y confiabilidad al día.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-3.5 grid gap-2 sm:grid-cols-2">
+            {overdueAppointments.slice(0, 4).map((appt) => (
+              <div
+                key={appt.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--cf-border)] bg-[var(--cf-surface)] px-3.5 py-2.5 text-xs"
+              >
+                <button
+                  type="button"
+                  onClick={() => openAppointmentDrawer(appt)}
+                  className="min-w-0 flex-1 text-left hover:underline"
+                >
+                  <p className="truncate font-semibold text-[var(--cf-ink)]">
+                    {appt.customer.fullName} · {appt.service.name}
+                  </p>
+                  <p className="mt-0.5 font-mono text-[10px] text-[var(--cf-ink-2)] tabular-nums">
+                    {getLocalDateKey(appt.startsAt, timezone)}{' '}
+                    {formatTimeInZone(appt.startsAt, timezone)} · {appt.specialist.name}
+                  </p>
+                </button>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  {appt.status === 'CONFIRMED' ? (
+                    <>
+                      <button
+                        type="button"
+                        disabled={overdueActionId === appt.id}
+                        onClick={() => void handleStatusChange(appt.id, 'IN_PROGRESS')}
+                        className="rounded-full bg-[var(--cf-accent)] px-2.5 py-1 font-mono text-[10px] font-medium text-[var(--cf-accent-ink)] disabled:opacity-60"
+                      >
+                        En atención
+                      </button>
+                      <button
+                        type="button"
+                        disabled={overdueActionId === appt.id}
+                        onClick={() => void handleStatusChange(appt.id, 'NO_SHOW')}
+                        className="rounded-full border border-[var(--cf-solar)]/40 bg-[var(--cf-solar-soft)] px-2.5 py-1 font-mono text-[10px] font-medium text-[var(--cf-solar)] disabled:opacity-60"
+                      >
+                        No-Show
+                      </button>
+                    </>
+                  ) : appt.status === 'IN_PROGRESS' ? (
+                    <button
+                      type="button"
+                      disabled={overdueActionId === appt.id}
+                      onClick={() => void handleStatusChange(appt.id, 'COMPLETED')}
+                      className="rounded-full bg-[var(--cf-emerald)] px-2.5 py-1 font-mono text-[10px] font-medium text-white disabled:opacity-60"
+                    >
+                      Completada
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={overdueActionId === appt.id}
+                      onClick={() => void handleStatusChange(appt.id, 'CONFIRMED')}
+                      className="rounded-full border border-[var(--cf-border-strong)] bg-[var(--cf-surface-2)] px-2.5 py-1 font-mono text-[10px] font-medium text-[var(--cf-ink)] disabled:opacity-60"
+                    >
+                      Confirmar
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
       {loadError ? (
         <div className="rounded-2xl border border-[var(--cf-danger)]/35 bg-[var(--cf-danger-soft)] p-4 text-sm text-[var(--cf-danger)]">
           {loadError}
@@ -692,8 +813,8 @@ export function TimelineBoard() {
       <div className="cf-plate overflow-x-auto rounded-[22px] border border-[var(--cf-border)]">
         {loading ? (
           <div className="space-y-3 p-6">
-            <div className="h-10 animate-pulse rounded-xl bg-[var(--cf-surface-2)]" />
-            <div className="h-[460px] animate-pulse rounded-xl bg-[var(--cf-surface-2)]" />
+            <SkeletonBox className="h-10 w-full" />
+            <SkeletonBox className="h-[440px] w-full" />
           </div>
         ) : visibleSpecialists.length === 0 ? (
           <div className="p-10 text-center text-sm text-[var(--cf-ink-2)]">
@@ -1006,7 +1127,7 @@ export function TimelineBoard() {
               <div className="flex items-start gap-2 rounded-xl border border-[var(--cf-solar)]/35 bg-[var(--cf-solar-soft)] p-3 text-xs text-[var(--cf-ink)]">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--cf-solar)]" />
                 <span>
-                  Paciente con historial de ausencias. Recomendado solicitar confirmación previa o
+                  Cliente con historial de ausencias. Recomendado solicitar confirmación previa o
                   abono.
                 </span>
               </div>
@@ -1079,6 +1200,7 @@ export function TimelineBoard() {
                       </label>
                       <input
                         type="date"
+                        min={todayInZone}
                         value={rescheduleDate}
                         onChange={(event) => setRescheduleDate(event.target.value)}
                         className={`${INPUT_CLASS} font-mono text-xs tabular-nums`}
@@ -1237,7 +1359,7 @@ export function TimelineBoard() {
               htmlFor="modal-customer"
               className="block font-mono text-[11px] uppercase tracking-wider text-[var(--cf-ink-2)]"
             >
-              Paciente
+              Cliente
             </label>
             <select
               id="modal-customer"
@@ -1271,7 +1393,11 @@ export function TimelineBoard() {
                 className={`${INPUT_CLASS} font-mono tabular-nums`}
               >
                 {(modalAvailability?.specialists[0]?.slots ?? []).length === 0 ? (
-                  <option value="">Sin horarios disponibles este día</option>
+                  <option value="">
+                    {selectedDate < todayInZone
+                      ? 'Fecha pasada (selecciona hoy o futuro)'
+                      : 'Sin horarios futuros disponibles este día'}
+                  </option>
                 ) : (
                   (modalAvailability?.specialists[0]?.slots ?? []).map((slot) => (
                     <option key={slot.startsAt} value={slot.startsAt}>

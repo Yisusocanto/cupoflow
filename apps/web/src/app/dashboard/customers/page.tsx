@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { Plus, Search, X } from 'lucide-react';
 import { useAuth } from '@/components/auth/auth-provider';
+import { SkeletonBox } from '@/components/ui/skeletons';
 import { ApiError } from '@/lib/api-client';
 import {
   APPOINTMENT_STATUS_META,
@@ -114,7 +115,7 @@ export default function DashboardCustomersPage() {
       setPhone('');
       setEmail('');
       createDialogRef.current?.close();
-      setFeedback('Paciente registrado.');
+      setFeedback('Cliente registrado.');
       await loadCustomers(search);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'No pudimos registrar el cliente.');
@@ -161,10 +162,10 @@ export default function DashboardCustomersPage() {
           telegramChatId: editTelegram.trim() ? editTelegram.trim() : null,
         }),
       });
-      setFeedback('Datos del paciente actualizados.');
+      setFeedback('Datos del cliente actualizados.');
       await Promise.all([loadCustomers(search), openCustomerDetail(detail.id)]);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'No pudimos actualizar al paciente.');
+      setError(err instanceof ApiError ? err.message : 'No pudimos actualizar al cliente.');
     } finally {
       setSavingEdit(false);
     }
@@ -176,7 +177,7 @@ export default function DashboardCustomersPage() {
         <div>
           <span className="cf-kicker">Directorio CRM</span>
           <h1 className="mt-1.5 font-display text-2xl font-semibold tracking-tight text-[var(--cf-ink)]">
-            Pacientes e historial de puntualidad
+            Clientes e historial de puntualidad
           </h1>
           <p className="mt-0.5 text-sm text-[var(--cf-ink-2)]">
             Consulta y edita datos de contacto, puntaje anti-ausencias e historial completo de citas
@@ -189,14 +190,14 @@ export default function DashboardCustomersPage() {
           className="inline-flex items-center gap-1.5 rounded-full bg-[var(--cf-accent)] px-5 py-2.5 text-xs font-medium text-[var(--cf-accent-ink)] shadow-[var(--cf-shadow-rest)] transition hover:brightness-110"
         >
           <Plus className="h-4 w-4" />
-          <span>Nuevo paciente</span>
+          <span>Nuevo cliente</span>
         </button>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="cf-card rounded-[20px] border border-[var(--cf-border)] p-4.5">
           <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--cf-ink-3)]">
-            Total pacientes
+            Total clientes
           </p>
           <p className="mt-1.5 font-display text-2xl font-semibold text-[var(--cf-ink)] tabular-nums">
             {stats.total}
@@ -288,18 +289,18 @@ export default function DashboardCustomersPage() {
         {loading ? (
           <div className="space-y-3 p-6">
             {Array.from({ length: 6 }, (_, idx) => (
-              <div key={idx} className="h-12 animate-pulse rounded-xl bg-[var(--cf-surface-2)]" />
+              <SkeletonBox key={idx} className="h-12 w-full" />
             ))}
           </div>
         ) : visibleCustomers.length === 0 ? (
           <div className="p-10 text-center text-sm text-[var(--cf-ink-2)]">
-            No hay pacientes en este segmento.
+            No hay clientes en este segmento.
           </div>
         ) : (
           <table className="w-full text-left text-sm">
             <thead className="border-b border-[var(--cf-border)] bg-[var(--cf-surface-2)] font-mono text-[11px] uppercase text-[var(--cf-ink-3)]">
               <tr>
-                <th className="px-4 py-3 font-medium">Paciente</th>
+                <th className="px-4 py-3 font-medium">Cliente</th>
                 <th className="px-4 py-3 font-medium">Teléfono</th>
                 <th className="px-4 py-3 font-medium">Confiabilidad</th>
                 <th className="px-4 py-3 font-medium">Completadas</th>
@@ -374,12 +375,12 @@ export default function DashboardCustomersPage() {
       >
         <div className="flex items-start justify-between gap-3 border-b border-[var(--cf-border)] pb-4">
           <div>
-            <span className="cf-kicker">Ficha del paciente</span>
+            <span className="cf-kicker">Ficha del cliente</span>
             <h2
               id="customer-drawer-title"
               className="mt-1.5 font-display text-xl font-semibold text-[var(--cf-ink)]"
             >
-              {detail ? detail.fullName : 'Cargando...'}
+              {detail ? detail.fullName : <SkeletonBox className="h-6 w-44" />}
             </h2>
           </div>
           <button
@@ -464,8 +465,12 @@ export default function DashboardCustomersPage() {
                     minLength={5}
                     value={editPhone}
                     onChange={(event) => setEditPhone(event.target.value)}
+                    placeholder="+58 412 5551234"
                     className={`${INPUT_CLASS} font-mono text-xs`}
                   />
+                  <p className="mt-1 text-[10px] text-[var(--cf-ink-3)]">
+                    Formato: +58 412 5551234 (con +)
+                  </p>
                 </div>
                 <div>
                   <label className="block font-mono text-[10px] uppercase text-[var(--cf-ink-2)]">
@@ -497,7 +502,7 @@ export default function DashboardCustomersPage() {
                 disabled={savingEdit}
                 className="w-full rounded-full bg-[var(--cf-accent)] px-4 py-2.5 text-xs font-medium text-[var(--cf-accent-ink)] hover:brightness-110 disabled:opacity-60"
               >
-                {savingEdit ? 'Guardando...' : 'Guardar cambios del paciente'}
+                {savingEdit ? 'Guardando...' : 'Guardar cambios del cliente'}
               </button>
             </form>
 
@@ -554,7 +559,7 @@ export default function DashboardCustomersPage() {
             id="create-customer-title"
             className="font-display text-lg font-semibold text-[var(--cf-ink)]"
           >
-            Registrar paciente
+            Registrar cliente
           </h2>
           <button
             type="button"
@@ -599,9 +604,12 @@ export default function DashboardCustomersPage() {
               minLength={5}
               value={phone}
               onChange={(event) => setPhone(event.target.value)}
-              placeholder="+584141120301"
+              placeholder="+58 412 5551234"
               className={INPUT_CLASS}
             />
+            <p className="mt-1 text-[11px] text-[var(--cf-ink-3)]">
+              Formato recomendado: +58 412 5551234 (incluye el código de país con +)
+            </p>
           </div>
           <div>
             <label
@@ -615,7 +623,7 @@ export default function DashboardCustomersPage() {
               type="email"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
-              placeholder="paciente@ejemplo.ve"
+              placeholder="correo@ejemplo.com"
               className={INPUT_CLASS}
             />
           </div>
@@ -632,7 +640,7 @@ export default function DashboardCustomersPage() {
               disabled={saving}
               className="rounded-full bg-[var(--cf-accent)] px-5 py-2 text-xs font-medium text-[var(--cf-accent-ink)]"
             >
-              {saving ? 'Guardando...' : 'Agregar paciente'}
+              {saving ? 'Guardando...' : 'Agregar cliente'}
             </button>
           </div>
         </form>

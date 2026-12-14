@@ -10,9 +10,11 @@ import {
 } from 'react';
 import { Plus, Search, Trash2, X } from 'lucide-react';
 import { useAuth } from '@/components/auth/auth-provider';
+import { SkeletonBox } from '@/components/ui/skeletons';
 import { ApiError } from '@/lib/api-client';
 import { formatCurrency } from '@/lib/format';
 import type {
+  ScheduleTemplateItem,
   StaffService,
   StaffSpecialist,
   StaffTimeOffBlock,
@@ -31,12 +33,36 @@ const WEEK_DAYS = [
 
 const COLOR_PRESETS = ['#1D5BF5', '#0D8A62', '#E85D1F', '#7C3AED', '#0369A1', '#C93545'];
 
+type PageSection = 'specialists' | 'templates';
 type SpecialistTab = 'profile' | 'services' | 'hours' | 'timeoff';
 
 interface EditableHourBlock {
   dayOfWeek: number;
   startLocalTime: string;
   endLocalTime: string;
+}
+
+function buildStandardBlocks(): EditableHourBlock[] {
+  return [
+    ...[1, 2, 3, 4, 5].flatMap((dayOfWeek) => [
+      { dayOfWeek, startLocalTime: '09:00', endLocalTime: '13:00' },
+      { dayOfWeek, startLocalTime: '14:00', endLocalTime: '18:00' },
+    ]),
+    { dayOfWeek: 6, startLocalTime: '09:00', endLocalTime: '13:00' },
+  ];
+}
+
+function copyMondayIntoWeekdays(blocks: readonly EditableHourBlock[]): EditableHourBlock[] {
+  const mondayBlocks = blocks.filter((b) => b.dayOfWeek === 1);
+  const weekendBlocks = blocks.filter((b) => b.dayOfWeek === 6 || b.dayOfWeek === 0);
+  const copiedWeekdays = [1, 2, 3, 4, 5].flatMap((day) =>
+    mondayBlocks.map((b) => ({
+      dayOfWeek: day,
+      startLocalTime: b.startLocalTime,
+      endLocalTime: b.endLocalTime,
+    })),
+  );
+  return [...copiedWeekdays, ...weekendBlocks];
 }
 
 interface CustomOverrideDraft {
@@ -49,15 +75,25 @@ const INPUT_CLASS =
   'mt-1.5 w-full rounded-xl border border-[var(--cf-border-strong)] bg-[var(--cf-surface)] px-3 py-2 text-sm text-[var(--cf-ink)] focus:border-[var(--cf-accent)] focus:outline-none';
 
 export default function DashboardSpecialistsPage() {
-  const { request } = useAuth();
+  const { user, request } = useAuth();
+  const canEditCatalog = user?.role === 'OWNER' || user?.role === 'ADMIN';
+
+  const [section, setSection] = useState<PageSection>('specialists');
   const [specialists, setSpecialists] = useState<StaffSpecialist[]>([]);
   const [services, setServices] = useState<StaffService[]>([]);
+  const [templates, setTemplates] = useState<ScheduleTemplateItem[]>([]);
   const [selectedId, setSelectedId] = useState<string>('');
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState<SpecialistTab>('profile');
+  const [selectedTemplateToApply, setSelectedTemplateToApply] = useState('');
 
   const [workingHours, setWorkingHours] = useState<EditableHourBlock[]>([]);
   const [timeOffBlocks, setTimeOffBlocks] = useState<StaffTimeOffBlock[]>([]);
+
+  const [selectedTplId, setSelectedTplId] = useState<string>('new');
+  const [tplName, setTplName] = useState('');
+  const [tplDescription, setTplDescription] = useState('');
+  const [tplBlocks, setTplBlocks] = useState<EditableHourBlock[]>(() => buildStandardBlocks());
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -75,6 +111,7 @@ export default function DashboardSpecialistsPage() {
   const [newSpecName, setNewSpecName] = useState('');
   const [newSpecTitle, setNewSpecTitle] = useState('');
   const [newSpecColor, setNewSpecColor] = useState('#1D5BF5');
+  const [newSpecTemplateId, setNewSpecTemplateId] = useState('');
 
   const [timeOffStart, setTimeOffStart] = useState('');
   const [timeOffEnd, setTimeOffEnd] = useState('');
@@ -85,13 +122,16 @@ export default function DashboardSpecialistsPage() {
     setLoading(true);
     setError(null);
     try {
-      const [specsData, servicesData] = await Promise.all([
+      const [specsData, servicesData, templatesData] = await Promise.all([
         request<StaffSpecialist[]>('/specialists'),
         request<StaffService[]>('/services'),
+        request<ScheduleTemplateItem[]>('/schedule-templates'),
       ]);
       setSpecialists(specsData);
       setServices(servicesData.filter((srv) => srv.isActive));
+      setTemplates(templatesData);
       setSelectedId((prev) => prev || specsData[0]?.id || '');
+      setSelectedTemplateToApply((prev) => prev || templatesData[0]?.id || '');
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'No pudimos cargar los especialistas.');
     } finally {
@@ -194,10 +234,12 @@ export default function DashboardSpecialistsPage() {
           name: newSpecName,
           title: newSpecTitle.trim() ? newSpecTitle.trim() : undefined,
           colorHex: newSpecColor,
+          ...(newSpecTemplateId ? { scheduleTemplateId: newSpecTemplateId } : {}),
         }),
       });
       setNewSpecName('');
       setNewSpecTitle('');
+      setNewSpecTemplateId('');
       setSelectedId(created.id);
       createDialogRef.current?.close();
       setFeedback('Especialista creado correctamente.');
@@ -299,29 +341,105 @@ export default function DashboardSpecialistsPage() {
   };
 
   const applyStandardSchedule = () => {
-    const blocks: EditableHourBlock[] = [
-      ...[1, 2, 3, 4, 5].flatMap((dayOfWeek) => [
-        { dayOfWeek, startLocalTime: '09:00', endLocalTime: '13:00' },
-        { dayOfWeek, startLocalTime: '14:00', endLocalTime: '18:00' },
-      ]),
-      { dayOfWeek: 6, startLocalTime: '09:00', endLocalTime: '13:00' },
-    ];
-    setWorkingHours(blocks);
-    setFeedback('Plantilla Lunes–Sábado aplicada. Pulsa "Guardar horarios" para confirmar.');
+    setWorkingHours(buildStandardBlocks());
+    setFeedback('Jornada estándar L–S cargada. Pulsa "Guardar horarios" para confirmar.');
   };
 
   const copyMondayToWeekdays = () => {
-    const mondayBlocks = workingHours.filter((b) => b.dayOfWeek === 1);
-    const weekendBlocks = workingHours.filter((b) => b.dayOfWeek === 6 || b.dayOfWeek === 0);
-    const copiedWeekdays = [1, 2, 3, 4, 5].flatMap((day) =>
-      mondayBlocks.map((b) => ({
-        dayOfWeek: day,
-        startLocalTime: b.startLocalTime,
-        endLocalTime: b.endLocalTime,
-      })),
-    );
-    setWorkingHours([...copiedWeekdays, ...weekendBlocks]);
+    setWorkingHours((prev) => copyMondayIntoWeekdays(prev));
     setFeedback('Horario del lunes copiado de martes a viernes. Pulsa "Guardar horarios".');
+  };
+
+  const handleApplySavedTemplateToSpecialist = async () => {
+    if (!selectedSpecialist || !selectedTemplateToApply) {
+      return;
+    }
+    setSaving(true);
+    setError(null);
+    setFeedback(null);
+    try {
+      await request(`/specialists/${selectedSpecialist.id}/apply-schedule-template`, {
+        method: 'POST',
+        body: JSON.stringify({ templateId: selectedTemplateToApply }),
+      });
+      setFeedback('Plantilla de horario aplicada al especialista.');
+      await loadSpecialistDetails();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'No pudimos aplicar la plantilla.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const selectTemplateForEdit = (tpl: ScheduleTemplateItem | 'new') => {
+    setError(null);
+    setFeedback(null);
+    if (tpl === 'new') {
+      setSelectedTplId('new');
+      setTplName('');
+      setTplDescription('');
+      setTplBlocks(buildStandardBlocks());
+      return;
+    }
+    setSelectedTplId(tpl.id);
+    setTplName(tpl.name);
+    setTplDescription(tpl.description ?? '');
+    setTplBlocks(tpl.blocks.map((b) => ({ ...b })));
+  };
+
+  const handleSaveTemplate = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!canEditCatalog) {
+      return;
+    }
+    setSaving(true);
+    setError(null);
+    setFeedback(null);
+    try {
+      if (selectedTplId === 'new') {
+        const created = await request<ScheduleTemplateItem>('/schedule-templates', {
+          method: 'POST',
+          body: JSON.stringify({
+            name: tplName,
+            description: tplDescription.trim() ? tplDescription.trim() : undefined,
+            blocks: tplBlocks,
+          }),
+        });
+        setSelectedTplId(created.id);
+        setFeedback('Plantilla de horario creada.');
+      } else {
+        await request(`/schedule-templates/${selectedTplId}`, {
+          method: 'PATCH',
+          body: JSON.stringify({
+            name: tplName,
+            description: tplDescription.trim() ? tplDescription.trim() : null,
+            blocks: tplBlocks,
+          }),
+        });
+        setFeedback('Plantilla de horario actualizada.');
+      }
+      await loadBase();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'No pudimos guardar la plantilla.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDeleteTemplate = async (id: string) => {
+    setSaving(true);
+    setError(null);
+    setFeedback(null);
+    try {
+      await request(`/schedule-templates/${id}`, { method: 'DELETE' });
+      selectTemplateForEdit('new');
+      setFeedback('Plantilla eliminada.');
+      await loadBase();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'No pudimos eliminar la plantilla.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const addWorkingBlock = (dayOfWeek: number) => {
@@ -418,14 +536,43 @@ export default function DashboardSpecialistsPage() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => createDialogRef.current?.showModal()}
-          className="inline-flex items-center gap-1.5 rounded-full bg-[var(--cf-accent)] px-5 py-2.5 text-xs font-medium text-[var(--cf-accent-ink)] shadow-[var(--cf-shadow-rest)] transition hover:brightness-110"
-        >
-          <Plus className="h-4 w-4" />
-          <span>Nuevo especialista</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center rounded-full border border-[var(--cf-border-strong)] bg-[var(--cf-surface)] p-1">
+            <button
+              type="button"
+              onClick={() => setSection('specialists')}
+              className={`rounded-full px-3.5 py-1.5 font-mono text-xs ${
+                section === 'specialists'
+                  ? 'bg-[var(--cf-ink)] text-[var(--cf-surface)]'
+                  : 'text-[var(--cf-ink-2)] hover:text-[var(--cf-ink)]'
+              }`}
+            >
+              Especialistas ({specialists.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setSection('templates')}
+              className={`rounded-full px-3.5 py-1.5 font-mono text-xs ${
+                section === 'templates'
+                  ? 'bg-[var(--cf-ink)] text-[var(--cf-surface)]'
+                  : 'text-[var(--cf-ink-2)] hover:text-[var(--cf-ink)]'
+              }`}
+            >
+              Plantillas de horario ({templates.length})
+            </button>
+          </div>
+
+          {canEditCatalog && section === 'specialists' ? (
+            <button
+              type="button"
+              onClick={() => createDialogRef.current?.showModal()}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[var(--cf-accent)] px-5 py-2.5 text-xs font-medium text-[var(--cf-accent-ink)] shadow-[var(--cf-shadow-rest)] transition hover:brightness-110"
+            >
+              <Plus className="h-4 w-4" />
+              <span>Nuevo especialista</span>
+            </button>
+          ) : null}
+        </div>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
@@ -467,7 +614,230 @@ export default function DashboardSpecialistsPage() {
         </div>
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-[290px_minmax(0,1fr)]">
+      {section === 'templates' ? (
+        <div className="grid gap-6 lg:grid-cols-[290px_minmax(0,1fr)]">
+          <div className="cf-card h-fit space-y-3 rounded-[20px] border border-[var(--cf-border)] p-4">
+            {canEditCatalog ? (
+              <button
+                type="button"
+                onClick={() => selectTemplateForEdit('new')}
+                className={`flex w-full items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium transition ${
+                  selectedTplId === 'new'
+                    ? 'border-[var(--cf-accent)] bg-[var(--cf-accent-soft)] text-[var(--cf-accent)]'
+                    : 'border-[var(--cf-border-strong)] bg-[var(--cf-surface-2)] text-[var(--cf-ink)]'
+                }`}
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>Nueva plantilla</span>
+              </button>
+            ) : null}
+
+            <div className="space-y-1.5">
+              {templates.length === 0 ? (
+                <p className="p-2 text-xs text-[var(--cf-ink-3)]">
+                  Aún no guardaste plantillas reutilizables.
+                </p>
+              ) : (
+                templates.map((tpl) => (
+                  <button
+                    key={tpl.id}
+                    type="button"
+                    onClick={() => selectTemplateForEdit(tpl)}
+                    className={`w-full rounded-xl px-3 py-2.5 text-left transition ${
+                      selectedTplId === tpl.id
+                        ? 'bg-[var(--cf-ink)] text-[var(--cf-surface)] shadow-[var(--cf-shadow-rest)]'
+                        : 'text-[var(--cf-ink-2)] hover:bg-[var(--cf-surface-2)] hover:text-[var(--cf-ink)]'
+                    }`}
+                  >
+                    <p className="truncate text-sm font-semibold">{tpl.name}</p>
+                    <p className="truncate font-mono text-[10px] opacity-75">
+                      {tpl.blocks.length} bloques semanales
+                    </p>
+                  </button>
+                ))
+              )}
+            </div>
+          </div>
+
+          <form
+            onSubmit={handleSaveTemplate}
+            className="cf-plate space-y-5 rounded-[22px] border border-[var(--cf-border)] p-6"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--cf-border)] pb-4">
+              <div>
+                <span className="cf-kicker">Horario reutilizable</span>
+                <h2 className="mt-1 font-display text-xl font-semibold text-[var(--cf-ink)]">
+                  {selectedTplId === 'new' ? 'Crear plantilla semanal' : `Editar: ${tplName}`}
+                </h2>
+              </div>
+
+              {selectedTplId !== 'new' && canEditCatalog ? (
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => void handleDeleteTemplate(selectedTplId)}
+                  className="rounded-full border border-[var(--cf-danger)]/40 bg-[var(--cf-danger-soft)] px-3.5 py-1.5 font-mono text-xs text-[var(--cf-danger)]"
+                >
+                  Eliminar plantilla
+                </button>
+              ) : null}
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className="block font-mono text-[11px] uppercase text-[var(--cf-ink-2)]">
+                  Nombre de la plantilla
+                </label>
+                <input
+                  type="text"
+                  required
+                  minLength={2}
+                  disabled={!canEditCatalog}
+                  value={tplName}
+                  onChange={(event) => setTplName(event.target.value)}
+                  placeholder="Ej. Turno completo Lunes–Sábado"
+                  className={INPUT_CLASS}
+                />
+              </div>
+              <div>
+                <label className="block font-mono text-[11px] uppercase text-[var(--cf-ink-2)]">
+                  Descripción (opcional)
+                </label>
+                <input
+                  type="text"
+                  disabled={!canEditCatalog}
+                  value={tplDescription}
+                  onChange={(event) => setTplDescription(event.target.value)}
+                  placeholder="Para jornada diurna estándar"
+                  className={INPUT_CLASS}
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={!canEditCatalog}
+                  onClick={() => setTplBlocks(buildStandardBlocks())}
+                  className="rounded-full border border-[var(--cf-border-strong)] bg-[var(--cf-surface-2)] px-3.5 py-1.5 font-mono text-xs text-[var(--cf-ink)]"
+                >
+                  Jornada estándar L–S
+                </button>
+                <button
+                  type="button"
+                  disabled={!canEditCatalog}
+                  onClick={() => setTplBlocks((prev) => copyMondayIntoWeekdays(prev))}
+                  className="rounded-full border border-[var(--cf-border-strong)] bg-[var(--cf-surface-2)] px-3.5 py-1.5 font-mono text-xs text-[var(--cf-ink)]"
+                >
+                  Copiar Lunes a Mar–Vie
+                </button>
+              </div>
+              {canEditCatalog ? (
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="rounded-full bg-[var(--cf-accent)] px-5 py-2 text-xs font-medium text-[var(--cf-accent-ink)]"
+                >
+                  {saving ? 'Guardando...' : 'Guardar plantilla'}
+                </button>
+              ) : null}
+            </div>
+
+            <div className="space-y-2.5">
+              {WEEK_DAYS.map((day) => {
+                const dayEntries = tplBlocks
+                  .map((block, index) => ({ block, index }))
+                  .filter((item) => item.block.dayOfWeek === day.dayOfWeek);
+
+                return (
+                  <div
+                    key={day.dayOfWeek}
+                    className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-[var(--cf-border)] bg-[var(--cf-surface-2)]/50 p-3.5"
+                  >
+                    <span className="w-24 pt-1 text-sm font-semibold text-[var(--cf-ink)]">
+                      {day.label}
+                    </span>
+
+                    <div className="flex flex-1 flex-wrap items-center gap-2.5">
+                      {dayEntries.length === 0 ? (
+                        <span className="font-mono text-xs text-[var(--cf-ink-3)]">Día libre</span>
+                      ) : (
+                        dayEntries.map(({ block, index }) => (
+                          <div
+                            key={index}
+                            className="flex items-center gap-1.5 rounded-xl border border-[var(--cf-border-strong)] bg-[var(--cf-surface)] px-2.5 py-1.5"
+                          >
+                            <input
+                              type="time"
+                              disabled={!canEditCatalog}
+                              value={block.startLocalTime}
+                              onChange={(event) =>
+                                setTplBlocks((prev) =>
+                                  prev.map((item, idx) =>
+                                    idx === index
+                                      ? { ...item, startLocalTime: event.target.value }
+                                      : item,
+                                  ),
+                                )
+                              }
+                              className="bg-transparent font-mono text-xs text-[var(--cf-ink)] tabular-nums focus:outline-none"
+                            />
+                            <span className="text-xs text-[var(--cf-ink-3)]">–</span>
+                            <input
+                              type="time"
+                              disabled={!canEditCatalog}
+                              value={block.endLocalTime}
+                              onChange={(event) =>
+                                setTplBlocks((prev) =>
+                                  prev.map((item, idx) =>
+                                    idx === index
+                                      ? { ...item, endLocalTime: event.target.value }
+                                      : item,
+                                  ),
+                                )
+                              }
+                              className="bg-transparent font-mono text-xs text-[var(--cf-ink)] tabular-nums focus:outline-none"
+                            />
+                            {canEditCatalog ? (
+                              <button
+                                type="button"
+                                aria-label="Eliminar bloque de plantilla"
+                                onClick={() =>
+                                  setTplBlocks((prev) => prev.filter((_, idx) => idx !== index))
+                                }
+                                className="ml-1 text-[var(--cf-ink-3)] hover:text-[var(--cf-danger)]"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            ) : null}
+                          </div>
+                        ))
+                      )}
+                    </div>
+
+                    {canEditCatalog ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setTplBlocks((prev) => [
+                            ...prev,
+                            { dayOfWeek: day.dayOfWeek, startLocalTime: '09:00', endLocalTime: '13:00' },
+                          ])
+                        }
+                        className="rounded-full border border-[var(--cf-border)] bg-[var(--cf-surface)] px-3 py-1 font-mono text-xs font-medium text-[var(--cf-ink)]"
+                      >
+                        + Bloque
+                      </button>
+                    ) : null}
+                  </div>
+                );
+              })}
+            </div>
+          </form>
+        </div>
+      ) : (
+        <div className="grid gap-6 lg:grid-cols-[290px_minmax(0,1fr)]">
         <div className="cf-card h-fit rounded-[20px] border border-[var(--cf-border)] p-4">
           <div className="relative mb-3">
             <Search className="pointer-events-none absolute top-2.5 left-3 h-3.5 w-3.5 text-[var(--cf-ink-3)]" />
@@ -483,10 +853,7 @@ export default function DashboardSpecialistsPage() {
           {loading ? (
             <div className="space-y-2">
               {Array.from({ length: 3 }, (_, idx) => (
-                <div
-                  key={idx}
-                  className="h-12 animate-pulse rounded-xl bg-[var(--cf-surface-2)]"
-                />
+                <SkeletonBox key={idx} className="h-12 w-full" />
               ))}
             </div>
           ) : (
@@ -774,6 +1141,35 @@ export default function DashboardSpecialistsPage() {
 
             {activeTab === 'hours' ? (
               <div className="mt-6 space-y-4">
+                {templates.length > 0 && canEditCatalog ? (
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--cf-border)] bg-[var(--cf-surface-2)]/70 p-3.5">
+                    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                      <span className="font-mono text-[11px] uppercase text-[var(--cf-ink-2)]">
+                        Aplicar plantilla:
+                      </span>
+                      <select
+                        value={selectedTemplateToApply}
+                        onChange={(event) => setSelectedTemplateToApply(event.target.value)}
+                        className="rounded-full border border-[var(--cf-border-strong)] bg-[var(--cf-surface)] px-3 py-1.5 text-xs text-[var(--cf-ink)]"
+                      >
+                        {templates.map((tpl) => (
+                          <option key={tpl.id} value={tpl.id}>
+                            {tpl.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={saving || !selectedTemplateToApply}
+                      onClick={() => void handleApplySavedTemplateToSpecialist()}
+                      className="rounded-full border border-[var(--cf-accent)]/40 bg-[var(--cf-accent-soft)] px-4 py-1.5 font-mono text-xs font-medium text-[var(--cf-accent)] hover:brightness-95 disabled:opacity-60"
+                    >
+                      Aplicar ahora
+                    </button>
+                  </div>
+                ) : null}
+
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex flex-wrap gap-2">
                     <button
@@ -917,7 +1313,7 @@ export default function DashboardSpecialistsPage() {
                       checked={timeOffGlobal}
                       onChange={(event) => setTimeOffGlobal(event.target.checked)}
                     />
-                    Aplica a toda la clínica
+                    Aplica a todo el negocio
                   </label>
                   <button
                     type="submit"
@@ -943,7 +1339,7 @@ export default function DashboardSpecialistsPage() {
                             {new Date(block.endsAt).toLocaleString('es-VE')}
                           </span>
                           <span className="ml-2 text-[var(--cf-ink-2)]">
-                            {block.specialistId === null ? '(Toda la clínica)' : ''}
+                            {block.specialistId === null ? '(Todo el negocio)' : ''}
                             {block.reason ? ` · ${block.reason}` : ''}
                           </span>
                         </div>
@@ -962,7 +1358,8 @@ export default function DashboardSpecialistsPage() {
             ) : null}
           </div>
         ) : null}
-      </div>
+        </div>
+      )}
 
       <dialog
         ref={createDialogRef}
@@ -1007,10 +1404,29 @@ export default function DashboardSpecialistsPage() {
               type="text"
               value={newSpecTitle}
               onChange={(event) => setNewSpecTitle(event.target.value)}
-              placeholder="Ortodoncia Clínica"
+              placeholder="Especialista / Profesional"
               className={INPUT_CLASS}
             />
           </div>
+          {templates.length > 0 ? (
+            <div>
+              <label className="block font-mono text-[11px] uppercase text-[var(--cf-ink-2)]">
+                Plantilla de horario inicial (opcional)
+              </label>
+              <select
+                value={newSpecTemplateId}
+                onChange={(event) => setNewSpecTemplateId(event.target.value)}
+                className={INPUT_CLASS}
+              >
+                <option value="">Configurar horarios después</option>
+                {templates.map((tpl) => (
+                  <option key={tpl.id} value={tpl.id}>
+                    {tpl.name} ({tpl.blocks.length} bloques)
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : null}
           <div className="flex items-center justify-between">
             <label htmlFor="new-spec-color" className="text-xs text-[var(--cf-ink-2)]">
               Color en calendario

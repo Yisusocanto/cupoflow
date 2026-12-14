@@ -30,6 +30,12 @@ export class TimeOffController {
     @CurrentUser() user: AuthenticatedUser,
     @Query('specialistId', new ParseUUIDPipe({ optional: true })) specialistId?: string,
   ) {
+    if (user.role === 'SPECIALIST') {
+      if (!user.specialistId) {
+        return [];
+      }
+      return this.catalogService.listTimeOffBlocks(user.tenantId, user.specialistId, true);
+    }
     return this.catalogService.listTimeOffBlocks(user.tenantId, specialistId);
   }
 

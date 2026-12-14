@@ -30,6 +30,7 @@ export class ServicesController {
   constructor(private readonly catalogService: CatalogService) {}
 
   @Get()
+  @Roles('OWNER', 'ADMIN', 'RECEPTIONIST')
   list(@CurrentUser() user: AuthenticatedUser) {
     return this.catalogService.listServices(user.tenantId);
   }

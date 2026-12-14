@@ -440,4 +440,163 @@ describe('OperationsManagement (integration)', () => {
       })
       .expect(401);
   });
+
+  it('unifies specialist onboarding, supports direct CONFIRMED->COMPLETED and isolates specialist access', async () => {
+    const suffix = randomUUID().slice(0, 8);
+    const timezone = 'America/Caracas';
+    const futureLocal = DateTime.now().setZone(timezone).plus({ days: 2 });
+    const futureDate = futureLocal.toISODate() as string;
+    const dayOfWeek = futureLocal.weekday % 7;
+
+    const tenantRes = await request(app.getHttpServer())
+      .post('/api/v1/auth/register-tenant')
+      .send({
+        tenantName: `Barber Solo ${suffix}`,
+        tenantSlug: `solo-${suffix}`,
+        timezone,
+        industry: 'barbershop',
+        ownerFullName: 'Dueño Solo',
+        email: `owner-solo-${suffix}@cupoflow.test`,
+        password: 'StrongPassword123!',
+      })
+      .expect(201);
+    const ownerToken = tenantRes.body.accessToken as string;
+    createdTenantIds.push(tenantRes.body.tenant.id as string);
+
+    const svcRes = await request(app.getHttpServer())
+      .post('/api/v1/services')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .send({ name: 'Corte Express', durationMinutes: 30, bufferMinutes: 0, priceCents: 2000 })
+      .expect(201);
+    const serviceId = svcRes.body.id as string;
+
+    const tplRes = await request(app.getHttpServer())
+      .post('/api/v1/schedule-templates')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .send({
+        name: 'Turno Unificado',
+        blocks: [{ dayOfWeek, startLocalTime: '08:00', endLocalTime: '18:00' }],
+      })
+      .expect(201);
+    const scheduleTemplateId = tplRes.body.id as string;
+
+    const spec1Email = `barber1-${suffix}@cupoflow.test`;
+    const spec1Res = await request(app.getHttpServer())
+      .post('/api/v1/specialists')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .send({
+        name: 'Barbero Uno',
+        title: 'Master',
+        scheduleTemplateId,
+        serviceIds: [serviceId],
+        account: { email: spec1Email, password: 'BarberPassword123!' },
+      })
+      .expect(201);
+    const spec1Id = spec1Res.body.id as string;
+    expect(spec1Res.body.user?.email).toBe(spec1Email);
+    expect(spec1Res.body.specialistServices).toHaveLength(1);
+
+    const spec2Res = await request(app.getHttpServer())
+      .post('/api/v1/specialists')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .send({
+        name: 'Barbero Dos',
+        title: 'Junior',
+        scheduleTemplateId,
+        serviceIds: [serviceId],
+      })
+      .expect(201);
+    const spec2Id = spec2Res.body.id as string;
+
+    await request(app.getHttpServer())
+      .put(`/api/v1/specialists/${spec2Id}/account`)
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .send({ email: `barber2-${suffix}@cupoflow.test`, password: 'BarberPassword123!' })
+      .expect(200);
+
+    const phoneBase = String(Date.now()).slice(-7);
+    const custRes = await request(app.getHttpServer())
+      .post('/api/v1/customers')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .send({ fullName: 'Cliente Demo', phone: `+58412${phoneBase}` })
+      .expect(201);
+    const customerId = custRes.body.id as string;
+
+    const slot1 = futureLocal.set({ hour: 10, minute: 0 }).toUTC().toISO() as string;
+    const slot2 = futureLocal.set({ hour: 11, minute: 0 }).toUTC().toISO() as string;
+
+    const appt1Res = await request(app.getHttpServer())
+      .post('/api/v1/appointments')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .send({ specialistId: spec1Id, serviceId, customerId, startsAt: slot1 })
+      .expect(201);
+    const appt1Id = appt1Res.body.id as string;
+
+    const appt2Res = await request(app.getHttpServer())
+      .post('/api/v1/appointments')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .send({ specialistId: spec2Id, serviceId, customerId, startsAt: slot2 })
+      .expect(201);
+    const appt2Id = appt2Res.body.id as string;
+
+    const spec1LoginRes = await request(app.getHttpServer())
+      .post('/api/v1/auth/login')
+      .send({ email: spec1Email, password: 'BarberPassword123!' })
+      .expect(200);
+    const spec1Token = spec1LoginRes.body.accessToken as string;
+    expect(spec1LoginRes.body.user.specialistId).toBe(spec1Id);
+
+    const visibleSpecs = await request(app.getHttpServer())
+      .get('/api/v1/specialists')
+      .set('Authorization', `Bearer ${spec1Token}`)
+      .expect(200);
+    expect(visibleSpecs.body).toHaveLength(1);
+    expect(visibleSpecs.body[0].id).toBe(spec1Id);
+
+    const visibleAppts = await request(app.getHttpServer())
+      .get('/api/v1/appointments')
+      .query({ from: `${futureDate}T00:00:00.000Z` })
+      .set('Authorization', `Bearer ${spec1Token}`)
+      .expect(200);
+    expect(visibleAppts.body).toHaveLength(1);
+    expect(visibleAppts.body[0].id).toBe(appt1Id);
+
+    await request(app.getHttpServer())
+      .patch(`/api/v1/appointments/${appt1Id}/status`)
+      .set('Authorization', `Bearer ${spec1Token}`)
+      .send({ status: 'CONFIRMED' })
+      .expect(200);
+
+    const completedRes = await request(app.getHttpServer())
+      .patch(`/api/v1/appointments/${appt1Id}/status`)
+      .set('Authorization', `Bearer ${spec1Token}`)
+      .send({ status: 'COMPLETED' })
+      .expect(200);
+    expect(completedRes.body.status).toBe('COMPLETED');
+
+    await request(app.getHttpServer())
+      .patch(`/api/v1/appointments/${appt2Id}/status`)
+      .set('Authorization', `Bearer ${spec1Token}`)
+      .send({ status: 'CONFIRMED' })
+      .expect(403);
+
+    await request(app.getHttpServer())
+      .get(`/api/v1/specialists/${spec2Id}/working-hours`)
+      .set('Authorization', `Bearer ${spec1Token}`)
+      .expect(403);
+
+    await request(app.getHttpServer()).get('/api/v1/customers').set('Authorization', `Bearer ${spec1Token}`).expect(403);
+    await request(app.getHttpServer()).get('/api/v1/tenant/settings').set('Authorization', `Bearer ${spec1Token}`).expect(403);
+    await request(app.getHttpServer()).get('/api/v1/waitlist/summary').set('Authorization', `Bearer ${spec1Token}`).expect(403);
+    await request(app.getHttpServer()).get('/api/v1/services').set('Authorization', `Bearer ${spec1Token}`).expect(403);
+
+    const specAnalytics = await request(app.getHttpServer())
+      .get('/api/v1/analytics/overview?days=30')
+      .set('Authorization', `Bearer ${spec1Token}`)
+      .expect(200);
+    expect(specAnalytics.body.bySpecialist).toHaveLength(1);
+    expect(specAnalytics.body.bySpecialist[0].specialistId).toBe(spec1Id);
+    expect(specAnalytics.body.summary.completedCount).toBe(0);
+    expect(specAnalytics.body.summary.atRiskCustomersCount).toBe(0);
+  });
 });

@@ -40,6 +40,7 @@ export const authUserSchema = z.object({
   email: z.string().email(),
   fullName: z.string(),
   role: userRoleSchema,
+  specialistId: z.string().uuid().nullable().optional(),
 });
 
 export type AuthUser = z.infer<typeof authUserSchema>;

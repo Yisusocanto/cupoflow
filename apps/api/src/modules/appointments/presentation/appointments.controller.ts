@@ -49,6 +49,15 @@ export class AppointmentsController {
     @CurrentUser() user: AuthenticatedUser,
     @Query(new ZodValidationPipe(listAppointmentsQuerySchema)) query: ListAppointmentsQueryInput,
   ) {
+    if (user.role === 'SPECIALIST') {
+      if (!user.specialistId) {
+        return [];
+      }
+      return this.appointmentsService.list(user.tenantId, {
+        ...query,
+        specialistId: user.specialistId,
+      });
+    }
     return this.appointmentsService.list(user.tenantId, query);
   }
 
@@ -69,6 +78,7 @@ export class AppointmentsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body(new ZodValidationPipe(updateAppointmentStatusSchema)) body: UpdateAppointmentStatusInput,
   ) {
-    return this.appointmentsService.updateStatus(user.tenantId, id, body);
+    const scopedSpecialistId = user.role === 'SPECIALIST' ? user.specialistId : undefined;
+    return this.appointmentsService.updateStatus(user.tenantId, id, body, scopedSpecialistId);
   }
 }

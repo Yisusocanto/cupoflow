@@ -10,6 +10,7 @@ describe('appointment state machine', () => {
     expect(canTransitionAppointmentStatus('HOLD', 'EXPIRED')).toBe(true);
     expect(canTransitionAppointmentStatus('PENDING', 'CONFIRMED')).toBe(true);
     expect(canTransitionAppointmentStatus('PENDING', 'CANCELLED')).toBe(true);
+    expect(canTransitionAppointmentStatus('CONFIRMED', 'COMPLETED')).toBe(true);
     expect(canTransitionAppointmentStatus('CONFIRMED', 'IN_PROGRESS')).toBe(true);
     expect(canTransitionAppointmentStatus('CONFIRMED', 'CANCELLED')).toBe(true);
     expect(canTransitionAppointmentStatus('CONFIRMED', 'NO_SHOW')).toBe(true);

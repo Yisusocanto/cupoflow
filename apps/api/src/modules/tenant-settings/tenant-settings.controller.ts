@@ -18,6 +18,7 @@ export class TenantSettingsController {
   constructor(private readonly tenantSettingsService: TenantSettingsService) {}
 
   @Get()
+  @Roles('OWNER', 'ADMIN', 'RECEPTIONIST')
   getSettings(@CurrentUser() user: AuthenticatedUser): Promise<TenantSettingsResponse> {
     return this.tenantSettingsService.getSettings(user.tenantId);
   }

@@ -9,9 +9,28 @@ export const createSpecialistSchema = z.object({
   colorHex: z.string().regex(HEX_COLOR_REGEX, 'Color must be a 6-digit hex code').default('#0F766E'),
   isActive: z.boolean().default(true),
   scheduleTemplateId: z.string().uuid().optional(),
+  serviceIds: z.array(z.string().uuid()).max(50).optional(),
+  account: z
+    .object({
+      email: z.string().trim().toLowerCase().email(),
+      password: z.string().min(8).max(128),
+    })
+    .optional(),
 });
 
 export type CreateSpecialistInput = z.infer<typeof createSpecialistSchema>;
+
+export const upsertSpecialistAccountSchema = z
+  .object({
+    email: z.string().trim().toLowerCase().email().optional(),
+    password: z.string().min(8).max(128).optional(),
+    isActive: z.boolean().optional(),
+  })
+  .refine((data) => Object.keys(data).length > 0, {
+    message: 'At least one field must be provided',
+  });
+
+export type UpsertSpecialistAccountInput = z.infer<typeof upsertSpecialistAccountSchema>;
 
 export const updateSpecialistSchema = z
   .object({

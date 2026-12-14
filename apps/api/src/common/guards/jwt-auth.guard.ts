@@ -11,6 +11,7 @@ const jwtPayloadSchema = z.object({
   tenantId: z.string().uuid(),
   email: z.string().email(),
   role: userRoleSchema,
+  specialistId: z.string().uuid().nullable().optional(),
 });
 
 @Injectable()
@@ -41,6 +42,7 @@ export class JwtAuthGuard implements CanActivate {
         tenantId: parsed.data.tenantId,
         email: parsed.data.email,
         role: parsed.data.role,
+        specialistId: parsed.data.specialistId ?? null,
       };
       return true;
     } catch (error) {

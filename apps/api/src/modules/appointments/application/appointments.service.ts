@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import {
   canTransitionAppointmentStatus,
   computeNextReliabilityScore,
@@ -175,6 +175,7 @@ export class AppointmentsService {
     tenantId: string,
     appointmentId: string,
     input: UpdateAppointmentStatusInput,
+    scopedSpecialistId?: string | null,
   ) {
     const updated = await this.prisma.$transaction(async (tx) => {
       const existing = await tx.appointment.findFirst({
@@ -187,6 +188,10 @@ export class AppointmentsService {
 
       if (!existing) {
         throw new NotFoundException('Appointment not found');
+      }
+
+      if (scopedSpecialistId !== undefined && existing.specialistId !== scopedSpecialistId) {
+        throw new ForbiddenException('Solo puedes actualizar citas asignadas a tu agenda');
       }
 
       if (!canTransitionAppointmentStatus(existing.status, input.status)) {

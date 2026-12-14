@@ -32,6 +32,7 @@ export class ScheduleTemplatesController {
   constructor(private readonly catalogService: CatalogService) {}
 
   @Get()
+  @Roles('OWNER', 'ADMIN', 'RECEPTIONIST')
   list(@CurrentUser() user: AuthenticatedUser): Promise<ScheduleTemplateItem[]> {
     return this.catalogService.listScheduleTemplates(user.tenantId);
   }

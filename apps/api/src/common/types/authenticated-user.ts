@@ -6,6 +6,7 @@ export interface AuthenticatedUser {
   tenantId: string;
   email: string;
   role: UserRole;
+  specialistId: string | null;
 }
 
 export interface RequestWithUser extends Request {

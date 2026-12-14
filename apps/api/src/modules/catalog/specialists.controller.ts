@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Delete,
+  ForbiddenException,
   Get,
   HttpCode,
   HttpStatus,
@@ -18,11 +19,13 @@ import {
   createSpecialistSchema,
   replaceWorkingHoursSchema,
   updateSpecialistSchema,
+  upsertSpecialistAccountSchema,
   type ApplyScheduleTemplateInput,
   type AssignSpecialistServiceInput,
   type CreateSpecialistInput,
   type ReplaceWorkingHoursInput,
   type UpdateSpecialistInput,
+  type UpsertSpecialistAccountInput,
 } from '@cupoflow/shared';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
@@ -39,7 +42,8 @@ export class SpecialistsController {
 
   @Get()
   list(@CurrentUser() user: AuthenticatedUser) {
-    return this.catalogService.listSpecialists(user.tenantId);
+    const scopedSpecialistId = user.role === 'SPECIALIST' ? user.specialistId : undefined;
+    return this.catalogService.listSpecialists(user.tenantId, scopedSpecialistId);
   }
 
   @Post()
@@ -88,7 +92,20 @@ export class SpecialistsController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
+    if (user.role === 'SPECIALIST' && user.specialistId !== id) {
+      throw new ForbiddenException('Solo puedes consultar tu propio horario');
+    }
     return this.catalogService.getWorkingHours(user.tenantId, id);
+  }
+
+  @Put(':id/account')
+  @Roles('OWNER', 'ADMIN')
+  upsertAccount(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(upsertSpecialistAccountSchema)) body: UpsertSpecialistAccountInput,
+  ) {
+    return this.catalogService.upsertSpecialistAccount(user.tenantId, id, body);
   }
 
   @Put(':id/working-hours')

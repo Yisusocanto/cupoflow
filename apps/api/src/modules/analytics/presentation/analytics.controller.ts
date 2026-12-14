@@ -23,6 +23,7 @@ export class AnalyticsController {
     @CurrentUser() user: AuthenticatedUser,
     @Query(new ZodValidationPipe(analyticsOverviewQuerySchema)) query: AnalyticsOverviewQuery,
   ): Promise<AnalyticsOverviewResponse> {
-    return this.analyticsService.getOverview(user.tenantId, query.days);
+    const scopedSpecialistId = user.role === 'SPECIALIST' ? user.specialistId : undefined;
+    return this.analyticsService.getOverview(user.tenantId, query.days, scopedSpecialistId);
   }
 }

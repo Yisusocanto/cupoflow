@@ -29,7 +29,7 @@ export class WaitlistController {
   constructor(private readonly waitlistEngine: WaitlistEngineService) {}
 
   @Get('summary')
-  @Roles('OWNER', 'ADMIN', 'RECEPTIONIST', 'SPECIALIST')
+  @Roles('OWNER', 'ADMIN', 'RECEPTIONIST')
   getSummary(@CurrentUser() user: AuthenticatedUser): Promise<DashboardWaitlistSummary> {
     return this.waitlistEngine.getDashboardSummary(user.tenantId);
   }

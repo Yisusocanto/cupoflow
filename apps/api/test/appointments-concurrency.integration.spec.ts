@@ -186,7 +186,7 @@ describe('Availability & Appointments Concurrency (integration)', () => {
     await request(app.getHttpServer())
       .patch(`/api/v1/appointments/${winningAppointmentId}/status`)
       .set('Authorization', `Bearer ${tenantA.token}`)
-      .send({ status: 'COMPLETED' })
+      .send({ status: 'EXPIRED' })
       .expect(400);
 
     await request(app.getHttpServer())

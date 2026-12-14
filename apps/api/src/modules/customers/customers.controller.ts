@@ -31,11 +31,13 @@ export class CustomersController {
   constructor(private readonly customersService: CustomersService) {}
 
   @Get()
+  @Roles('OWNER', 'ADMIN', 'RECEPTIONIST')
   list(@CurrentUser() user: AuthenticatedUser, @Query('search') search?: string) {
     return this.customersService.list(user.tenantId, search);
   }
 
   @Get(':id')
+  @Roles('OWNER', 'ADMIN', 'RECEPTIONIST')
   getById(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string) {
     return this.customersService.getById(user.tenantId, id);
   }

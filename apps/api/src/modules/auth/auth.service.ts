@@ -24,6 +24,8 @@ export interface AuthProfileResult {
   tenant: AuthTenant;
 }
 
+type AuthUserWithSpecialist = User & { specialist?: { id: string } | null };
+
 @Injectable()
 export class AuthService {
   constructor(
@@ -123,7 +125,10 @@ export class AuthService {
     const tokenHash = hashOpaqueToken(rawRefreshToken);
     const existing = await this.prisma.refreshToken.findUnique({
       where: { tokenHash },
-      include: { user: true, tenant: true },
+      include: {
+        user: { include: { specialist: { select: { id: true } } } },
+        tenant: true,
+      },
     });
 
     if (
@@ -192,7 +197,10 @@ export class AuthService {
         isActive: true,
         tenant: { isActive: true },
       },
-      include: { tenant: true },
+      include: {
+        tenant: true,
+        specialist: { select: { id: true } },
+      },
     });
 
     if (!user) {
@@ -205,7 +213,9 @@ export class AuthService {
     };
   }
 
-  private async findAccountForLogin(input: LoginInput): Promise<{ user: User; tenant: Tenant }> {
+  private async findAccountForLogin(
+    input: LoginInput,
+  ): Promise<{ user: AuthUserWithSpecialist; tenant: Tenant }> {
     if (input.tenantSlug) {
       const tenant = await this.prisma.tenant.findUnique({
         where: { slug: input.tenantSlug },
@@ -221,6 +231,7 @@ export class AuthService {
             email: input.email,
           },
         },
+        include: { specialist: { select: { id: true } } },
       });
       if (!user || !user.isActive) {
         throw new UnauthorizedException('Invalid credentials');
@@ -240,7 +251,10 @@ export class AuthService {
         isActive: true,
         tenant: { isActive: true },
       },
-      include: { tenant: true },
+      include: {
+        tenant: true,
+        specialist: { select: { id: true } },
+      },
     });
 
     if (candidates.length === 0) {
@@ -280,12 +294,13 @@ export class AuthService {
     return { user: match, tenant: match.tenant };
   }
 
-  private async signAccessToken(user: User): Promise<string> {
+  private async signAccessToken(user: AuthUserWithSpecialist): Promise<string> {
     return this.jwtService.signAsync({
       sub: user.id,
       tenantId: user.tenantId,
       email: user.email,
       role: user.role,
+      specialistId: user.specialist?.id ?? null,
     });
   }
 
@@ -298,13 +313,14 @@ export class AuthService {
     return new Date(Date.now() + days * 24 * 60 * 60 * 1000);
   }
 
-  private toAuthUser(user: User): AuthUser {
+  private toAuthUser(user: AuthUserWithSpecialist): AuthUser {
     return {
       id: user.id,
       tenantId: user.tenantId,
       email: user.email,
       fullName: user.fullName,
       role: user.role,
+      specialistId: user.specialist?.id ?? null,
     };
   }
 

@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import {
   workingHourBlockSchema,
@@ -12,64 +12,204 @@ import {
   type UpdateScheduleTemplateInput,
   type UpdateServiceInput,
   type UpdateSpecialistInput,
+  type UpsertSpecialistAccountInput,
 } from '@cupoflow/shared';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
+import { hashPassword } from '../auth/password-hasher';
 import { isUniqueViolationError } from '../auth/prisma-auth.helpers';
 
 @Injectable()
 export class CatalogService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async listSpecialists(tenantId: string) {
+  async listSpecialists(tenantId: string, scopedSpecialistId?: string | null) {
+    if (scopedSpecialistId === null) {
+      return [];
+    }
+
     return this.prisma.specialist.findMany({
-      where: { tenantId },
+      where: {
+        tenantId,
+        ...(typeof scopedSpecialistId === 'string' ? { id: scopedSpecialistId } : {}),
+      },
       orderBy: [{ isActive: 'desc' }, { name: 'asc' }],
       include: {
         specialistServices: {
           include: { service: true },
+        },
+        user: {
+          select: { id: true, email: true, isActive: true },
         },
       },
     });
   }
 
   async createSpecialist(tenantId: string, input: CreateSpecialistInput) {
-    return this.prisma.$transaction(async (tx) => {
-      let templateBlocks: Array<{ dayOfWeek: number; startLocalTime: string; endLocalTime: string }> =
-        [];
-      if (input.scheduleTemplateId) {
-        const template = await tx.scheduleTemplate.findFirst({
-          where: { id: input.scheduleTemplateId, tenantId },
-        });
-        if (!template) {
-          throw new NotFoundException('Schedule template not found');
+    const passwordHash = input.account ? await hashPassword(input.account.password) : undefined;
+    const uniqueServiceIds = input.serviceIds ? [...new Set(input.serviceIds)] : [];
+
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        let templateBlocks: Array<{ dayOfWeek: number; startLocalTime: string; endLocalTime: string }> =
+          [];
+        if (input.scheduleTemplateId) {
+          const template = await tx.scheduleTemplate.findFirst({
+            where: { id: input.scheduleTemplateId, tenantId },
+          });
+          if (!template) {
+            throw new NotFoundException('Schedule template not found');
+          }
+          templateBlocks = workingHourBlockSchema.array().parse(template.blocks);
         }
-        templateBlocks = workingHourBlockSchema.array().parse(template.blocks);
-      }
 
-      const specialist = await tx.specialist.create({
-        data: {
-          tenantId,
-          name: input.name,
-          title: input.title,
-          colorHex: input.colorHex,
-          isActive: input.isActive,
-        },
-      });
+        if (uniqueServiceIds.length > 0) {
+          const validServicesCount = await tx.service.count({
+            where: { tenantId, id: { in: uniqueServiceIds } },
+          });
+          if (validServicesCount !== uniqueServiceIds.length) {
+            throw new NotFoundException('One or more selected services were not found');
+          }
+        }
 
-      if (templateBlocks.length > 0) {
-        await tx.workingHour.createMany({
-          data: templateBlocks.map((block) => ({
+        let userId: string | undefined;
+        if (input.account && passwordHash) {
+          const createdUser = await tx.user.create({
+            data: {
+              tenantId,
+              email: input.account.email,
+              fullName: input.name,
+              passwordHash,
+              role: 'SPECIALIST',
+            },
+          });
+          userId = createdUser.id;
+        }
+
+        const specialist = await tx.specialist.create({
+          data: {
             tenantId,
-            specialistId: specialist.id,
-            dayOfWeek: block.dayOfWeek,
-            startLocalTime: block.startLocalTime,
-            endLocalTime: block.endLocalTime,
-          })),
+            userId,
+            name: input.name,
+            title: input.title,
+            colorHex: input.colorHex,
+            isActive: input.isActive,
+          },
         });
-      }
 
-      return specialist;
+        if (uniqueServiceIds.length > 0) {
+          await tx.specialistService.createMany({
+            data: uniqueServiceIds.map((serviceId) => ({
+              tenantId,
+              specialistId: specialist.id,
+              serviceId,
+            })),
+          });
+        }
+
+        if (templateBlocks.length > 0) {
+          await tx.workingHour.createMany({
+            data: templateBlocks.map((block) => ({
+              tenantId,
+              specialistId: specialist.id,
+              dayOfWeek: block.dayOfWeek,
+              startLocalTime: block.startLocalTime,
+              endLocalTime: block.endLocalTime,
+            })),
+          });
+        }
+
+        return tx.specialist.findUniqueOrThrow({
+          where: { id: specialist.id },
+          include: {
+            specialistServices: {
+              include: { service: true },
+            },
+            user: {
+              select: { id: true, email: true, isActive: true },
+            },
+          },
+        });
+      });
+    } catch (error) {
+      if (isUniqueViolationError(error)) {
+        throw new ConflictException('Ya existe un usuario con ese correo en este negocio');
+      }
+      throw error;
+    }
+  }
+
+  async upsertSpecialistAccount(
+    tenantId: string,
+    specialistId: string,
+    input: UpsertSpecialistAccountInput,
+  ) {
+    const specialist = await this.prisma.specialist.findFirst({
+      where: { id: specialistId, tenantId },
+      include: { user: true },
     });
+    if (!specialist) {
+      throw new NotFoundException('Specialist not found');
+    }
+
+    const passwordHash = input.password ? await hashPassword(input.password) : undefined;
+
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        if (!specialist.user) {
+          if (!input.email || !passwordHash) {
+            throw new BadRequestException(
+              'Se requiere correo y contraseña inicial para crear la cuenta del especialista',
+            );
+          }
+          const createdUser = await tx.user.create({
+            data: {
+              tenantId,
+              email: input.email,
+              fullName: specialist.name,
+              passwordHash,
+              role: 'SPECIALIST',
+              isActive: input.isActive ?? true,
+            },
+          });
+          await tx.specialist.update({
+            where: { id: specialist.id },
+            data: { userId: createdUser.id },
+          });
+          return {
+            id: createdUser.id,
+            email: createdUser.email,
+            isActive: createdUser.isActive,
+          };
+        }
+
+        const updatedUser = await tx.user.update({
+          where: { id: specialist.user.id },
+          data: {
+            ...(input.email !== undefined ? { email: input.email } : {}),
+            ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
+            ...(passwordHash !== undefined ? { passwordHash } : {}),
+          },
+        });
+
+        if (input.isActive === false || passwordHash !== undefined) {
+          await tx.refreshToken.updateMany({
+            where: { tenantId, userId: updatedUser.id, revokedAt: null },
+            data: { revokedAt: new Date() },
+          });
+        }
+
+        return {
+          id: updatedUser.id,
+          email: updatedUser.email,
+          isActive: updatedUser.isActive,
+        };
+      });
+    } catch (error) {
+      if (isUniqueViolationError(error)) {
+        throw new ConflictException('Ya existe un usuario con ese correo en este negocio');
+      }
+      throw error;
+    }
   }
 
   async updateSpecialist(tenantId: string, specialistId: string, input: UpdateSpecialistInput) {
@@ -209,11 +349,19 @@ export class CatalogService {
     });
   }
 
-  async listTimeOffBlocks(tenantId: string, specialistId?: string) {
+  async listTimeOffBlocks(
+    tenantId: string,
+    specialistId?: string,
+    includeGlobalForSpecialist = false,
+  ) {
     return this.prisma.timeOffBlock.findMany({
       where: {
         tenantId,
-        ...(specialistId ? { specialistId } : {}),
+        ...(specialistId
+          ? includeGlobalForSpecialist
+            ? { OR: [{ specialistId: null }, { specialistId }] }
+            : { specialistId }
+          : {}),
       },
       orderBy: { startsAt: 'asc' },
     });

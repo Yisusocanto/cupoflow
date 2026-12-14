@@ -5,7 +5,15 @@ import { RolesGuard } from './roles.guard';
 
 function createMockContext(userRole?: UserRole): ExecutionContext {
   const request = userRole
-    ? { user: { userId: 'u-1', tenantId: 't-1', email: 'a@b.com', role: userRole } }
+    ? {
+        user: {
+          userId: 'u-1',
+          tenantId: 't-1',
+          email: 'a@b.com',
+          role: userRole,
+          specialistId: null,
+        },
+      }
     : {};
 
   return {

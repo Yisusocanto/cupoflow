@@ -8,7 +8,11 @@ import { computeAnalyticsOverview } from '../domain/analytics-calculator';
 export class AnalyticsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getOverview(tenantId: string, days: number): Promise<AnalyticsOverviewResponse> {
+  async getOverview(
+    tenantId: string,
+    days: number,
+    scopedSpecialistId?: string | null,
+  ): Promise<AnalyticsOverviewResponse> {
     const tenant = await this.prisma.tenant.findUnique({
       where: { id: tenantId },
       select: {
@@ -32,8 +36,25 @@ export class AnalyticsService {
       throw new Error(`Unable to resolve date bounds for timezone ${tenant.timezone}`);
     }
 
+    if (scopedSpecialistId === null) {
+      return computeAnalyticsOverview({
+        days,
+        fromDate,
+        toDate,
+        timezone: tenant.timezone,
+        currency: tenant.currency,
+        specialists: [],
+        workingHours: [],
+        timeOffBlocks: [],
+        appointments: [],
+        waitlistOffers: [],
+        atRiskCustomersCount: 0,
+      });
+    }
+
     const rangeStartUtc = fromDateDt.toJSDate();
     const rangeEndExclusiveUtc = toDateDt.plus({ days: 1 }).toJSDate();
+    const specialistScope = typeof scopedSpecialistId === 'string' ? scopedSpecialistId : undefined;
 
     const [
       specialists,
@@ -44,12 +65,19 @@ export class AnalyticsService {
       atRiskCustomersCount,
     ] = await Promise.all([
       this.prisma.specialist.findMany({
-        where: { tenantId, isActive: true },
+        where: {
+          tenantId,
+          isActive: true,
+          ...(specialistScope ? { id: specialistScope } : {}),
+        },
         select: { id: true, name: true, title: true, colorHex: true },
         orderBy: { name: 'asc' },
       }),
       this.prisma.workingHour.findMany({
-        where: { tenantId },
+        where: {
+          tenantId,
+          ...(specialistScope ? { specialistId: specialistScope } : {}),
+        },
         select: {
           specialistId: true,
           dayOfWeek: true,
@@ -62,6 +90,9 @@ export class AnalyticsService {
           tenantId,
           startsAt: { lt: rangeEndExclusiveUtc },
           endsAt: { gt: rangeStartUtc },
+          ...(specialistScope
+            ? { OR: [{ specialistId: null }, { specialistId: specialistScope }] }
+            : {}),
         },
         select: { specialistId: true, startsAt: true, endsAt: true },
       }),
@@ -69,6 +100,7 @@ export class AnalyticsService {
         where: {
           tenantId,
           startsAt: { gte: rangeStartUtc, lt: rangeEndExclusiveUtc },
+          ...(specialistScope ? { specialistId: specialistScope } : {}),
         },
         select: {
           id: true,
@@ -86,6 +118,7 @@ export class AnalyticsService {
         where: {
           tenantId,
           createdAt: { gte: rangeStartUtc, lt: rangeEndExclusiveUtc },
+          ...(specialistScope ? { holdAppointment: { specialistId: specialistScope } } : {}),
         },
         select: {
           status: true,
@@ -93,12 +126,14 @@ export class AnalyticsService {
           respondedAt: true,
         },
       }),
-      this.prisma.customer.count({
-        where: {
-          tenantId,
-          reliabilityScore: { lt: tenant.minReliabilityScore },
-        },
-      }),
+      specialistScope
+        ? Promise.resolve(0)
+        : this.prisma.customer.count({
+            where: {
+              tenantId,
+              reliabilityScore: { lt: tenant.minReliabilityScore },
+            },
+          }),
     ]);
 
     return computeAnalyticsOverview({

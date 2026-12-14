@@ -8,6 +8,7 @@ import {
   BellRing,
   BriefcaseMedical,
   CalendarRange,
+  Clock,
   ExternalLink,
   LogOut,
   Settings,
@@ -31,6 +32,18 @@ const NAV_ITEMS = [
   { href: '/dashboard/settings', label: 'Configuración', icon: Settings, adminOnly: false },
 ] as const;
 
+const SPECIALIST_NAV_ITEMS = [
+  { href: '/dashboard', label: 'Mi agenda', icon: CalendarRange },
+  { href: '/dashboard/analytics', label: 'Mis estadísticas', icon: BarChart3 },
+  { href: '/dashboard/my-schedule', label: 'Mi horario', icon: Clock },
+] as const;
+
+const SPECIALIST_ALLOWED_PATHS = new Set<string>([
+  '/dashboard',
+  '/dashboard/analytics',
+  '/dashboard/my-schedule',
+]);
+
 export function DashboardShell({ children }: { children: ReactNode }) {
   const { status, user, tenant, logout } = useAuth();
   const pathname = usePathname();
@@ -39,15 +52,24 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (status === 'unauthenticated') {
       router.replace('/login');
+    } else if (
+      status === 'authenticated' &&
+      user?.role === 'SPECIALIST' &&
+      !SPECIALIST_ALLOWED_PATHS.has(pathname)
+    ) {
+      router.replace('/dashboard');
     }
-  }, [router, status]);
+  }, [pathname, router, status, user?.role]);
 
   if (status === 'loading' || status === 'unauthenticated' || !user || !tenant) {
     return <DashboardPageSkeleton />;
   }
 
+  const isSpecialist = user.role === 'SPECIALIST';
   const canManageTeam = user.role === 'OWNER' || user.role === 'ADMIN';
-  const visibleNavItems = NAV_ITEMS.filter((item) => !item.adminOnly || canManageTeam);
+  const visibleNavItems = isSpecialist
+    ? SPECIALIST_NAV_ITEMS
+    : NAV_ITEMS.filter((item) => !item.adminOnly || canManageTeam);
 
   const handleLogout = async () => {
     await logout();
@@ -99,15 +121,17 @@ export function DashboardShell({ children }: { children: ReactNode }) {
         </div>
 
         <div className="mt-6 space-y-3 border-t border-dashed border-[var(--cf-border-strong)] pt-4">
-          <Link
-            href={`/book/${tenant.slug}`}
-            target="_blank"
-            rel="noreferrer"
-            className="flex items-center justify-between rounded-xl border border-[var(--cf-border)] bg-[var(--cf-surface-2)] px-3.5 py-2 text-xs font-medium text-[var(--cf-ink)] transition hover:border-[var(--cf-border-strong)]"
-          >
-            <span>Ver reserva pública</span>
-            <ExternalLink className="h-3.5 w-3.5 text-[var(--cf-ink-3)]" />
-          </Link>
+          {!isSpecialist ? (
+            <Link
+              href={`/book/${tenant.slug}`}
+              target="_blank"
+              rel="noreferrer"
+              className="flex items-center justify-between rounded-xl border border-[var(--cf-border)] bg-[var(--cf-surface-2)] px-3.5 py-2 text-xs font-medium text-[var(--cf-ink)] transition hover:border-[var(--cf-border-strong)]"
+            >
+              <span>Ver reserva pública</span>
+              <ExternalLink className="h-3.5 w-3.5 text-[var(--cf-ink-3)]" />
+            </Link>
+          ) : null}
 
           <div className="px-1">
             <p className="truncate text-xs font-semibold text-[var(--cf-ink)]">{user.fullName}</p>

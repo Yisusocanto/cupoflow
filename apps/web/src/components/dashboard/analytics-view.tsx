@@ -34,7 +34,8 @@ function formatShortDate(isoDate: string): string {
 }
 
 export function AnalyticsView() {
-  const { request } = useAuth();
+  const { user, request } = useAuth();
+  const isSpecialist = user?.role === 'SPECIALIST';
   const [days, setDays] = useState<number>(30);
   const [data, setData] = useState<AnalyticsOverviewResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -135,12 +136,16 @@ export function AnalyticsView() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <span className="cf-kicker">Impacto financiero</span>
+          <span className="cf-kicker">
+            {isSpecialist ? 'Mi rendimiento' : 'Impacto financiero'}
+          </span>
           <h1 className="mt-1.5 font-display text-2xl font-semibold tracking-tight text-[var(--cf-ink)]">
-            Ingresos recuperados y ocupación
+            {isSpecialist ? 'Mis estadísticas económicas' : 'Ingresos recuperados y ocupación'}
           </h1>
           <p className="mt-0.5 text-sm text-[var(--cf-ink-2)]">
-            Medición real de huecos rescatados por lista de espera frente a horas perdidas
+            {isSpecialist
+              ? 'Tus ingresos completados, turnos recuperados y porcentaje de ocupación personal'
+              : 'Medición real de huecos rescatados por lista de espera frente a horas perdidas'}
           </p>
         </div>
 
@@ -464,9 +469,13 @@ export function AnalyticsView() {
 
           <div className="grid gap-6 lg:grid-cols-2">
             <section className="cf-card rounded-[20px] border border-[var(--cf-border)] p-6">
-              <span className="cf-kicker">Rendimiento por especialista</span>
+              <span className="cf-kicker">
+                {isSpecialist ? 'Mi ocupación' : 'Rendimiento por especialista'}
+              </span>
               <h2 className="mt-1.5 font-display text-lg font-semibold text-[var(--cf-ink)]">
-                Ocupación sobre capacidad horaria real
+                {isSpecialist
+                  ? 'Mi ocupación sobre capacidad horaria real'
+                  : 'Ocupación sobre capacidad horaria real'}
               </h2>
 
               <div className="mt-5 space-y-4">
@@ -562,7 +571,7 @@ export function AnalyticsView() {
                   </div>
                 </div>
 
-                {data.summary.atRiskCustomersCount > 0 ? (
+                {!isSpecialist && data.summary.atRiskCustomersCount > 0 ? (
                   <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--cf-solar)]/35 bg-[var(--cf-solar-soft)] p-3.5 text-xs">
                     <div className="flex items-center gap-2 text-[var(--cf-ink)]">
                       <AlertTriangle className="h-4 w-4 shrink-0 text-[var(--cf-solar)]" />

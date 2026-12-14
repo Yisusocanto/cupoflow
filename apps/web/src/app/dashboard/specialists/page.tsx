@@ -112,6 +112,14 @@ export default function DashboardSpecialistsPage() {
   const [newSpecTitle, setNewSpecTitle] = useState('');
   const [newSpecColor, setNewSpecColor] = useState('#1D5BF5');
   const [newSpecTemplateId, setNewSpecTemplateId] = useState('');
+  const [newSpecServiceIds, setNewSpecServiceIds] = useState<string[]>([]);
+  const [newSpecCreateAccount, setNewSpecCreateAccount] = useState(true);
+  const [newSpecEmail, setNewSpecEmail] = useState('');
+  const [newSpecPassword, setNewSpecPassword] = useState('');
+
+  const [accountEmail, setAccountEmail] = useState('');
+  const [accountPassword, setAccountPassword] = useState('');
+  const [accountActive, setAccountActive] = useState(true);
 
   const [timeOffStart, setTimeOffStart] = useState('');
   const [timeOffEnd, setTimeOffEnd] = useState('');
@@ -184,6 +192,9 @@ export default function DashboardSpecialistsPage() {
     setEditTitle(selectedSpecialist.title ?? '');
     setEditColor(selectedSpecialist.colorHex);
     setEditActive(selectedSpecialist.isActive);
+    setAccountEmail(selectedSpecialist.user?.email ?? '');
+    setAccountPassword('');
+    setAccountActive(selectedSpecialist.user?.isActive ?? true);
 
     const nextDrafts: Record<string, CustomOverrideDraft> = {};
     for (const link of selectedSpecialist.specialistServices) {
@@ -235,17 +246,65 @@ export default function DashboardSpecialistsPage() {
           title: newSpecTitle.trim() ? newSpecTitle.trim() : undefined,
           colorHex: newSpecColor,
           ...(newSpecTemplateId ? { scheduleTemplateId: newSpecTemplateId } : {}),
+          ...(newSpecServiceIds.length > 0 ? { serviceIds: newSpecServiceIds } : {}),
+          ...(newSpecCreateAccount
+            ? {
+                account: {
+                  email: newSpecEmail,
+                  password: newSpecPassword,
+                },
+              }
+            : {}),
         }),
       });
       setNewSpecName('');
       setNewSpecTitle('');
       setNewSpecTemplateId('');
+      setNewSpecServiceIds([]);
+      setNewSpecCreateAccount(true);
+      setNewSpecEmail('');
+      setNewSpecPassword('');
       setSelectedId(created.id);
       createDialogRef.current?.close();
-      setFeedback('Especialista creado correctamente.');
+      setFeedback(
+        newSpecCreateAccount
+          ? 'Especialista y cuenta de acceso creados correctamente.'
+          : 'Especialista creado correctamente.',
+      );
       await loadBase();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'No pudimos crear el especialista.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSaveSpecialistAccount = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!selectedSpecialist || !canEditCatalog) {
+      return;
+    }
+    setSaving(true);
+    setError(null);
+    setFeedback(null);
+    try {
+      await request(`/specialists/${selectedSpecialist.id}/account`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          ...(accountEmail.trim() ? { email: accountEmail.trim() } : {}),
+          ...(accountPassword.trim() ? { password: accountPassword.trim() } : {}),
+          ...(selectedSpecialist.user ? { isActive: accountActive } : {}),
+        }),
+      });
+      setAccountPassword('');
+      setFeedback(
+        selectedSpecialist.user
+          ? 'Acceso del especialista actualizado.'
+          : 'Cuenta del especialista creada y vinculada.',
+      );
+      await loadBase();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'No pudimos guardar el acceso.');
     } finally {
       setSaving(false);
     }
@@ -938,89 +997,175 @@ export default function DashboardSpecialistsPage() {
             </div>
 
             {activeTab === 'profile' ? (
-              <form onSubmit={handleSaveProfile} className="mt-6 max-w-xl space-y-4">
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label
-                      htmlFor="edit-spec-name"
-                      className="block font-mono text-[11px] uppercase tracking-wider text-[var(--cf-ink-2)]"
-                    >
-                      Nombre completo
-                    </label>
-                    <input
-                      id="edit-spec-name"
-                      type="text"
-                      required
-                      minLength={2}
-                      value={editName}
-                      onChange={(event) => setEditName(event.target.value)}
-                      className={INPUT_CLASS}
-                    />
-                  </div>
-                  <div>
-                    <label
-                      htmlFor="edit-spec-title"
-                      className="block font-mono text-[11px] uppercase tracking-wider text-[var(--cf-ink-2)]"
-                    >
-                      Especialidad / cargo
-                    </label>
-                    <input
-                      id="edit-spec-title"
-                      type="text"
-                      value={editTitle}
-                      onChange={(event) => setEditTitle(event.target.value)}
-                      placeholder="Ej. Odontología Estética"
-                      className={INPUT_CLASS}
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <span className="block font-mono text-[11px] uppercase tracking-wider text-[var(--cf-ink-2)]">
-                    Color identificador en agenda
-                  </span>
-                  <div className="mt-2 flex flex-wrap items-center gap-2.5">
-                    {COLOR_PRESETS.map((hex) => (
-                      <button
-                        key={hex}
-                        type="button"
-                        aria-label={`Color ${hex}`}
-                        onClick={() => setEditColor(hex)}
-                        style={{ backgroundColor: hex }}
-                        className={`h-7 w-7 rounded-full border-2 transition ${
-                          editColor.toUpperCase() === hex.toUpperCase()
-                            ? 'scale-110 border-[var(--cf-ink)]'
-                            : 'border-transparent'
-                        }`}
+              <div className="mt-6 max-w-xl space-y-8">
+                <form onSubmit={handleSaveProfile} className="space-y-4">
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <label
+                        htmlFor="edit-spec-name"
+                        className="block font-mono text-[11px] uppercase tracking-wider text-[var(--cf-ink-2)]"
+                      >
+                        Nombre completo
+                      </label>
+                      <input
+                        id="edit-spec-name"
+                        type="text"
+                        required
+                        minLength={2}
+                        value={editName}
+                        onChange={(event) => setEditName(event.target.value)}
+                        className={INPUT_CLASS}
                       />
-                    ))}
-                    <input
-                      type="color"
-                      aria-label="Color personalizado"
-                      value={editColor}
-                      onChange={(event) => setEditColor(event.target.value)}
-                      className="h-8 w-11 cursor-pointer rounded-lg border border-[var(--cf-border-strong)] bg-transparent"
-                    />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="edit-spec-title"
+                        className="block font-mono text-[11px] uppercase tracking-wider text-[var(--cf-ink-2)]"
+                      >
+                        Especialidad / cargo
+                      </label>
+                      <input
+                        id="edit-spec-title"
+                        type="text"
+                        value={editTitle}
+                        onChange={(event) => setEditTitle(event.target.value)}
+                        placeholder="Ej. Barbero senior / Especialista"
+                        className={INPUT_CLASS}
+                      />
+                    </div>
                   </div>
-                </div>
 
-                <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-[var(--cf-border)] bg-[var(--cf-surface-2)]/70 px-4 py-3 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={editActive}
-                    onChange={(event) => setEditActive(event.target.checked)}
-                  />
-                  <span>Especialista activo y disponible en agenda pública</span>
-                </label>
+                  <div>
+                    <span className="block font-mono text-[11px] uppercase tracking-wider text-[var(--cf-ink-2)]">
+                      Color identificador en agenda
+                    </span>
+                    <div className="mt-2 flex flex-wrap items-center gap-2.5">
+                      {COLOR_PRESETS.map((hex) => (
+                        <button
+                          key={hex}
+                          type="button"
+                          aria-label={`Color ${hex}`}
+                          onClick={() => setEditColor(hex)}
+                          style={{ backgroundColor: hex }}
+                          className={`h-7 w-7 rounded-full border-2 transition ${
+                            editColor.toUpperCase() === hex.toUpperCase()
+                              ? 'scale-110 border-[var(--cf-ink)]'
+                              : 'border-transparent'
+                          }`}
+                        />
+                      ))}
+                      <input
+                        type="color"
+                        aria-label="Color personalizado"
+                        value={editColor}
+                        onChange={(event) => setEditColor(event.target.value)}
+                        className="h-8 w-11 cursor-pointer rounded-lg border border-[var(--cf-border-strong)] bg-transparent"
+                      />
+                    </div>
+                  </div>
 
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="rounded-full bg-[var(--cf-accent)] px-6 py-2.5 text-xs font-medium text-[var(--cf-accent-ink)] shadow-[var(--cf-shadow-rest)] transition hover:brightness-110 disabled:opacity-60"
-                >
-                  {saving ? 'Guardando...' : 'Guardar perfil'}
-                </button>
-              </form>
+                  <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-[var(--cf-border)] bg-[var(--cf-surface-2)]/70 px-4 py-3 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={editActive}
+                      onChange={(event) => setEditActive(event.target.checked)}
+                    />
+                    <span>Especialista activo y disponible en agenda pública</span>
+                  </label>
+
+                  <button
+                    type="submit"
+                    disabled={saving}
+                    className="rounded-full bg-[var(--cf-accent)] px-6 py-2.5 text-xs font-medium text-[var(--cf-accent-ink)] shadow-[var(--cf-shadow-rest)] transition hover:brightness-110 disabled:opacity-60"
+                  >
+                    {saving ? 'Guardando...' : 'Guardar perfil'}
+                  </button>
+                </form>
+
+                {canEditCatalog ? (
+                  <form
+                    onSubmit={handleSaveSpecialistAccount}
+                    className="space-y-4 border-t border-dashed border-[var(--cf-border-strong)] pt-6"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <span className="cf-kicker">Acceso al panel personal</span>
+                        <h3 className="mt-1 font-display text-base font-semibold text-[var(--cf-ink)]">
+                          {selectedSpecialist.user
+                            ? 'Credenciales vinculadas'
+                            : 'Crear cuenta de acceso opcional'}
+                        </h3>
+                      </div>
+                      {selectedSpecialist.user ? (
+                        <span
+                          className={`rounded-full border px-2.5 py-0.5 font-mono text-[10px] ${
+                            selectedSpecialist.user.isActive
+                              ? 'border-[var(--cf-emerald)]/30 bg-[var(--cf-emerald-soft)] text-[var(--cf-emerald)]'
+                              : 'border-[var(--cf-border-strong)] bg-[var(--cf-surface-2)] text-[var(--cf-ink-3)]'
+                          }`}
+                        >
+                          {selectedSpecialist.user.isActive ? 'Cuenta activa' : 'Suspendida'}
+                        </span>
+                      ) : null}
+                    </div>
+
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div>
+                        <label className="block font-mono text-[11px] uppercase text-[var(--cf-ink-2)]">
+                          Correo del especialista
+                        </label>
+                        <input
+                          type="email"
+                          required={!selectedSpecialist.user}
+                          value={accountEmail}
+                          onChange={(event) => setAccountEmail(event.target.value)}
+                          placeholder="especialista@tunegocio.com"
+                          className={INPUT_CLASS}
+                        />
+                      </div>
+                      <div>
+                        <label className="block font-mono text-[11px] uppercase text-[var(--cf-ink-2)]">
+                          {selectedSpecialist.user
+                            ? 'Nueva contraseña (opcional)'
+                            : 'Contraseña inicial (mín. 8)'}
+                        </label>
+                        <input
+                          type="password"
+                          required={!selectedSpecialist.user}
+                          minLength={8}
+                          value={accountPassword}
+                          onChange={(event) => setAccountPassword(event.target.value)}
+                          placeholder="••••••••"
+                          className={INPUT_CLASS}
+                        />
+                      </div>
+                    </div>
+
+                    {selectedSpecialist.user ? (
+                      <label className="flex items-center gap-2 text-xs text-[var(--cf-ink-2)]">
+                        <input
+                          type="checkbox"
+                          checked={accountActive}
+                          onChange={(event) => setAccountActive(event.target.checked)}
+                        />
+                        Cuenta activa (solo verá su agenda, estadísticas y horario)
+                      </label>
+                    ) : null}
+
+                    <button
+                      type="submit"
+                      disabled={saving}
+                      className="rounded-full border border-[var(--cf-border-strong)] bg-[var(--cf-surface-2)] px-5 py-2 text-xs font-medium text-[var(--cf-ink)] hover:border-[var(--cf-accent)] disabled:opacity-60"
+                    >
+                      {saving
+                        ? 'Guardando...'
+                        : selectedSpecialist.user
+                          ? 'Actualizar acceso'
+                          : 'Crear cuenta para este especialista'}
+                    </button>
+                  </form>
+                ) : null}
+              </div>
             ) : null}
 
             {activeTab === 'services' ? (
@@ -1427,6 +1572,78 @@ export default function DashboardSpecialistsPage() {
               </select>
             </div>
           ) : null}
+          {services.length > 0 ? (
+            <div>
+              <span className="block font-mono text-[11px] uppercase text-[var(--cf-ink-2)]">
+                Servicios que atiende (opcional)
+              </span>
+              <div className="mt-2 max-h-32 space-y-1.5 overflow-y-auto rounded-xl border border-[var(--cf-border)] bg-[var(--cf-surface-2)]/60 p-3">
+                {services.map((srv) => {
+                  const checked = newSpecServiceIds.includes(srv.id);
+                  return (
+                    <label key={srv.id} className="flex cursor-pointer items-center gap-2 text-xs">
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={(event) => {
+                          setNewSpecServiceIds((prev) =>
+                            event.target.checked
+                              ? [...prev, srv.id]
+                              : prev.filter((id) => id !== srv.id),
+                          );
+                        }}
+                      />
+                      <span className="truncate text-[var(--cf-ink)]">{srv.name}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
+
+          <div className="space-y-3 rounded-xl border border-[var(--cf-border)] bg-[var(--cf-surface-2)]/60 p-3.5">
+            <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-[var(--cf-ink)]">
+              <input
+                type="checkbox"
+                checked={newSpecCreateAccount}
+                onChange={(event) => setNewSpecCreateAccount(event.target.checked)}
+              />
+              <span>Crear cuenta de acceso al panel (solo verá su agenda, horario y estadísticas)</span>
+            </label>
+
+            {newSpecCreateAccount ? (
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="block font-mono text-[10px] uppercase text-[var(--cf-ink-2)]">
+                    Correo de acceso
+                  </label>
+                  <input
+                    type="email"
+                    required={newSpecCreateAccount}
+                    value={newSpecEmail}
+                    onChange={(event) => setNewSpecEmail(event.target.value)}
+                    placeholder="barbero@negocio.com"
+                    className={INPUT_CLASS}
+                  />
+                </div>
+                <div>
+                  <label className="block font-mono text-[10px] uppercase text-[var(--cf-ink-2)]">
+                    Contraseña (mín. 8)
+                  </label>
+                  <input
+                    type="password"
+                    required={newSpecCreateAccount}
+                    minLength={8}
+                    value={newSpecPassword}
+                    onChange={(event) => setNewSpecPassword(event.target.value)}
+                    placeholder="••••••••"
+                    className={INPUT_CLASS}
+                  />
+                </div>
+              </div>
+            ) : null}
+          </div>
+
           <div className="flex items-center justify-between">
             <label htmlFor="new-spec-color" className="text-xs text-[var(--cf-ink-2)]">
               Color en calendario

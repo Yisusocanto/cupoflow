@@ -1,12 +1,13 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import Link from 'next/link';
 import { Lock, Pencil, Plus, ShieldCheck, X } from 'lucide-react';
 import type { StaffAssignableRole } from '@cupoflow/shared';
 import { useAuth } from '@/components/auth/auth-provider';
 import { SkeletonBox } from '@/components/ui/skeletons';
 import { ApiError } from '@/lib/api-client';
-import type { StaffSpecialist, StaffUserItem } from '@/lib/staff-api';
+import type { StaffUserItem } from '@/lib/staff-api';
 
 const INPUT_CLASS =
   'mt-1.5 w-full rounded-xl border border-[var(--cf-border-strong)] bg-[var(--cf-surface)] px-3 py-2 text-sm text-[var(--cf-ink)] placeholder:text-[var(--cf-ink-3)] focus:border-[var(--cf-accent)] focus:outline-none';
@@ -35,7 +36,7 @@ const ROLE_META: Record<
   },
   SPECIALIST: {
     label: 'Especialista',
-    description: 'Consulta agenda/analíticas y actualiza estados de citas asignadas.',
+    description: 'Solo ve su propia agenda, sus horarios y sus estadísticas económicas.',
     badgeClass:
       'border-[var(--cf-border-strong)] bg-[var(--cf-surface-2)] text-[var(--cf-ink-2)]',
   },
@@ -46,7 +47,6 @@ export default function DashboardTeamPage() {
   const canManage = user?.role === 'OWNER' || user?.role === 'ADMIN';
 
   const [members, setMembers] = useState<StaffUserItem[]>([]);
-  const [specialists, setSpecialists] = useState<StaffSpecialist[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -56,16 +56,14 @@ export default function DashboardTeamPage() {
   const [newName, setNewName] = useState('');
   const [newEmail, setNewEmail] = useState('');
   const [newPassword, setNewPassword] = useState('');
-  const [newRole, setNewRole] = useState<StaffAssignableRole>('RECEPTIONIST');
-  const [newSpecialistId, setNewSpecialistId] = useState('');
+  const [newRole, setNewRole] = useState<Exclude<StaffAssignableRole, 'SPECIALIST'>>('RECEPTIONIST');
 
   const editDialogRef = useRef<HTMLDialogElement | null>(null);
   const [editingMember, setEditingMember] = useState<StaffUserItem | null>(null);
   const [editName, setEditName] = useState('');
-  const [editRole, setEditRole] = useState<StaffAssignableRole>('RECEPTIONIST');
+  const [editRole, setEditRole] = useState<Exclude<StaffAssignableRole, 'SPECIALIST'>>('RECEPTIONIST');
   const [editActive, setEditActive] = useState(true);
   const [editPassword, setEditPassword] = useState('');
-  const [editSpecialistId, setEditSpecialistId] = useState('');
 
   const loadTeam = useCallback(async () => {
     if (!canManage) {
@@ -75,12 +73,8 @@ export default function DashboardTeamPage() {
     setLoading(true);
     setError(null);
     try {
-      const [usersData, specsData] = await Promise.all([
-        request<StaffUserItem[]>('/users'),
-        request<StaffSpecialist[]>('/specialists'),
-      ]);
+      const usersData = await request<StaffUserItem[]>('/users');
       setMembers(usersData);
-      setSpecialists(specsData);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'No pudimos cargar el equipo.');
     } finally {
@@ -106,13 +100,12 @@ export default function DashboardTeamPage() {
     setNewEmail('');
     setNewPassword('');
     setNewRole('RECEPTIONIST');
-    setNewSpecialistId('');
     setError(null);
     createDialogRef.current?.showModal();
   };
 
   const openEditModal = (member: StaffUserItem) => {
-    if (member.role === 'OWNER') {
+    if (member.role === 'OWNER' || member.role === 'SPECIALIST') {
       return;
     }
     setEditingMember(member);
@@ -120,7 +113,6 @@ export default function DashboardTeamPage() {
     setEditRole(member.role);
     setEditActive(member.isActive);
     setEditPassword('');
-    setEditSpecialistId(member.specialist?.id ?? '');
     setError(null);
     editDialogRef.current?.showModal();
   };
@@ -138,12 +130,10 @@ export default function DashboardTeamPage() {
           email: newEmail,
           password: newPassword,
           role: newRole,
-          specialistId:
-            newRole === 'SPECIALIST' && newSpecialistId ? newSpecialistId : undefined,
         }),
       });
       createDialogRef.current?.close();
-      setFeedback('Miembro del equipo creado correctamente.');
+      setFeedback('Miembro administrativo creado correctamente.');
       await loadTeam();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'No pudimos crear el usuario.');
@@ -167,7 +157,6 @@ export default function DashboardTeamPage() {
           fullName: editName,
           role: editRole,
           isActive: editActive,
-          specialistId: editRole === 'SPECIALIST' ? editSpecialistId || null : null,
           ...(editPassword.trim() ? { password: editPassword.trim() } : {}),
         }),
       });
@@ -191,7 +180,7 @@ export default function DashboardTeamPage() {
             Acceso restringido
           </h1>
           <p className="mt-1 text-sm text-[var(--cf-ink-2)]">
-            Solo los usuarios con rol OWNER o ADMIN pueden crear y administrar cuentas del equipo.
+            Solo los usuarios con rol OWNER o ADMIN pueden administrar cuentas del equipo.
           </p>
         </div>
       </div>
@@ -202,12 +191,17 @@ export default function DashboardTeamPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <span className="cf-kicker">Accesos y permisos</span>
+          <span className="cf-kicker">Accesos administrativos</span>
           <h1 className="mt-1.5 font-display text-2xl font-semibold tracking-tight text-[var(--cf-ink)]">
             Equipo, roles y credenciales
           </h1>
           <p className="mt-0.5 text-sm text-[var(--cf-ink-2)]">
-            Crea cuentas de administrador, recepción o especialista sin compartir tu clave principal
+            Crea cuentas de administrador y recepción. Los especialistas se crean junto con su
+            horario en{' '}
+            <Link href="/dashboard/specialists" className="text-[var(--cf-accent)] hover:underline">
+              Especialistas
+            </Link>
+            .
           </p>
         </div>
 
@@ -217,7 +211,7 @@ export default function DashboardTeamPage() {
           className="inline-flex items-center gap-1.5 rounded-full bg-[var(--cf-accent)] px-5 py-2.5 text-xs font-medium text-[var(--cf-accent-ink)] shadow-[var(--cf-shadow-rest)] transition hover:brightness-110"
         >
           <Plus className="h-4 w-4" />
-          <span>Agregar miembro</span>
+          <span>Agregar admin o recepción</span>
         </button>
       </div>
 
@@ -340,6 +334,13 @@ export default function DashboardTeamPage() {
                           <ShieldCheck className="h-3.5 w-3.5" />
                           Principal
                         </span>
+                      ) : member.role === 'SPECIALIST' ? (
+                        <Link
+                          href="/dashboard/specialists"
+                          className="inline-flex items-center rounded-full border border-[var(--cf-border)] bg-[var(--cf-surface-2)] px-3 py-1 font-mono text-[11px] font-medium text-[var(--cf-ink-2)] hover:border-[var(--cf-accent)] hover:text-[var(--cf-ink)]"
+                        >
+                          Gestionar en Especialistas
+                        </Link>
                       ) : (
                         <button
                           type="button"
@@ -367,7 +368,7 @@ export default function DashboardTeamPage() {
       >
         <div className="flex items-center justify-between border-b border-[var(--cf-border)] pb-4">
           <h2 id="create-member-title" className="font-display text-lg font-semibold text-[var(--cf-ink)]">
-            Agregar miembro al equipo
+            Agregar administrador o recepción
           </h2>
           <button
             type="button"
@@ -427,34 +428,15 @@ export default function DashboardTeamPage() {
             </label>
             <select
               value={newRole}
-              onChange={(event) => setNewRole(event.target.value as StaffAssignableRole)}
+              onChange={(event) =>
+                setNewRole(event.target.value as Exclude<StaffAssignableRole, 'SPECIALIST'>)
+              }
               className={INPUT_CLASS}
             >
               <option value="RECEPTIONIST">Recepción (Citas, clientes, lista de espera)</option>
-              <option value="SPECIALIST">Especialista (Ver agenda y cambiar estados)</option>
               <option value="ADMIN">Administrador (Gestión total del negocio)</option>
             </select>
           </div>
-
-          {newRole === 'SPECIALIST' ? (
-            <div>
-              <label className="block font-mono text-[11px] uppercase text-[var(--cf-ink-2)]">
-                Vincular con perfil de especialista (opcional)
-              </label>
-              <select
-                value={newSpecialistId}
-                onChange={(event) => setNewSpecialistId(event.target.value)}
-                className={INPUT_CLASS}
-              >
-                <option value="">Sin vincular</option>
-                {specialists.map((spec) => (
-                  <option key={spec.id} value={spec.id}>
-                    {spec.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          ) : null}
 
           <div className="flex justify-end gap-2 pt-2">
             <button
@@ -483,7 +465,7 @@ export default function DashboardTeamPage() {
       >
         <div className="flex items-center justify-between border-b border-[var(--cf-border)] pb-4">
           <h2 id="edit-member-title" className="font-display text-lg font-semibold text-[var(--cf-ink)]">
-            Editar miembro del equipo
+            Editar miembro administrativo
           </h2>
           <button
             type="button"
@@ -519,34 +501,15 @@ export default function DashboardTeamPage() {
               </label>
               <select
                 value={editRole}
-                onChange={(event) => setEditRole(event.target.value as StaffAssignableRole)}
+                onChange={(event) =>
+                  setEditRole(event.target.value as Exclude<StaffAssignableRole, 'SPECIALIST'>)
+                }
                 className={INPUT_CLASS}
               >
                 <option value="RECEPTIONIST">Recepción</option>
-                <option value="SPECIALIST">Especialista</option>
                 <option value="ADMIN">Administrador</option>
               </select>
             </div>
-
-            {editRole === 'SPECIALIST' ? (
-              <div>
-                <label className="block font-mono text-[11px] uppercase text-[var(--cf-ink-2)]">
-                  Perfil de especialista vinculado
-                </label>
-                <select
-                  value={editSpecialistId}
-                  onChange={(event) => setEditSpecialistId(event.target.value)}
-                  className={INPUT_CLASS}
-                >
-                  <option value="">Sin vincular</option>
-                  {specialists.map((spec) => (
-                    <option key={spec.id} value={spec.id}>
-                      {spec.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            ) : null}
 
             <div>
               <label className="block font-mono text-[11px] uppercase text-[var(--cf-ink-2)]">

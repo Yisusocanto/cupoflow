@@ -41,6 +41,11 @@ export interface StaffSpecialist {
   colorHex: string;
   isActive: boolean;
   specialistServices: StaffSpecialistServiceLink[];
+  user?: {
+    id: string;
+    email: string;
+    isActive: boolean;
+  } | null;
 }
 
 export interface StaffWorkingHour {

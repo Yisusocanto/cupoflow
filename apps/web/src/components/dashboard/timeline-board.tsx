@@ -57,13 +57,8 @@ const TRANSITION_LABELS: Partial<Record<AppointmentStatus, { label: string; styl
     style:
       'bg-[var(--cf-emerald)] text-white hover:brightness-110 shadow-[var(--cf-shadow-rest)]',
   },
-  IN_PROGRESS: {
-    label: 'Iniciar atención',
-    style:
-      'bg-[var(--cf-accent)] text-[var(--cf-accent-ink)] hover:brightness-110 shadow-[var(--cf-shadow-rest)]',
-  },
   COMPLETED: {
-    label: 'Completar turno',
+    label: 'Marcar como completada',
     style:
       'bg-[var(--cf-ink)] text-[var(--cf-surface)] hover:opacity-90 shadow-[var(--cf-shadow-rest)]',
   },
@@ -106,7 +101,9 @@ function getLocalDateKey(isoString: string, timezone: string): string {
 }
 
 export function TimelineBoard() {
-  const { tenant, request } = useAuth();
+  const { user, tenant, request } = useAuth();
+  const isSpecialist = user?.role === 'SPECIALIST';
+  const canManageAppointments = !isSpecialist;
   const timezone = tenant?.timezone ?? 'America/Caracas';
   const currency = tenant?.currency ?? 'USD';
   const todayInZone = useMemo(() => getTodayDateInZone(timezone), [timezone]);
@@ -176,17 +173,17 @@ export function TimelineBoard() {
     const overdueToIso = `${shiftLocalDate(todayInZone, 1)}T00:00:00.000Z`;
 
     try {
-      const [specsData, servicesData, customersData, appointmentsData, recentAppointments] =
+      const [specsData, appointmentsData, recentAppointments, servicesData, customersData] =
         await Promise.all([
           request<StaffSpecialist[]>('/specialists'),
-          request<StaffService[]>('/services'),
-          request<StaffCustomer[]>('/customers'),
           request<StaffAppointment[]>(
             `/appointments?from=${encodeURIComponent(fromIso)}&to=${encodeURIComponent(toIso)}`,
           ),
           request<StaffAppointment[]>(
             `/appointments?from=${encodeURIComponent(overdueFromIso)}&to=${encodeURIComponent(overdueToIso)}`,
           ),
+          canManageAppointments ? request<StaffService[]>('/services') : Promise.resolve([]),
+          canManageAppointments ? request<StaffCustomer[]>('/customers') : Promise.resolve([]),
         ]);
 
       const nowMs = Date.now();
@@ -212,7 +209,7 @@ export function TimelineBoard() {
     } finally {
       setLoading(false);
     }
-  }, [request, selectedDate, todayInZone]);
+  }, [canManageAppointments, request, selectedDate, todayInZone]);
 
   useEffect(() => {
     void loadBoard();
@@ -559,23 +556,27 @@ export function TimelineBoard() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <span className="cf-kicker">Agenda operativa</span>
+          <span className="cf-kicker">{isSpecialist ? 'Mi jornada' : 'Agenda operativa'}</span>
           <h1 className="mt-1.5 font-display text-2xl font-semibold tracking-tight text-[var(--cf-ink)]">
-            Operación diaria por especialista
+            {isSpecialist ? 'Mi agenda diaria' : 'Operación diaria por especialista'}
           </h1>
           <p className="mt-0.5 text-sm text-[var(--cf-ink-2)]">
-            Haz clic en cualquier cita para editar notas, reprogramar o confirmar asistencia
+            {isSpecialist
+              ? 'Consulta tus citas asignadas y márcalas como completadas o no-show al finalizar'
+              : 'Haz clic en cualquier cita para editar notas, reprogramar o confirmar asistencia'}
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => openCreateModal()}
-          className="inline-flex items-center gap-1.5 rounded-full bg-[var(--cf-accent)] px-5 py-2.5 text-xs font-medium text-[var(--cf-accent-ink)] shadow-[var(--cf-shadow-rest)] transition hover:brightness-110"
-        >
-          <Plus className="h-4 w-4" />
-          <span>Nueva cita</span>
-        </button>
+        {canManageAppointments ? (
+          <button
+            type="button"
+            onClick={() => openCreateModal()}
+            className="inline-flex items-center gap-1.5 rounded-full bg-[var(--cf-accent)] px-5 py-2.5 text-xs font-medium text-[var(--cf-accent-ink)] shadow-[var(--cf-shadow-rest)] transition hover:brightness-110"
+          >
+            <Plus className="h-4 w-4" />
+            <span>Nueva cita</span>
+          </button>
+        ) : null}
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -659,19 +660,21 @@ export function TimelineBoard() {
             Hoy
           </button>
 
-          <select
-            aria-label="Filtrar por especialista"
-            value={specialistFilter}
-            onChange={(event) => setSpecialistFilter(event.target.value)}
-            className="rounded-full border border-[var(--cf-border)] bg-[var(--cf-surface)] px-3.5 py-2 text-xs text-[var(--cf-ink)] focus:border-[var(--cf-accent)] focus:outline-none"
-          >
-            <option value="all">Todos los especialistas</option>
-            {specialists.map((spec) => (
-              <option key={spec.id} value={spec.id}>
-                {spec.name}
-              </option>
-            ))}
-          </select>
+          {canManageAppointments ? (
+            <select
+              aria-label="Filtrar por especialista"
+              value={specialistFilter}
+              onChange={(event) => setSpecialistFilter(event.target.value)}
+              className="rounded-full border border-[var(--cf-border)] bg-[var(--cf-surface)] px-3.5 py-2 text-xs text-[var(--cf-ink)] focus:border-[var(--cf-accent)] focus:outline-none"
+            >
+              <option value="all">Todos los especialistas</option>
+              {specialists.map((spec) => (
+                <option key={spec.id} value={spec.id}>
+                  {spec.name}
+                </option>
+              ))}
+            </select>
+          ) : null}
 
           <select
             aria-label="Filtrar por estado"
@@ -682,7 +685,6 @@ export function TimelineBoard() {
             <option value="all">Todos los estados</option>
             <option value="PENDING">Por confirmar</option>
             <option value="CONFIRMED">Confirmadas</option>
-            <option value="IN_PROGRESS">En atención</option>
             <option value="COMPLETED">Completadas</option>
           </select>
         </div>
@@ -759,34 +761,27 @@ export function TimelineBoard() {
                   </p>
                 </button>
                 <div className="flex shrink-0 items-center gap-1.5">
-                  {appt.status === 'CONFIRMED' ? (
+                  {appt.status === 'CONFIRMED' || appt.status === 'IN_PROGRESS' ? (
                     <>
                       <button
                         type="button"
                         disabled={overdueActionId === appt.id}
-                        onClick={() => void handleStatusChange(appt.id, 'IN_PROGRESS')}
-                        className="rounded-full bg-[var(--cf-accent)] px-2.5 py-1 font-mono text-[10px] font-medium text-[var(--cf-accent-ink)] disabled:opacity-60"
+                        onClick={() => void handleStatusChange(appt.id, 'COMPLETED')}
+                        className="rounded-full bg-[var(--cf-emerald)] px-2.5 py-1 font-mono text-[10px] font-medium text-white disabled:opacity-60"
                       >
-                        En atención
+                        Completada
                       </button>
-                      <button
-                        type="button"
-                        disabled={overdueActionId === appt.id}
-                        onClick={() => void handleStatusChange(appt.id, 'NO_SHOW')}
-                        className="rounded-full border border-[var(--cf-solar)]/40 bg-[var(--cf-solar-soft)] px-2.5 py-1 font-mono text-[10px] font-medium text-[var(--cf-solar)] disabled:opacity-60"
-                      >
-                        No-Show
-                      </button>
+                      {appt.status === 'CONFIRMED' ? (
+                        <button
+                          type="button"
+                          disabled={overdueActionId === appt.id}
+                          onClick={() => void handleStatusChange(appt.id, 'NO_SHOW')}
+                          className="rounded-full border border-[var(--cf-solar)]/40 bg-[var(--cf-solar-soft)] px-2.5 py-1 font-mono text-[10px] font-medium text-[var(--cf-solar)] disabled:opacity-60"
+                        >
+                          No-Show
+                        </button>
+                      ) : null}
                     </>
-                  ) : appt.status === 'IN_PROGRESS' ? (
-                    <button
-                      type="button"
-                      disabled={overdueActionId === appt.id}
-                      onClick={() => void handleStatusChange(appt.id, 'COMPLETED')}
-                      className="rounded-full bg-[var(--cf-emerald)] px-2.5 py-1 font-mono text-[10px] font-medium text-white disabled:opacity-60"
-                    >
-                      Completada
-                    </button>
                   ) : (
                     <button
                       type="button"
@@ -853,15 +848,17 @@ export function TimelineBoard() {
                       <span className="rounded-full border border-[var(--cf-border)] bg-[var(--cf-surface)] px-2 py-0.5 font-mono text-[11px] font-medium text-[var(--cf-ink-2)] tabular-nums">
                         {count}
                       </span>
-                      <button
-                        type="button"
-                        title={`Agendar con ${spec.name}`}
-                        aria-label={`Agendar con ${spec.name}`}
-                        onClick={() => openCreateModal(spec.id)}
-                        className="rounded-full border border-[var(--cf-border)] bg-[var(--cf-surface)] p-1 text-[var(--cf-ink-2)] hover:border-[var(--cf-accent)] hover:text-[var(--cf-accent)]"
-                      >
-                        <Plus className="h-3 w-3" />
-                      </button>
+                      {canManageAppointments ? (
+                        <button
+                          type="button"
+                          title={`Agendar con ${spec.name}`}
+                          aria-label={`Agendar con ${spec.name}`}
+                          onClick={() => openCreateModal(spec.id)}
+                          className="rounded-full border border-[var(--cf-border)] bg-[var(--cf-surface)] p-1 text-[var(--cf-ink-2)] hover:border-[var(--cf-accent)] hover:text-[var(--cf-accent)]"
+                        >
+                          <Plus className="h-3 w-3" />
+                        </button>
+                      ) : null}
                     </div>
                   </div>
                 );
@@ -1113,12 +1110,14 @@ export function TimelineBoard() {
                   >
                     {selectedAppointment.customer.reliabilityScore}/100
                   </span>
-                  <Link
-                    href="/dashboard/customers"
-                    className="font-mono text-[11px] text-[var(--cf-accent)] hover:underline"
-                  >
-                    Ficha
-                  </Link>
+                  {canManageAppointments ? (
+                    <Link
+                      href="/dashboard/customers"
+                      className="font-mono text-[11px] text-[var(--cf-accent)] hover:underline"
+                    >
+                      Ficha
+                    </Link>
+                  ) : null}
                 </div>
               </div>
             </div>
@@ -1133,34 +1132,44 @@ export function TimelineBoard() {
               </div>
             ) : null}
 
-            <div className="space-y-2 border-t border-dashed border-[var(--cf-border-strong)] pt-4">
-              <label
-                htmlFor="drawer-notes"
-                className="block font-mono text-[11px] uppercase tracking-wider text-[var(--cf-ink-3)]"
-              >
-                Notas de la cita
-              </label>
-              <textarea
-                id="drawer-notes"
-                rows={2}
-                maxLength={500}
-                value={notesDraft}
-                onChange={(event) => setNotesDraft(event.target.value)}
-                placeholder="Observaciones internas de recepción..."
-                className={INPUT_CLASS}
-              />
-              <button
-                type="button"
-                disabled={savingNotes}
-                onClick={() => void handleSaveNotes()}
-                className="rounded-full border border-[var(--cf-border-strong)] bg-[var(--cf-surface-2)] px-4 py-1.5 text-xs font-medium text-[var(--cf-ink)] hover:bg-[var(--cf-surface)] disabled:opacity-60"
-              >
-                {savingNotes ? 'Guardando...' : 'Guardar notas'}
-              </button>
-            </div>
+            {canManageAppointments ? (
+              <div className="space-y-2 border-t border-dashed border-[var(--cf-border-strong)] pt-4">
+                <label
+                  htmlFor="drawer-notes"
+                  className="block font-mono text-[11px] uppercase tracking-wider text-[var(--cf-ink-3)]"
+                >
+                  Notas de la cita
+                </label>
+                <textarea
+                  id="drawer-notes"
+                  rows={2}
+                  maxLength={500}
+                  value={notesDraft}
+                  onChange={(event) => setNotesDraft(event.target.value)}
+                  placeholder="Observaciones internas de recepción..."
+                  className={INPUT_CLASS}
+                />
+                <button
+                  type="button"
+                  disabled={savingNotes}
+                  onClick={() => void handleSaveNotes()}
+                  className="rounded-full border border-[var(--cf-border-strong)] bg-[var(--cf-surface-2)] px-4 py-1.5 text-xs font-medium text-[var(--cf-ink)] hover:bg-[var(--cf-surface)] disabled:opacity-60"
+                >
+                  {savingNotes ? 'Guardando...' : 'Guardar notas'}
+                </button>
+              </div>
+            ) : selectedAppointment.notes ? (
+              <div className="space-y-1 border-t border-dashed border-[var(--cf-border-strong)] pt-4 text-xs">
+                <span className="block font-mono text-[11px] uppercase tracking-wider text-[var(--cf-ink-3)]">
+                  Notas de la cita
+                </span>
+                <p className="text-[var(--cf-ink-2)]">{selectedAppointment.notes}</p>
+              </div>
+            ) : null}
 
-            {(selectedAppointment.status === 'PENDING' ||
-              selectedAppointment.status === 'CONFIRMED') && (
+            {canManageAppointments &&
+              (selectedAppointment.status === 'PENDING' ||
+                selectedAppointment.status === 'CONFIRMED') && (
               <div className="space-y-3 border-t border-dashed border-[var(--cf-border-strong)] pt-4">
                 <div className="flex items-center justify-between">
                   <span className="font-mono text-[11px] uppercase tracking-wider text-[var(--cf-ink-3)]">

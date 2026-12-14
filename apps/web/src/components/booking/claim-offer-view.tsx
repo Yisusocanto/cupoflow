@@ -109,7 +109,7 @@ export function ClaimOfferView({ initialOffer }: { initialOffer: PublicOfferView
   return (
     <div className="min-h-screen bg-[var(--cf-bg)] text-[var(--cf-ink)]">
       <PublicHeader
-        subtitle={offer.tenant.name}
+        businessName={offer.tenant.name}
         actionHref={`/book/${offer.tenant.slug}`}
         actionLabel="Ver agenda pública"
       />
@@ -190,7 +190,7 @@ export function ClaimOfferView({ initialOffer }: { initialOffer: PublicOfferView
               <span>
                 {effectiveStatus === 'EXPIRED'
                   ? 'El tiempo exclusivo para reclamar este espacio terminó y fue liberado al siguiente candidato.'
-                  : 'Rechazaste esta oferta; el espacio pasó al siguiente paciente en la lista.'}
+                  : 'Rechazaste esta oferta; el espacio pasó al siguiente cliente en la lista.'}
               </span>
             </div>
           ) : null}
@@ -236,7 +236,7 @@ export function ClaimOfferView({ initialOffer }: { initialOffer: PublicOfferView
                 </span>
               </dd>
               <dd className="mt-1 font-mono text-xs text-[var(--cf-ink-2)]">
-                Paciente: {offer.customer.fullName} ({offer.customer.phone})
+                Cliente: {offer.customer.fullName} ({offer.customer.phone})
               </dd>
             </div>
           </dl>

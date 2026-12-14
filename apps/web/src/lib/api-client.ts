@@ -5,6 +5,7 @@ import {
   publicOfferViewSchema,
   publicTenantProfileSchema,
   waitlistEntryResponseSchema,
+  workspaceChoiceSchema,
   type AvailabilityResponse,
   type CreatePublicBookingInput,
   type CreateWaitlistEntryInput,
@@ -13,6 +14,7 @@ import {
   type PublicOfferView,
   type PublicTenantProfile,
   type WaitlistEntryResponse,
+  type WorkspaceChoice,
 } from '@cupoflow/shared';
 
 interface SafeParseSchema<T> {
@@ -39,6 +41,8 @@ export class ApiError extends Error {
     public readonly status: number,
     message: string,
     public readonly fieldErrors: ApiFieldError[] = [],
+    public readonly code?: string,
+    public readonly workspaces?: WorkspaceChoice[],
   ) {
     super(message);
     this.name = 'ApiError';
@@ -50,19 +54,26 @@ export interface HealthFetchResult {
   error: string | null;
 }
 
-async function parseErrorPayload(response: Response): Promise<ApiError> {
+export async function parseErrorPayload(response: Response): Promise<ApiError> {
   try {
     const payload = (await response.json()) as {
       message?: string | string[];
       errors?: ApiFieldError[];
+      code?: string;
+      workspaces?: unknown;
     };
     const rawMessage = Array.isArray(payload.message)
       ? payload.message.join(', ')
       : payload.message;
+    const parsedWorkspaces = payload.workspaces
+      ? workspaceChoiceSchema.array().safeParse(payload.workspaces)
+      : null;
     return new ApiError(
       response.status,
       rawMessage ?? `Error HTTP ${response.status}`,
       payload.errors ?? [],
+      typeof payload.code === 'string' ? payload.code : undefined,
+      parsedWorkspaces?.success ? parsedWorkspaces.data : undefined,
     );
   } catch {
     return new ApiError(response.status, `Error HTTP ${response.status}`);

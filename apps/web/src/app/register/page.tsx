@@ -1,13 +1,14 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowRight } from 'lucide-react';
 import { BrandMark } from '@/components/ui/brand-mark';
+import { AuthCardSkeleton } from '@/components/ui/skeletons';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { ApiError } from '@/lib/api-client';
-import { registerTenantRequest } from '@/lib/staff-api';
+import { refreshSessionRequest, registerTenantRequest } from '@/lib/staff-api';
 
 const INPUT_CLASS =
   'mt-1.5 w-full rounded-xl border border-[var(--cf-border-strong)] bg-[var(--cf-surface)] px-3.5 py-2.5 text-sm text-[var(--cf-ink)] placeholder:text-[var(--cf-ink-3)] focus:border-[var(--cf-accent)] focus:outline-none';
@@ -43,6 +44,7 @@ function slugifyName(value: string): string {
 
 export default function RegisterPage() {
   const router = useRouter();
+  const [checkingSession, setCheckingSession] = useState(true);
   const [tenantName, setTenantName] = useState('');
   const [tenantSlug, setTenantSlug] = useState('');
   const [slugEdited, setSlugEdited] = useState(false);
@@ -53,6 +55,31 @@ export default function RegisterPage() {
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void refreshSessionRequest()
+      .then((session) => {
+        if (!active) return;
+        if (session) {
+          router.replace('/dashboard');
+        } else {
+          setCheckingSession(false);
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setCheckingSession(false);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [router]);
+
+  if (checkingSession) {
+    return <AuthCardSkeleton />;
+  }
 
   const handleNameChange = (value: string) => {
     setTenantName(value);

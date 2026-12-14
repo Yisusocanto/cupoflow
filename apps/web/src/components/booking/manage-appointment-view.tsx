@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { AlertTriangle, CalendarCheck2, Clock, MapPin } from 'lucide-react';
+import { AlertTriangle, CalendarCheck2, Clock, MapPin, Send } from 'lucide-react';
 import type { PublicAppointmentView } from '@cupoflow/shared';
 import { PublicHeader } from '@/components/ui/public-header';
 import {
@@ -70,7 +70,7 @@ export function ManageAppointmentView({
   return (
     <div className="min-h-screen bg-[var(--cf-bg)] text-[var(--cf-ink)]">
       <PublicHeader
-        subtitle={appointment.tenant.name}
+        businessName={appointment.tenant.name}
         actionHref={`/book/${appointment.tenant.slug}`}
         actionLabel="Agendar otra cita"
       />
@@ -136,7 +136,7 @@ export function ManageAppointmentView({
               </dd>
               <dd className="mt-1.5 flex items-center gap-1.5 font-mono text-xs text-[var(--cf-ink-2)]">
                 <MapPin className="h-3.5 w-3.5" />
-                Paciente: {appointment.customer.fullName} ({appointment.customer.phone})
+                Cliente: {appointment.customer.fullName} ({appointment.customer.phone})
               </dd>
             </div>
           </dl>
@@ -149,7 +149,7 @@ export function ManageAppointmentView({
                 <strong className="font-mono tabular-nums">
                   {appointment.customer.reliabilityScore}/100
                 </strong>
-                ). Confirma tu asistencia para evitar que la clínica libere el espacio.
+                ). Confirma tu asistencia para evitar que el negocio libere el espacio.
               </span>
             </div>
           ) : null}
@@ -183,6 +183,18 @@ export function ManageAppointmentView({
               </button>
             ) : null}
 
+            {appointment.telegramConnectUrl && (canConfirm || canCancel) ? (
+              <a
+                href={appointment.telegramConnectUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center justify-center gap-2 rounded-full border border-[var(--cf-accent)]/40 bg-[var(--cf-accent-soft)] px-5 py-2.5 text-sm font-medium text-[var(--cf-accent)] transition hover:brightness-95"
+              >
+                <Send className="h-4 w-4" />
+                <span>Activar avisos por Telegram</span>
+              </a>
+            ) : null}
+
             <Link
               href={`/book/${appointment.tenant.slug}`}
               className="inline-flex items-center justify-center rounded-full border border-[var(--cf-border-strong)] bg-[var(--cf-surface)] px-5 py-2.5 text-sm font-medium text-[var(--cf-ink)] transition hover:bg-[var(--cf-surface-2)]"
@@ -203,7 +215,7 @@ export function ManageAppointmentView({
                 </p>
               ) : (
                 <p className="mt-1 text-xs leading-relaxed text-[var(--cf-ink-2)]">
-                  El espacio quedará disponible inmediatamente para pacientes en lista de espera.
+                  El espacio quedará disponible inmediatamente para clientes en lista de espera.
                 </p>
               )}
               <div className="mt-3.5 flex gap-3">

@@ -1,53 +1,86 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, KeyRound } from 'lucide-react';
+import { ArrowRight, Building2, KeyRound } from 'lucide-react';
+import type { WorkspaceChoice } from '@cupoflow/shared';
 import { BrandMark } from '@/components/ui/brand-mark';
+import { AuthCardSkeleton } from '@/components/ui/skeletons';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { ApiError } from '@/lib/api-client';
-import { loginRequest } from '@/lib/staff-api';
+import { loginRequest, refreshSessionRequest } from '@/lib/staff-api';
 
 const INPUT_CLASS =
   'mt-1.5 w-full rounded-xl border border-[var(--cf-border-strong)] bg-[var(--cf-surface)] px-3.5 py-2.5 text-sm text-[var(--cf-ink)] placeholder:text-[var(--cf-ink-3)] focus:border-[var(--cf-accent)] focus:outline-none';
 
 export default function LoginPage() {
   const router = useRouter();
+  const [checkingSession, setCheckingSession] = useState(true);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [tenantSlug, setTenantSlug] = useState('');
   const [needsSlug, setNeedsSlug] = useState(false);
+  const [workspaces, setWorkspaces] = useState<WorkspaceChoice[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void refreshSessionRequest()
+      .then((session) => {
+        if (!active) return;
+        if (session) {
+          router.replace('/dashboard');
+        } else {
+          setCheckingSession(false);
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setCheckingSession(false);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [router]);
 
   const fillDemoCredentials = () => {
     setEmail('owner@clinica-aura.test');
     setPassword('AuraDemo2026!');
     setTenantSlug('');
     setNeedsSlug(false);
+    setWorkspaces([]);
     setError(null);
   };
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const performLogin = async (slugOverride?: string) => {
     setSubmitting(true);
     setError(null);
+
+    const targetSlug = slugOverride ?? (tenantSlug.trim() ? tenantSlug.trim().toLowerCase() : undefined);
 
     try {
       await loginRequest({
         email,
         password,
-        tenantSlug: tenantSlug.trim() ? tenantSlug.trim().toLowerCase() : undefined,
+        tenantSlug: targetSlug,
       });
       router.push('/dashboard');
       router.refresh();
     } catch (err) {
       if (err instanceof ApiError && err.status === 409) {
-        setNeedsSlug(true);
-        setError(
-          'Tu correo pertenece a más de un negocio. Indica el identificador de tu clínica.',
-        );
+        if (err.workspaces && err.workspaces.length > 0) {
+          setWorkspaces(err.workspaces);
+          setNeedsSlug(false);
+          setError('Tu correo pertenece a varios negocios. Elige a cuál deseas entrar:');
+        } else {
+          setNeedsSlug(true);
+          setError(
+            'Tu correo pertenece a más de un negocio. Indica el identificador de tu negocio.',
+          );
+        }
       } else {
         setError(
           err instanceof ApiError
@@ -59,6 +92,15 @@ export default function LoginPage() {
       setSubmitting(false);
     }
   };
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    await performLogin();
+  };
+
+  if (checkingSession) {
+    return <AuthCardSkeleton />;
+  }
 
   return (
     <main className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-[var(--cf-bg)] px-5 py-12 text-[var(--cf-ink)]">
@@ -81,7 +123,7 @@ export default function LoginPage() {
           <div>
             <BrandMark subtitle="Panel Operativo" />
             <h1 className="mt-4 font-display text-xl font-semibold tracking-tight text-[var(--cf-ink)]">
-              Acceso del equipo clínico
+              Acceso del equipo
             </h1>
             <p className="mt-1 text-xs text-[var(--cf-ink-2)]">
               Agenda timeline, consola de recuperación y analíticas
@@ -127,6 +169,38 @@ export default function LoginPage() {
               className={INPUT_CLASS}
             />
           </div>
+
+          {workspaces.length > 0 ? (
+            <div className="space-y-2 rounded-xl border border-[var(--cf-border-strong)] bg-[var(--cf-surface-2)] p-3">
+              <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--cf-ink-2)]">
+                Selecciona tu negocio
+              </p>
+              <div className="space-y-2">
+                {workspaces.map((ws) => (
+                  <button
+                    key={ws.slug}
+                    type="button"
+                    disabled={submitting}
+                    onClick={() => void performLogin(ws.slug)}
+                    className="flex w-full items-center justify-between gap-2 rounded-xl border border-[var(--cf-border)] bg-[var(--cf-surface)] px-3.5 py-2.5 text-left transition hover:border-[var(--cf-accent)] disabled:opacity-60"
+                  >
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <Building2 className="h-4 w-4 shrink-0 text-[var(--cf-accent)]" />
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium text-[var(--cf-ink)]">{ws.name}</p>
+                        <p className="truncate font-mono text-[10px] text-[var(--cf-ink-3)]">
+                          /{ws.slug}
+                        </p>
+                      </div>
+                    </div>
+                    <span className="shrink-0 rounded-full border border-[var(--cf-border)] bg-[var(--cf-surface-2)] px-2 py-0.5 font-mono text-[10px] text-[var(--cf-ink-2)]">
+                      {ws.role}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
 
           {needsSlug ? (
             <div>
@@ -188,8 +262,8 @@ export default function LoginPage() {
           <Link href="/" className="hover:text-[var(--cf-ink)]">
             Volver al inicio
           </Link>
-          <Link href="/book/clinica-aura" className="text-[var(--cf-accent)] hover:underline">
-            Agenda pública
+          <Link href="/register" className="text-[var(--cf-accent)] hover:underline">
+            Registrar negocio
           </Link>
         </div>
       </div>

@@ -6,9 +6,13 @@ import {
   type AuthUser,
   type LoginInput,
   type RegisterTenantInput,
+  type ScheduleTemplateItem,
+  type StaffUserItem,
   type WaitlistEntryStatus,
 } from '@cupoflow/shared';
-import { API_BASE_URL, ApiError } from '@/lib/api-client';
+import { API_BASE_URL, ApiError, parseErrorPayload } from '@/lib/api-client';
+
+export type { ScheduleTemplateItem, StaffUserItem };
 
 export interface StaffService {
   id: string;
@@ -145,18 +149,7 @@ export interface SessionState {
 }
 
 async function parseStaffError(response: Response): Promise<ApiError> {
-  try {
-    const payload = (await response.json()) as {
-      message?: string | string[];
-      errors?: Array<{ path: string; message: string }>;
-    };
-    const message = Array.isArray(payload.message)
-      ? payload.message.join(', ')
-      : payload.message;
-    return new ApiError(response.status, message ?? `Error HTTP ${response.status}`, payload.errors);
-  } catch {
-    return new ApiError(response.status, `Error HTTP ${response.status}`);
-  }
+  return parseErrorPayload(response);
 }
 
 export async function loginRequest(input: LoginInput): Promise<AuthResponse> {

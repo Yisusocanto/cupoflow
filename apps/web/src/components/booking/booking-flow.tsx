@@ -14,6 +14,7 @@ import {
   CalendarDays,
   CheckCircle2,
   Clock,
+  Send,
   ShieldCheck,
   UserRound,
 } from 'lucide-react';
@@ -218,7 +219,7 @@ export function BookingFlow({ profile }: { profile: PublicTenantProfile }) {
     } catch (error) {
       if (error instanceof ApiError && error.status === 409) {
         setBookingError(
-          'Este horario acaba de ser reservado por otro paciente. Selecciona otro turno disponible.',
+          'Este horario acaba de ser reservado por otro cliente. Selecciona otro turno disponible.',
         );
         setSelectedSlot(null);
         void loadAvailability();
@@ -271,7 +272,7 @@ export function BookingFlow({ profile }: { profile: PublicTenantProfile }) {
   if (confirmedBooking) {
     return (
       <div className="min-h-screen bg-[var(--cf-bg)] text-[var(--cf-ink)]">
-        <PublicHeader subtitle={tenant.name} />
+        <PublicHeader businessName={tenant.name} />
         <main className="mx-auto max-w-2xl px-5 py-12 sm:px-8">
           <div className="cf-plate rounded-[22px] border border-[var(--cf-border)] p-6 sm:p-8">
             <div className="flex items-start gap-3.5">
@@ -288,7 +289,7 @@ export function BookingFlow({ profile }: { profile: PublicTenantProfile }) {
 
             <div className="mt-6 space-y-3.5 rounded-2xl border border-[var(--cf-border)] bg-[var(--cf-surface-2)] p-5 text-sm">
               <div className="flex flex-wrap justify-between gap-2">
-                <span className="text-[var(--cf-ink-2)]">Clínica</span>
+                <span className="text-[var(--cf-ink-2)]">Negocio</span>
                 <span className="font-medium text-[var(--cf-ink)]">
                   {confirmedBooking.tenant.name}
                 </span>
@@ -326,7 +327,7 @@ export function BookingFlow({ profile }: { profile: PublicTenantProfile }) {
                 <span className="font-mono font-semibold tabular-nums">
                   {confirmedBooking.customer.reliabilityScore}/100
                 </span>
-                ). La clínica puede solicitar confirmación anticipada o abono previo para mantener
+                ). El negocio puede solicitar confirmación anticipada o abono previo para mantener
                 el cupo.
               </div>
             ) : null}
@@ -339,6 +340,17 @@ export function BookingFlow({ profile }: { profile: PublicTenantProfile }) {
                 <span>Gestionar o confirmar cita</span>
                 <ArrowRight className="h-4 w-4" />
               </Link>
+              {confirmedBooking.telegramConnectUrl ? (
+                <a
+                  href={confirmedBooking.telegramConnectUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center justify-center gap-2 rounded-full border border-[var(--cf-accent)]/40 bg-[var(--cf-accent-soft)] px-5 py-2.5 text-sm font-medium text-[var(--cf-accent)] transition hover:brightness-95"
+                >
+                  <Send className="h-4 w-4" />
+                  <span>Activar avisos por Telegram</span>
+                </a>
+              ) : null}
               <button
                 type="button"
                 onClick={() => {
@@ -360,7 +372,7 @@ export function BookingFlow({ profile }: { profile: PublicTenantProfile }) {
 
   return (
     <div className="min-h-screen bg-[var(--cf-bg)] text-[var(--cf-ink)]">
-      <PublicHeader subtitle={tenant.name} actionHref="/login" actionLabel="Panel staff" />
+      <PublicHeader businessName={tenant.name} />
 
       <main className="mx-auto max-w-6xl px-5 py-10 sm:px-8">
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-dashed border-[var(--cf-border-strong)] pb-6">
@@ -628,9 +640,12 @@ export function BookingFlow({ profile }: { profile: PublicTenantProfile }) {
                         minLength={5}
                         value={phone}
                         onChange={(event) => setPhone(event.target.value)}
-                        placeholder="+584141120301"
+                        placeholder="+58 412 5551234"
                         className={INPUT_CLASS}
                       />
+                      <p className="mt-1 text-[11px] text-[var(--cf-ink-3)]">
+                        Formato recomendado: +58 412 5551234 (incluye el código de país con +)
+                      </p>
                     </div>
                   </div>
 
@@ -647,7 +662,7 @@ export function BookingFlow({ profile }: { profile: PublicTenantProfile }) {
                         type="email"
                         value={email}
                         onChange={(event) => setEmail(event.target.value)}
-                        placeholder="paciente@ejemplo.ve"
+                        placeholder="correo@ejemplo.com"
                         className={INPUT_CLASS}
                       />
                     </div>
@@ -656,7 +671,7 @@ export function BookingFlow({ profile }: { profile: PublicTenantProfile }) {
                         htmlFor="booking-notes"
                         className="block text-xs font-medium text-[var(--cf-ink-2)]"
                       >
-                        Notas para la clínica (opcional)
+                        Notas para el negocio (opcional)
                       </label>
                       <input
                         id="booking-notes"
@@ -664,7 +679,7 @@ export function BookingFlow({ profile }: { profile: PublicTenantProfile }) {
                         maxLength={500}
                         value={notes}
                         onChange={(event) => setNotes(event.target.value)}
-                        placeholder="Primera consulta, sensibilidad dental..."
+                        placeholder="Comentarios o preferencia para tu cita..."
                         className={INPUT_CLASS}
                       />
                     </div>
@@ -704,17 +719,32 @@ export function BookingFlow({ profile }: { profile: PublicTenantProfile }) {
                 </div>
 
                 {waitlistConfirmation ? (
-                  <div className="mt-4 rounded-xl border border-[var(--cf-emerald)]/35 bg-[var(--cf-surface)] p-4 text-sm text-[var(--cf-ink)]">
-                    Quedaste registrado en lista de espera para{' '}
-                    <span className="font-semibold">{waitlistConfirmation.serviceName}</span> el{' '}
-                    <span className="font-mono font-semibold tabular-nums">
-                      {waitlistConfirmation.preferredDate}
-                    </span>{' '}
-                    entre{' '}
-                    <span className="font-mono font-semibold tabular-nums">
-                      {waitlistConfirmation.windowStartLocal} y {waitlistConfirmation.windowEndLocal}
-                    </span>
-                    .
+                  <div className="mt-4 space-y-3 rounded-xl border border-[var(--cf-emerald)]/35 bg-[var(--cf-surface)] p-4 text-sm text-[var(--cf-ink)]">
+                    <p>
+                      Quedaste registrado en lista de espera para{' '}
+                      <span className="font-semibold">{waitlistConfirmation.serviceName}</span> el{' '}
+                      <span className="font-mono font-semibold tabular-nums">
+                        {waitlistConfirmation.preferredDate}
+                      </span>{' '}
+                      entre{' '}
+                      <span className="font-mono font-semibold tabular-nums">
+                        {waitlistConfirmation.windowStartLocal} y {waitlistConfirmation.windowEndLocal}
+                      </span>
+                      .
+                    </p>
+                    {waitlistConfirmation.telegramConnectUrl ? (
+                      <div>
+                        <a
+                          href={waitlistConfirmation.telegramConnectUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-2 rounded-full border border-[var(--cf-accent)]/40 bg-[var(--cf-accent-soft)] px-4 py-1.5 text-xs font-medium text-[var(--cf-accent)] transition hover:brightness-95"
+                        >
+                          <Send className="h-3.5 w-3.5" />
+                          <span>Activar avisos por Telegram</span>
+                        </a>
+                      </div>
+                    ) : null}
                   </div>
                 ) : (
                   <form onSubmit={handleWaitlistSubmit} className="mt-5 space-y-4">
@@ -764,16 +794,21 @@ export function BookingFlow({ profile }: { profile: PublicTenantProfile }) {
                         aria-label="Nombre para lista de espera"
                         className={INPUT_CLASS}
                       />
-                      <input
-                        type="tel"
-                        required
-                        minLength={5}
-                        value={phone}
-                        onChange={(event) => setPhone(event.target.value)}
-                        placeholder="+584141120301"
-                        aria-label="Teléfono para lista de espera"
-                        className={INPUT_CLASS}
-                      />
+                      <div>
+                        <input
+                          type="tel"
+                          required
+                          minLength={5}
+                          value={phone}
+                          onChange={(event) => setPhone(event.target.value)}
+                          placeholder="+58 412 5551234"
+                          aria-label="Teléfono para lista de espera"
+                          className={INPUT_CLASS}
+                        />
+                        <p className="mt-1 text-[11px] text-[var(--cf-ink-3)]">
+                          Incluye el código de país con +, ej. +58 412 5551234
+                        </p>
+                      </div>
                       <input
                         type="email"
                         value={email}
@@ -857,12 +892,16 @@ export function BookingFlow({ profile }: { profile: PublicTenantProfile }) {
             <div className="mt-6 flex items-start gap-2.5 rounded-xl border border-[var(--cf-border)] bg-[var(--cf-surface-2)] p-3.5 text-xs leading-relaxed text-[var(--cf-ink-2)]">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--cf-emerald)]" />
               <span>
-                Cada horario queda bloqueado atómicamente con su buffer de preparación en
-                PostgreSQL.
+                Tu espacio queda reservado al instante y recibirás un enlace directo para confirmar
+                o gestionar tu cita.
               </span>
             </div>
           </aside>
         </div>
+
+        <footer className="mt-12 border-t border-dashed border-[var(--cf-border-strong)] pt-6 text-center font-mono text-[11px] text-[var(--cf-ink-3)]">
+          Reservas en línea impulsadas por CupoFlow
+        </footer>
       </main>
     </div>
   );

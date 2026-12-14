@@ -66,6 +66,9 @@ export class AppointmentsService {
     const priceCentsSnapshot = specialistService.customPriceCents ?? service.priceCents;
 
     const startsAt = new Date(input.startsAt);
+    if (Number.isNaN(startsAt.getTime()) || startsAt.getTime() < Date.now()) {
+      throw new BadRequestException('No se pueden agendar citas en una hora que ya pasó');
+    }
     const endsAt = new Date(startsAt.getTime() + durationMinutes * 60_000);
     const blockedEndsAt = new Date(endsAt.getTime() + bufferMinutes * 60_000);
 
@@ -298,6 +301,12 @@ export class AppointmentsService {
 
     const targetSpecialistId = input.specialistId ?? existing.specialistId;
     const targetStartsAt = input.startsAt ? new Date(input.startsAt) : existing.startsAt;
+    if (
+      input.startsAt !== undefined &&
+      (Number.isNaN(targetStartsAt.getTime()) || targetStartsAt.getTime() < Date.now())
+    ) {
+      throw new BadRequestException('No se pueden reprogramar citas hacia una hora que ya pasó');
+    }
 
     const [specialist, specialistService] = await Promise.all([
       this.prisma.specialist.findFirst({

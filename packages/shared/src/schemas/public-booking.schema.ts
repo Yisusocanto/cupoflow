@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isValidNormalizedPhone, normalizePhoneNumber } from '../domain/phone';
 import { appointmentStatusSchema, waitlistEntryStatusSchema } from '../enums/domain.enums';
 import { LOCAL_DATE_REGEX } from './availability.schema';
 import { LOCAL_TIME_REGEX } from './catalog.schema';
@@ -10,7 +11,16 @@ const optionalEmailSchema = z.preprocess(
 
 export const publicCustomerInputSchema = z.object({
   fullName: z.string().trim().min(2).max(120),
-  phone: z.string().trim().min(5).max(30),
+  phone: z
+    .string()
+    .trim()
+    .min(5)
+    .max(30)
+    .transform(normalizePhoneNumber)
+    .refine(
+      isValidNormalizedPhone,
+      'Ingresa un teléfono válido con código de país (ej. +58 412 5551234)',
+    ),
   email: optionalEmailSchema,
 });
 
@@ -121,6 +131,7 @@ export const publicAppointmentViewSchema = z.object({
     reliabilityScore: z.number().int(),
     requiresDepositWarning: z.boolean(),
   }),
+  telegramConnectUrl: z.string().url().nullable().optional(),
 });
 
 export type PublicAppointmentView = z.infer<typeof publicAppointmentViewSchema>;
@@ -134,6 +145,7 @@ export const waitlistEntryResponseSchema = z.object({
   priorityScore: z.number().int(),
   serviceName: z.string(),
   preferredSpecialistName: z.string().nullable(),
+  telegramConnectUrl: z.string().url().nullable().optional(),
 });
 
 export type WaitlistEntryResponse = z.infer<typeof waitlistEntryResponseSchema>;

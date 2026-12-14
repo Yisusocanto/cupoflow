@@ -12,6 +12,6 @@ import { TelegramNotificationAdapter } from './telegram-notification.adapter';
     NotificationDispatcherService,
     NotificationsWorker,
   ],
-  exports: [NotificationDispatcherService],
+  exports: [NotificationDispatcherService, TelegramNotificationAdapter],
 })
 export class NotificationsModule {}

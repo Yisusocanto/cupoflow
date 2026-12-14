@@ -20,6 +20,8 @@ export class AvailabilityController {
     @CurrentUser() user: AuthenticatedUser,
     @Query(new ZodValidationPipe(availabilityQuerySchema)) query: AvailabilityQueryInput,
   ): Promise<AvailabilityResponse> {
-    return this.availabilityService.getAvailability(user.tenantId, query);
+    return this.availabilityService.getAvailability(user.tenantId, query, {
+      minStartUtcMs: Date.now(),
+    });
   }
 }

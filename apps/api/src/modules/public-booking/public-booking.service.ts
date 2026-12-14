@@ -1,4 +1,5 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import type {
   AvailabilityQueryInput,
   AvailabilityResponse,
@@ -9,6 +10,8 @@ import type {
   PublicTenantProfile,
   WaitlistEntryResponse,
 } from '@cupoflow/shared';
+import type { EnvConfig } from '../../config/env.schema';
+import { buildTelegramConnectUrl } from '../../infrastructure/notifications/telegram-link-token';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
 import { AppointmentsService } from '../appointments/application/appointments.service';
 import { AvailabilityService } from '../availability/application/availability.service';
@@ -19,6 +22,7 @@ export class PublicBookingService {
     private readonly prisma: PrismaService,
     private readonly availabilityService: AvailabilityService,
     private readonly appointmentsService: AppointmentsService,
+    private readonly configService: ConfigService<EnvConfig, true>,
   ) {}
 
   async getTenantProfile(slug: string): Promise<PublicTenantProfile> {
@@ -172,6 +176,9 @@ export class PublicBookingService {
       priorityScore: entry.priorityScore,
       serviceName: service.name,
       preferredSpecialistName,
+      telegramConnectUrl: customer.telegramChatId
+        ? null
+        : this.buildCustomerTelegramUrl(customer.id),
     };
   }
 
@@ -225,7 +232,16 @@ export class PublicBookingService {
         requiresDepositWarning:
           appointment.customer.reliabilityScore < appointment.tenant.minReliabilityScore,
       },
+      telegramConnectUrl: appointment.customer.telegramChatId
+        ? null
+        : this.buildCustomerTelegramUrl(appointment.customer.id),
     };
+  }
+
+  private buildCustomerTelegramUrl(customerId: string): string | null {
+    const botUsername = this.configService.get('TELEGRAM_BOT_USERNAME', { infer: true });
+    const secret = this.configService.get('JWT_ACCESS_SECRET', { infer: true });
+    return buildTelegramConnectUrl(botUsername, customerId, secret);
   }
 
   async confirmByToken(token: string): Promise<PublicAppointmentView> {

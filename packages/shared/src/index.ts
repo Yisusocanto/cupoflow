@@ -1,3 +1,4 @@
+export * from './domain/phone';
 export * from './domain/reliability-score';
 export * from './enums/domain.enums';
 export * from './state-machines/appointment.transitions';

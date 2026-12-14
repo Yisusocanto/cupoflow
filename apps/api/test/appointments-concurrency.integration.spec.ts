@@ -96,7 +96,7 @@ describe('Availability & Appointments Concurrency (integration)', () => {
       .set('Authorization', `Bearer ${tenantA.token}`)
       .send({
         fullName: 'Carlos Mendez',
-        phone: `+57300${randomUUID().slice(0, 7)}`,
+        phone: `+57300${String(Date.now()).slice(-7)}`,
         email: 'carlos@example.com',
       })
       .expect(201);

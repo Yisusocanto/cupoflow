@@ -109,7 +109,8 @@ describe('PublicBooking & Reliability Score (integration)', () => {
     expect(firstSlot).toBeDefined();
     expect(secondSlot).toBeDefined();
 
-    const customerPhone = `+57310${suffix}`;
+    const phoneDigits = String(Date.now()).slice(-7);
+    const customerPhone = `+57310${phoneDigits}`;
     const bookingRes = await request(app.getHttpServer())
       .post(`/api/v1/public/tenants/${slug}/bookings`)
       .send({
@@ -136,7 +137,7 @@ describe('PublicBooking & Reliability Score (integration)', () => {
         startsAt: firstSlot.startsAt,
         customer: {
           fullName: 'Otro Cliente',
-          phone: `+57311${suffix}`,
+          phone: `+57311${phoneDigits}`,
         },
       })
       .expect(409);

@@ -1,12 +1,15 @@
 import { tenantSettingsResponseSchema } from '@cupoflow/shared';
 import type { INestApplication } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { DateTime } from 'luxon';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/app.setup';
+import type { EnvConfig } from '../src/config/env.schema';
 import { PrismaService } from '../src/infrastructure/database/prisma.service';
+import { createTelegramLinkToken } from '../src/infrastructure/notifications/telegram-link-token';
 
 describe('OperationsManagement (integration)', () => {
   let app: INestApplication;
@@ -136,17 +139,18 @@ describe('OperationsManagement (integration)', () => {
       })
       .expect(200);
 
+    const phoneDigits = String(Date.now()).slice(-7);
     const cust1Res = await request(app.getHttpServer())
       .post('/api/v1/customers')
       .set('Authorization', `Bearer ${tokenA}`)
-      .send({ fullName: 'Maria Lopez', phone: `+58414${suffix}` })
+      .send({ fullName: 'Maria Lopez', phone: `+58414${phoneDigits}` })
       .expect(201);
     const cust1Id = cust1Res.body.id as string;
 
     const cust2Res = await request(app.getHttpServer())
       .post('/api/v1/customers')
       .set('Authorization', `Bearer ${tokenA}`)
-      .send({ fullName: 'Pedro Perez', phone: `+58412${suffix}` })
+      .send({ fullName: 'Pedro Perez', phone: `+58412${phoneDigits}` })
       .expect(201);
     const cust2Id = cust2Res.body.id as string;
 
@@ -230,5 +234,70 @@ describe('OperationsManagement (integration)', () => {
       .patch(`/api/v1/waitlist/${waitlistEntryId}/cancel`)
       .set('Authorization', `Bearer ${tokenB}`)
       .expect(404);
+
+    const pastStart = DateTime.now().setZone(timezone).minus({ hours: 2 }).toUTC().toISO() as string;
+    await request(app.getHttpServer())
+      .post('/api/v1/appointments')
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({ specialistId, serviceId, customerId: cust1Id, startsAt: pastStart })
+      .expect(400);
+
+    await request(app.getHttpServer())
+      .patch(`/api/v1/appointments/${appt1Id}`)
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({ startsAt: pastStart })
+      .expect(400);
+
+    const normalizedCustRes = await request(app.getHttpServer())
+      .post('/api/v1/customers')
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({ fullName: 'Carlos Norm', phone: '+58 (414) 777-8899' })
+      .expect(201);
+    const normalizedCustId = normalizedCustRes.body.id as string;
+    expect(normalizedCustRes.body.phone).toBe('+584147778899');
+
+    const slotForNorm = futureLocal.set({ hour: 15, minute: 0 }).toUTC().toISO() as string;
+    const publicBookingRes = await request(app.getHttpServer())
+      .post(`/api/v1/public/tenants/ops-a-${suffix}/bookings`)
+      .send({
+        specialistId,
+        serviceId,
+        startsAt: slotForNorm,
+        customer: {
+          fullName: 'Carlos Norm Actualizado',
+          phone: '0414-777-8899',
+        },
+      })
+      .expect(201);
+    expect(publicBookingRes.body.customer.phone).toBe('+584147778899');
+
+    const matchingCustomers = await prisma.customer.findMany({
+      where: { tenantId: tenantAId, phone: '+584147778899' },
+    });
+    expect(matchingCustomers).toHaveLength(1);
+    expect(matchingCustomers[0]?.id).toBe(normalizedCustId);
+
+    const config = app.get(ConfigService<EnvConfig, true>);
+    const secret = config.get('JWT_ACCESS_SECRET', { infer: true });
+    const webhookSecret = config.get('TELEGRAM_WEBHOOK_SECRET', { infer: true });
+    const linkToken = createTelegramLinkToken(normalizedCustId, secret);
+
+    const webhookReq = request(app.getHttpServer()).post('/api/v1/webhooks/telegram');
+    if (webhookSecret) {
+      webhookReq.set('x-telegram-bot-api-secret-token', webhookSecret);
+    }
+    await webhookReq
+      .send({
+        message: {
+          chat: { id: 998877665 },
+          text: `/start ${linkToken}`,
+        },
+      })
+      .expect(200);
+
+    const linkedCustomer = await prisma.customer.findUniqueOrThrow({
+      where: { id: normalizedCustId },
+    });
+    expect(linkedCustomer.telegramChatId).toBe('998877665');
   });
 });

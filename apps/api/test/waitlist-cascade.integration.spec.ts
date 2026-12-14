@@ -123,6 +123,7 @@ describe('Waitlist Recovery Cascade & BullMQ (integration)', () => {
     const targetSlot = availRes.body.specialists[0].slots[0];
     expect(targetSlot).toBeDefined();
 
+    const phoneBase = String(Date.now()).slice(-7);
     const bookingRes = await request(app.getHttpServer())
       .post(`/api/v1/public/tenants/${slug}/bookings`)
       .send({
@@ -131,7 +132,7 @@ describe('Waitlist Recovery Cascade & BullMQ (integration)', () => {
         startsAt: targetSlot.startsAt,
         customer: {
           fullName: 'Paciente Original',
-          phone: `+58412${suffix}1`,
+          phone: `+58412${phoneBase}1`,
           email: `orig-${suffix}@example.com`,
         },
       })
@@ -151,7 +152,7 @@ describe('Waitlist Recovery Cascade & BullMQ (integration)', () => {
         windowEndLocal: '13:00',
         customer: {
           fullName: 'Candidato Uno',
-          phone: `+58412${suffix}2`,
+          phone: `+58412${phoneBase}2`,
           email: `cand1-${suffix}@example.com`,
         },
       })
@@ -168,7 +169,7 @@ describe('Waitlist Recovery Cascade & BullMQ (integration)', () => {
         windowEndLocal: '13:00',
         customer: {
           fullName: 'Candidato Dos',
-          phone: `+58412${suffix}3`,
+          phone: `+58412${phoneBase}3`,
           email: `cand2-${suffix}@example.com`,
         },
       })
@@ -210,7 +211,7 @@ describe('Waitlist Recovery Cascade & BullMQ (integration)', () => {
         startsAt: targetSlot.startsAt,
         customer: {
           fullName: 'Intruso Web',
-          phone: `+58412${suffix}9`,
+          phone: `+58412${phoneBase}9`,
         },
       })
       .expect(409);

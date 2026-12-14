@@ -18,6 +18,7 @@ export const envSchema = z.object({
   SMTP_PORT: z.coerce.number().int().positive().default(1025),
   SMTP_FROM: z.string().min(1).default('CupoFlow <no-reply@cupoflow.local>'),
   TELEGRAM_BOT_TOKEN: optionalNonEmptyString,
+  TELEGRAM_BOT_USERNAME: optionalNonEmptyString,
   TELEGRAM_WEBHOOK_SECRET: optionalNonEmptyString,
   QUEUES_WORKERS_ENABLED: z.enum(['true', 'false']).default('true'),
 });

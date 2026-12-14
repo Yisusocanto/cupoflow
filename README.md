@@ -1,18 +1,128 @@
+<div align="center">
+
 # CupoFlow
 
-Multi-tenant appointment scheduling, operations management, and automated revenue recovery SaaS platform built to turn last-minute cancellations and no-shows into recovered bookings.
+**Multi-tenant appointment scheduling, operations management, and automated revenue recovery SaaS built to turn last-minute cancellations into confirmed bookings.**
 
-Instead of functioning as a passive calendar, CupoFlow acts as an active **gap-filling engine**: the moment a client cancels, the system physically locks the freed slot at the database level, notifies matching waitlist candidates by priority, and automatically converts idle gaps into confirmed revenue.
+![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?style=flat-square&logo=typescript&logoColor=white)
+![NestJS](https://img.shields.io/badge/NestJS-11-E0234E?style=flat-square&logo=nestjs&logoColor=white)
+![Next.js](https://img.shields.io/badge/Next.js-15-000000?style=flat-square&logo=nextdotjs&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16%20(btree__gist)-4169E1?style=flat-square&logo=postgresql&logoColor=white)
+![Redis](https://img.shields.io/badge/Redis%207-BullMQ-DC382D?style=flat-square&logo=redis&logoColor=white)
+![Prisma](https://img.shields.io/badge/Prisma-6-2D3748?style=flat-square&logo=prisma&logoColor=white)
+
+[Product Tour](#product-tour) | [Capabilities](#key-capabilities) | [Tech Stack](#tech-stack--monorepo-layout) | [Quick Start](#local-development-quick-start) | [Architecture](#technical-architecture)
+
+<br />
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./docs/screenshots/hero-dark.png" />
+  <source media="(prefers-color-scheme: light)" srcset="./docs/screenshots/hero-light.png" />
+  <img src="./docs/screenshots/hero-dark.png" alt="CupoFlow landing page hero" width="100%" />
+</picture>
+
+</div>
 
 ---
 
 ## Value Proposition
+
+Instead of functioning as a passive calendar, CupoFlow acts as an active **gap-filling engine**: the moment a client cancels, the system physically locks the freed slot at the database level, notifies matching waitlist candidates by priority, and automatically converts idle gaps into confirmed revenue.
 
 - **Industry-agnostic scheduling engine:** The core domain models generic resources (`Specialists`), duration + preparation-buffer services (`Services`), recurring weekly availability (`WorkingHours`, `TimeOffBlocks`), customer records (`Customers`), and bookings (`Appointments`). It adapts directly to dental and aesthetic clinics, barbershops, physiotherapy studios, wellness centers, or specialty workshops.
 - **Realistic reference demo:** Ships with a 30-day operational dataset for **Clínica Aura Dental & Estética** (`clinica-aura`, timezone `America/Caracas`, billing in `USD`).
 - **Database-level double-booking prevention:** Overlapping appointments for the same specialist are physically impossible via PostgreSQL `EXCLUDE USING gist` over `[starts_at, blocked_ends_at)` — temporary waitlist holds (`HOLD`) compete under the exact same constraint as public or manual bookings.
 - **Automated waitlist recovery cascade:** Cancelling an appointment triggers an asynchronous BullMQ evaluation job, creates an exclusive time-boxed `HOLD` (15 minutes by default), dispatches a one-click claim link via email or Telegram, and cascades to the next eligible candidate if the offer expires or is declined.
 - **Anti-no-show safeguards:** Automated 24h and 3h reminders paired with an incremental per-customer `reliability_score`.
+
+---
+
+## Product Tour
+
+All views below are captured directly from the live application running the seeded 30-day **Clínica Aura Dental & Estética** dataset.
+
+### Daily Operations Timeline (`/dashboard`)
+
+<img src="./docs/screenshots/dashboard-timeline.png" alt="CupoFlow daily multi-specialist operations timeline" width="100%" />
+
+Multi-specialist daily timeline featuring KPI cards, an overdue unclosed-appointment alert banner, quick resolution actions (`CONFIRMED -> COMPLETED` or `NO_SHOW`), preparation buffer blocks, and live filtering.
+
+### Financial Recovery Analytics (`/dashboard/analytics`)
+
+<img src="./docs/screenshots/dashboard-analytics.png" alt="CupoFlow financial recovery analytics dashboard" width="100%" />
+
+30-day financial impact tracking comparing completed regular revenue, **recovered waitlist revenue**, net lost hours, waitlist conversion rate, and real specialist occupancy against net working capacity.
+
+### Public Booking & Recovery Simulator
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="./docs/screenshots/public-booking.png">
+        <img src="./docs/screenshots/public-booking.png" alt="Frictionless public booking flow" width="100%" />
+      </a>
+      <br />
+      <strong>Frictionless Public Booking (<code>/book/[slug]</code>)</strong>
+      <br />
+      <sub>Registration-free slot selection computed dynamically in real time, live appointment pass summary, international phone normalization hints, and instant waitlist opt-in.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <a href="./docs/screenshots/roi-calculator.png">
+        <img src="./docs/screenshots/roi-calculator.png" alt="Interactive ROI recovery calculator" width="100%" />
+      </a>
+      <br />
+      <strong>Interactive ROI Recovery Calculator (<code>/</code>)</strong>
+      <br />
+      <sub>Real-time monthly and annual <code>USD</code> revenue recovery simulator demonstrating the commercial impact of automated waitlist cascades.</sub>
+    </td>
+  </tr>
+</table>
+
+### Waitlist Automation & Specialist Capacity
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="./docs/screenshots/dashboard-waitlist.png">
+        <img src="./docs/screenshots/dashboard-waitlist.png" alt="Waitlist and recovery offers console" width="100%" />
+      </a>
+      <br />
+      <strong>Waitlist &amp; Recovery Console (<code>/dashboard/waitlist</code>)</strong>
+      <br />
+      <sub>Priority-ranked active waitlist requests, live <code>HOLD</code> offer tracking, conversion history, and outbound notification audit logs.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <a href="./docs/screenshots/dashboard-specialists.png">
+        <img src="./docs/screenshots/dashboard-specialists.png" alt="Unified specialists and weekly schedules workspace" width="100%" />
+      </a>
+      <br />
+      <strong>Unified Specialists &amp; Schedule Templates (<code>/dashboard/specialists</code>)</strong>
+      <br />
+      <sub>Single-flow specialist onboarding, per-specialist duration/buffer/price overrides, reusable schedule templates, and weekly time-block editing.</sub>
+    </td>
+  </tr>
+</table>
+
+### Adaptive Light & Dark Design System
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="./docs/screenshots/hero-dark.png">
+        <img src="./docs/screenshots/hero-dark.png" alt="CupoFlow dark theme" width="100%" />
+      </a>
+      <br />
+      <strong>Dark Theme</strong> — <sub>High-contrast obsidian surfaces built for all-day clinic operation.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <a href="./docs/screenshots/hero-light.png">
+        <img src="./docs/screenshots/hero-light.png" alt="CupoFlow light theme" width="100%" />
+      </a>
+      <br />
+      <strong>Light Theme</strong> — <sub>Warm alabaster workspace synchronized across landing, public booking, and staff views.</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
@@ -47,7 +157,8 @@ cupoflow/
 ├── packages/
 │   └── shared/         # Shared Zod schemas, domain enums, state transitions, and helpers
 ├── docs/
-│   └── ARCHITECTURE.md # System architecture, concurrency guarantees, queues, and Mermaid diagrams
+│   ├── ARCHITECTURE.md # System architecture, concurrency guarantees, queues, and Mermaid diagrams
+│   └── screenshots/    # High-resolution 1440x900 product tour captures
 ├── docker-compose.yml       # Local development infrastructure (PostgreSQL, Redis, Mailpit)
 └── docker-compose.prod.yml  # Production container stack (PostgreSQL, Redis, API, Web)
 ```

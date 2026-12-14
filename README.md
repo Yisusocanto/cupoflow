@@ -20,17 +20,19 @@ Instead of functioning as a passive calendar, CupoFlow acts as an active **gap-f
 
 ### Public Booking Flow & Business Onboarding
 - **Commercial landing page & ROI calculator (`/`):** Interactive monthly/annual `USD` recovery simulator, sticky 4-step cascade walkthrough, and multi-industry showcase in Light and Dark themes.
-- **Self-serve business onboarding (`/register`):** Creates a new tenant (`OWNER` account, unique `slug`, industry preset, and IANA timezone) ready for immediate operation and public booking.
-- **Frictionless public booking (`/book/[slug]`):** Service and specialist (or "any available") selection, real-time slot computation, and direct waitlist enrollment when a day is full.
+- **Self-serve business onboarding (`/register`) & workspace-aware login (`/login`):** Creates a new tenant (`OWNER` account, unique `slug`, industry preset, and IANA timezone), redirects already-authenticated staff straight to `/dashboard`, and supports multi-tenant team login with password-verified workspace selection (`WORKSPACE_SELECTION_REQUIRED`) when the same email belongs to multiple businesses.
+- **Frictionless public booking (`/book/[slug]`):** Clean customer-facing booking without internal infrastructure details, featuring service and specialist (or "any available") selection, real-time slot computation (automatically filtering out past times), canonical phone normalization with international format hints (`+58 412...`), direct waitlist enrollment when a day is full, and optional one-tap Telegram bot auto-linking (`/start <token>`).
 - **One-click self-management & offer claim (`/manage/[token]`, `/claim/[token]`):** Allows customers to confirm, cancel (triggering gap recovery), or atomically claim released slots.
 
 ### Operations Dashboard (`/dashboard`)
-- **Daily multi-specialist timeline (`/dashboard`):** Daily operational KPIs, specialist/status/search filters, manual booking modal, inline notes editing, live-availability rescheduling, and one-click status transitions.
-- **Specialists (`/dashboard/specialists`):** Profile and timeline color editing, per-specialist duration/buffer/price overrides (`specialist_services`), weekly working-hours editor with schedule shortcuts, and time-off block management.
+- **Daily multi-specialist timeline (`/dashboard`):** Daily operational KPIs, overdue unclosed-appointment alert banner with quick resolution actions, specialist/status/search filters, past-time-guarded manual booking modal, inline notes editing, live-availability rescheduling, and one-click direct completion (`CONFIRMED -> COMPLETED`) alongside `NO_SHOW` and cancellation controls.
+- **Role-scoped Specialist Portal (`/dashboard` & `/dashboard/my-schedule`):** Specialist accounts (`SPECIALIST`) see an isolated view restricted strictly to their own appointments, own client-free/global schedule & time-off blocks, and own financial analytics—with zero access to peers' schedules, global business settings, CRM lists, or team administration.
+- **Unified Specialists & Schedule Templates (`/dashboard/specialists`):** Single-flow specialist creation with optional portal account credentials and role-scoped access, timeline color editing, per-specialist duration/buffer/price overrides (`specialist_services`), reusable weekly schedule templates (`schedule_templates`) applied in one click, and time-off block management.
+- **Team & Role Management (`/dashboard/team`):** Owner and Admin workspace to invite and manage `ADMIN` and `RECEPTIONIST` accounts, reset passwords, or suspend/reactivate access with automatic refresh-token revocation.
 - **Services (`/dashboard/services`):** Service catalog with client-facing duration, preparation/cleanup buffer, `USD` pricing, and specialist coverage count.
-- **Customer CRM (`/dashboard/customers`):** Reliability segmentation (`>= 80` reliable, `60-79` watch, `< 60` at risk), searchable table, and slide-over detail drawer with inline profile editing and full appointment/waitlist history.
+- **Customer CRM (`/dashboard/customers`):** Reliability segmentation (`>= 80` reliable, `60-79` watch, `< 60` at risk), canonical phone deduplication across walk-ins and public bookings, searchable table, and slide-over detail drawer with inline profile editing and full appointment/waitlist history.
 - **Waitlist & offers console (`/dashboard/waitlist`):** Staff waitlist enrollment, live offer countdown timers, notification delivery logs, and manual entry cancellation.
-- **Financial analytics (`/dashboard/analytics`):** Completed revenue, revenue lost to cancellations/no-shows, **recovered revenue**, recovery rate, interactive daily revenue chart, and real specialist occupancy based on actual working capacity.
+- **Financial analytics (`/dashboard/analytics`):** Completed revenue, revenue lost to cancellations/no-shows, **recovered revenue**, recovery rate, interactive Light/Dark daily revenue chart, and real specialist occupancy based on actual working capacity.
 - **Business settings (`/dashboard/settings`):** Configurable business name, industry, IANA timezone, currency, slot granularity, offer TTL, late-cancellation window, minimum reliability score, and copyable public booking link.
 
 ---
@@ -111,7 +113,7 @@ Recommended production environment variables:
 - `JWT_ACCESS_SECRET` (required, minimum 32 characters)
 - `WEB_URL` and `NEXT_PUBLIC_API_URL` matching your public frontend and API origins
 - `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` configured for a production email provider
-- `TELEGRAM_BOT_TOKEN` and `TELEGRAM_WEBHOOK_SECRET` (optional, enables interactive Telegram bot offers and confirmations)
+- `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`, and `TELEGRAM_WEBHOOK_SECRET` (optional, enables interactive Telegram bot offers, confirmations, and `/start <token>` deep-link customer pairing)
 
 ---
 
@@ -126,13 +128,13 @@ Recommended production environment variables:
 | `pnpm typecheck` | Runs strict TypeScript checks across all workspace packages |
 | `pnpm lint` | Runs ESLint across the monorepo |
 | `pnpm test` | Runs unit tests in `shared` (Vitest) and `api` (Jest) |
-| `pnpm test:integration` | Runs all 7 integration suites against real PostgreSQL and Redis |
+| `pnpm test:integration` | Runs all 7 integration suites (13 tests) against real PostgreSQL and Redis |
 | `pnpm prisma:generate` | Generates the Prisma client |
 | `pnpm prisma:migrate` | Applies development database migrations |
 | `pnpm prisma:seed` | Seeds realistic 30-day data for `Clínica Aura Dental & Estética` |
 | `pnpm format` | Formats source files with Prettier |
 
-Integration tests validate physical overlap enforcement (`23P01` on `EXCLUDE USING gist`), strict `tenant_id` isolation, public booking flows, refresh token rotation, staff operations CRUD, financial analytics, and BullMQ waitlist expiration cascades.
+Integration tests validate physical overlap enforcement (`23P01` on `EXCLUDE USING gist`), strict `tenant_id` isolation, multi-workspace login and team access controls, past-slot rejection, unified specialist onboarding and isolation, public booking flows, refresh token rotation, financial analytics, and BullMQ waitlist expiration cascades.
 
 ---
 

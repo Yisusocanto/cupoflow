@@ -8,9 +8,9 @@ This document covers the architectural decisions, domain invariants, database co
 
 CupoFlow is structured as a **multi-tenant modular monolith** with strict tenant isolation and shared runtime contracts across a `pnpm` + `Turborepo` monorepo.
 
-1. **Industry-agnostic core:** Domain entities (`tenants`, `specialists`, `services`, `specialist_services`, `working_hours`, `time_off_blocks`, `customers`, `appointments`, `waitlist_entries`, `waitlist_offers`, `notification_logs`, `users`, `refresh_tokens`) model time, capacity, buffers, and recovery rules without embedding business-specific logic.
+1. **Industry-agnostic core:** Domain entities (`tenants`, `specialists`, `services`, `specialist_services`, `working_hours`, `schedule_templates`, `time_off_blocks`, `customers`, `appointments`, `waitlist_entries`, `waitlist_offers`, `notification_logs`, `users`, `refresh_tokens`) model time, capacity, buffers, and recovery rules without embedding business-specific logic.
 2. **Strict `tenant_id` scoping:** Every tenant-owned table carries a non-nullable `tenant_id` (`UUID`). Queries, mutations, and composite unique indexes are scoped by `tenant_id` (excluding globally unique public lookup tokens such as `tenants.slug`, `appointments.public_token`, and `waitlist_offers.claim_token`).
-3. **Single source of truth in `@cupoflow/shared`:** Domain enums, valid appointment state transitions, reliability scoring formulas, and Zod request/response schemas live in `packages/shared` and are enforced by both `apps/api` and `apps/web`.
+3. **Single source of truth in `@cupoflow/shared`:** Domain enums, valid appointment state transitions, reliability scoring formulas, canonical phone normalization (`normalizePhoneNumber` / `isValidNormalizedPhone` for tenant-scoped customer deduplication), and Zod request/response schemas live in `packages/shared` and are enforced by both `apps/api` and `apps/web`.
 
 ---
 
@@ -24,11 +24,12 @@ apps/api/src/
 │   ├── database/        # Global PrismaService lifecycle and PostgreSQL connection
 │   ├── redis/           # Shared ioredis connection provider
 │   ├── queues/          # BullMQ queues (cupoflow-waitlist, cupoflow-reminders, cupoflow-notifications)
-│   └── notifications/   # NotificationProvider interface + Email (SMTP) & Telegram adapters
+│   └── notifications/   # NotificationProvider interface, Email/Telegram adapters & HMAC /start token helper
 └── modules/
-    ├── auth/            # Tenant registration, login, HttpOnly refresh token rotation, JWT + RBAC guards
+    ├── auth/            # Tenant registration, workspace-aware login, refresh token rotation, JWT + RBAC guards
+    ├── users/           # Staff account lifecycle (OWNER/ADMIN management of ADMIN and RECEPTIONIST accounts)
     ├── tenant-settings/ # Tenant identity and operational rules management
-    ├── catalog/         # Specialists, Services, SpecialistServices overrides, WorkingHours, TimeOffBlocks
+    ├── catalog/         # Specialists (unified onboarding + account linking), Services, ScheduleTemplates, WorkingHours, TimeOffBlocks
     ├── customers/       # Customer CRUD, reliability score tracking, appointment & waitlist history
     ├── availability/    # Real-time slot engine (domain/ + application/ + presentation/)
     ├── appointments/    # Creation, notes updates, rescheduling, and validated state transitions
@@ -78,6 +79,7 @@ Application-level `SELECT`-then-`INSERT` checks alone are vulnerable to race con
   2. Project each eligible specialist's `working_hours` for that local calendar date into UTC intervals.
   3. Subtract `time_off_blocks` (tenant-wide or specialist-specific) and active appointments (`HOLD`, `PENDING`, `CONFIRMED`, `IN_PROGRESS`) over `[starts_at, blocked_ends_at)`.
   4. Emit candidate start times stepped by `slot_granularity_minutes` where the full `[start, start + duration + buffer)` interval fits cleanly inside remaining free intervals.
+- **Past-time slot guard:** Both public and staff availability queries enforce `minStartUtcMs: Date.now()` so elapsed times on the current day are never offered, and `AppointmentsService.create` / `update` explicitly reject (`400 Bad Request`) any non-terminal appointment start time in the past.
 
 ---
 
@@ -91,14 +93,15 @@ BullMQ backed by Redis orchestrates delayed workflows across three queues withou
 | `cupoflow-reminders` | Dispatch 24h and 3h pre-appointment confirmations | Exact delay scheduling; cancelled and recreated if an appointment is rescheduled or cancelled |
 | `cupoflow-notifications` | Decoupled outbound delivery over Email (SMTP) and Telegram Bot | Retryable dispatch workers writing auditable `notification_logs` keyed by a unique `idempotency_key` |
 
-External messaging providers sit behind explicit NestJS injection tokens (`EmailNotificationAdapter` via Nodemailer and `TelegramNotificationAdapter` with webhook secret verification via `X-Telegram-Bot-Api-Secret-Token`).
+External messaging providers sit behind explicit NestJS injection tokens (`EmailNotificationAdapter` via Nodemailer and `TelegramNotificationAdapter` with webhook secret verification via `X-Telegram-Bot-Api-Secret-Token`). When `TELEGRAM_BOT_USERNAME` is configured, customer bookings and waitlist responses generate a stateless 38-character URL-safe HMAC-SHA256 `/start <token>` deep link (`buildTelegramConnectUrl`), verified via `timingSafeEqual` in `TelegramWebhookController` to automatically persist `customers.telegram_chat_id` without manual ID entry.
 
 ---
 
 ## 6. Authentication, Sessions & RBAC
 
 - **In-memory access token + rotated `HttpOnly` refresh cookie:** `apps/web` (`AuthProvider`) never writes JWTs to `localStorage` or `sessionStorage`. Short-lived access tokens remain in React memory (`useRef`), while `HttpOnly`, `SameSite=Lax` refresh cookies are backed by SHA-256 hashed tokens in `refresh_tokens`, rotated on refresh and revoked on logout.
-- **Role-based access control:** Protected routes enforce `JwtAuthGuard` and `RolesGuard` across four tenant-scoped roles: `OWNER`, `ADMIN`, `RECEPTIONIST`, and `SPECIALIST`.
+- **Password-verified multi-workspace login:** When an email belongs to active accounts across multiple tenants, `AuthService.login` verifies the submitted password against each matching account before returning `409 Conflict` (`code: 'WORKSPACE_SELECTION_REQUIRED'`) with only the workspaces whose passwords matched (`{ slug, name, role }`), allowing the UI to prompt for workspace selection without leaking unrelated tenant memberships.
+- **Role-based access control & strict `SPECIALIST` isolation:** Protected routes enforce `JwtAuthGuard` and `RolesGuard` across four tenant-scoped roles: `OWNER`, `ADMIN`, `RECEPTIONIST`, and `SPECIALIST`. When a `SPECIALIST` authenticates, `specialistId` is embedded in the JWT and `AuthUser` context; endpoints scope appointments, status updates, working hours, time-off blocks, and financial analytics strictly to that `specialistId`, returning `403 Forbidden` on peer data and administrative endpoints (`/customers`, `/tenant/settings`, `/waitlist/summary`, `/availability`, `/services`, `/schedule-templates`).
 
 ---
 
@@ -125,7 +128,8 @@ stateDiagram-v2
     HOLD --> EXPIRED: Offer expires or is declined
     PENDING --> CONFIRMED: Confirmed by customer or staff
     PENDING --> CANCELLED: Cancelled
-    CONFIRMED --> IN_PROGRESS: Service started
+    CONFIRMED --> COMPLETED: Completed directly in one click (+5 reliability)
+    CONFIRMED --> IN_PROGRESS: Service started (optional step)
     CONFIRMED --> CANCELLED: Cancelled (triggers cascade)
     CONFIRMED --> NO_SHOW: Marked as no-show
     IN_PROGRESS --> COMPLETED: Completed (+5 reliability)
@@ -161,7 +165,7 @@ sequenceDiagram
     end
 ```
 
-### Multi-Tenant Data Model (13 Tables)
+### Multi-Tenant Data Model (14 Tables)
 
 ```mermaid
 erDiagram
@@ -171,6 +175,7 @@ erDiagram
     TENANTS ||--o{ SERVICES : offers
     TENANTS ||--o{ SPECIALIST_SERVICES : configures
     TENANTS ||--o{ WORKING_HOURS : defines
+    TENANTS ||--o{ SCHEDULE_TEMPLATES : saves
     TENANTS ||--o{ TIME_OFF_BLOCKS : schedules
     TENANTS ||--o{ CUSTOMERS : serves
     TENANTS ||--o{ APPOINTMENTS : stores
@@ -214,10 +219,11 @@ flowchart LR
 | Domain | Endpoints |
 | :--- | :--- |
 | **Auth** | `POST /auth/register-tenant`, `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`, `GET /auth/me` |
+| **Team Users** | `GET/POST /users`, `PATCH /users/:id` |
 | **Tenant Settings** | `GET /tenant/settings`, `PATCH /tenant/settings` |
 | **Public Booking** | `GET /public/tenants/:slug`, `GET /public/tenants/:slug/availability`, `POST /public/tenants/:slug/bookings`, `POST /public/tenants/:slug/waitlist`, `GET /public/appointments/:token`, `POST /public/appointments/:token/confirm`, `POST /public/appointments/:token/cancel` |
 | **Offers & Webhook** | `GET /public/offers/:token`, `POST /public/offers/:token/claim`, `POST /public/offers/:token/decline`, `POST /webhooks/telegram` |
-| **Catalog & Schedules** | `GET/POST/PATCH /services`, `GET/POST/PATCH /specialists`, `PUT /specialists/:id/services`, `DELETE /specialists/:id/services/:serviceId`, `GET/PUT /specialists/:id/working-hours`, `GET/POST/DELETE /time-off-blocks` |
+| **Catalog & Schedules** | `GET/POST/PATCH /services`, `GET/POST/PATCH /specialists`, `PUT /specialists/:id/account`, `PUT /specialists/:id/services`, `DELETE /specialists/:id/services/:serviceId`, `GET/PUT /specialists/:id/working-hours`, `POST /specialists/:id/apply-schedule-template`, `GET/POST/PATCH/DELETE /schedule-templates`, `GET/POST/DELETE /time-off-blocks` |
 | **Customers & Slots** | `GET/POST /customers`, `GET/PATCH /customers/:id`, `GET /availability` |
 | **Appointments** | `GET/POST /appointments`, `PATCH /appointments/:id`, `PATCH /appointments/:id/status` |
 | **Waitlist & Analytics** | `GET /waitlist/summary`, `POST /waitlist`, `PATCH /waitlist/:id/cancel`, `GET /analytics/overview`, `GET /health` |

@@ -54,6 +54,57 @@ export interface HealthFetchResult {
   error: string | null;
 }
 
+const FIELD_LABELS: Record<string, string> = {
+  'customer.phone': 'Teléfono',
+  phone: 'Teléfono',
+  'customer.fullName': 'Nombre completo',
+  fullName: 'Nombre completo',
+  'customer.email': 'Correo electrónico',
+  email: 'Correo electrónico',
+  startsAt: 'Horario',
+  specialistId: 'Especialista',
+  serviceId: 'Servicio',
+  customerId: 'Cliente',
+  notes: 'Notas',
+  preferredDate: 'Fecha',
+  windowStartLocal: 'Franja horaria',
+  windowEndLocal: 'Franja horaria',
+  password: 'Contraseña',
+};
+
+function translateValidationMessage(message: string): string {
+  if (message === 'Invalid email') {
+    return 'Correo electrónico inválido';
+  }
+  if (message === 'Invalid uuid') {
+    return 'Selección inválida';
+  }
+  if (message === 'Invalid datetime') {
+    return 'Fecha u hora inválida';
+  }
+  if (message === 'Required') {
+    return 'Campo obligatorio';
+  }
+  if (message === 'windowStartLocal must be earlier than windowEndLocal') {
+    return 'La hora de inicio debe ser anterior a la hora de fin';
+  }
+  const minMatch = /^String must contain at least (\d+) character\(s\)$/.exec(message);
+  if (minMatch) {
+    return `Debe tener al menos ${minMatch[1]} caracteres`;
+  }
+  return message;
+}
+
+function formatValidationErrors(errors: ApiFieldError[]): string {
+  return errors
+    .map((issue) => {
+      const label = FIELD_LABELS[issue.path];
+      const text = translateValidationMessage(issue.message);
+      return label ? `${label}: ${text}` : text;
+    })
+    .join('. ');
+}
+
 export async function parseErrorPayload(response: Response): Promise<ApiError> {
   try {
     const payload = (await response.json()) as {
@@ -62,16 +113,21 @@ export async function parseErrorPayload(response: Response): Promise<ApiError> {
       code?: string;
       workspaces?: unknown;
     };
+    const fieldErrors = payload.errors ?? [];
     const rawMessage = Array.isArray(payload.message)
       ? payload.message.join(', ')
       : payload.message;
+    const resolvedMessage =
+      fieldErrors.length > 0 && (!rawMessage || rawMessage === 'Validation failed')
+        ? formatValidationErrors(fieldErrors)
+        : (rawMessage ?? `Error HTTP ${response.status}`);
     const parsedWorkspaces = payload.workspaces
       ? workspaceChoiceSchema.array().safeParse(payload.workspaces)
       : null;
     return new ApiError(
       response.status,
-      rawMessage ?? `Error HTTP ${response.status}`,
-      payload.errors ?? [],
+      resolvedMessage,
+      fieldErrors,
       typeof payload.code === 'string' ? payload.code : undefined,
       parsedWorkspaces?.success ? parsedWorkspaces.data : undefined,
     );

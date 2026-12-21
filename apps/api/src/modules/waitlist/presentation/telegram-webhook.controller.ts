@@ -9,6 +9,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { DateTime } from 'luxon';
 import { z } from 'zod';
 import { ZodValidationPipe } from '../../../common/pipes/zod-validation.pipe';
 import type { EnvConfig } from '../../../config/env.schema';
@@ -22,6 +23,13 @@ const telegramUpdateSchema = z.object({
     .object({
       id: z.string(),
       data: z.string().optional(),
+      message: z
+        .object({
+          chat: z.object({
+            id: z.union([z.number(), z.string()]),
+          }),
+        })
+        .optional(),
     })
     .optional(),
   message: z
@@ -55,6 +63,7 @@ export class TelegramWebhookController {
   ): Promise<{ ok: boolean }> {
     const expectedSecret = this.configService.get('TELEGRAM_WEBHOOK_SECRET', { infer: true });
     if (expectedSecret && secretHeader !== expectedSecret) {
+      this.logger.warn('Rejected Telegram webhook request due to invalid secret header');
       throw new UnauthorizedException('Invalid Telegram webhook secret');
     }
 
@@ -64,20 +73,74 @@ export class TelegramWebhookController {
       return { ok: true };
     }
 
-    const callbackData = body.callback_query?.data;
-    if (!callbackData) {
+    const callbackQuery = body.callback_query;
+    const callbackData = callbackQuery?.data;
+    if (!callbackQuery || !callbackData) {
       return { ok: true };
     }
 
+    const chatId =
+      callbackQuery.message?.chat.id !== undefined
+        ? String(callbackQuery.message.chat.id)
+        : undefined;
+
     const [action, token] = callbackData.split(':');
     if (!token) {
+      await this.telegramAdapter.answerCallbackQuery(callbackQuery.id);
       return { ok: true };
     }
 
     if (action === 'claim') {
-      await this.waitlistEngine.claimOfferByToken(token);
+      try {
+        const offer = await this.waitlistEngine.claimOfferByToken(token);
+        const localTime = DateTime.fromISO(offer.startsAt, { zone: offer.tenant.timezone }).toFormat(
+          'dd/MM/yyyy HH:mm',
+        );
+        this.logger.log(`Telegram offer claim succeeded for offer ${offer.id}`);
+        await this.telegramAdapter.answerCallbackQuery(callbackQuery.id, 'Cita confirmada');
+        if (chatId) {
+          await this.telegramAdapter.sendDirectText(
+            chatId,
+            `Tu cita quedó confirmada en ${offer.tenant.name}: ${offer.service.name} con ${offer.specialist.name} el ${localTime}.`,
+          );
+        }
+      } catch (error) {
+        this.logger.warn(
+          `Telegram claim callback failed for token ${token}: ${error instanceof Error ? error.message : 'unknown'}`,
+        );
+        await this.telegramAdapter.answerCallbackQuery(
+          callbackQuery.id,
+          'Esta oferta ya no está disponible',
+        );
+        if (chatId) {
+          await this.telegramAdapter.sendDirectText(
+            chatId,
+            'Esta oferta ya venció o fue reclamada por otro cliente. Seguirás recibiendo avisos si se libera un nuevo espacio.',
+          );
+        }
+      }
     } else if (action === 'decline') {
-      await this.waitlistEngine.declineOfferByToken(token);
+      try {
+        const offer = await this.waitlistEngine.declineOfferByToken(token);
+        this.logger.log(`Telegram offer decline succeeded for offer ${offer.id}`);
+        await this.telegramAdapter.answerCallbackQuery(callbackQuery.id, 'Oferta liberada');
+        if (chatId) {
+          await this.telegramAdapter.sendDirectText(
+            chatId,
+            'Entendido. Liberamos este espacio para el siguiente cliente en lista de espera.',
+          );
+        }
+      } catch (error) {
+        this.logger.warn(
+          `Telegram decline callback failed for token ${token}: ${error instanceof Error ? error.message : 'unknown'}`,
+        );
+        await this.telegramAdapter.answerCallbackQuery(
+          callbackQuery.id,
+          'Esta oferta ya no está activa',
+        );
+      }
+    } else {
+      await this.telegramAdapter.answerCallbackQuery(callbackQuery.id);
     }
 
     return { ok: true };
@@ -87,12 +150,21 @@ export class TelegramWebhookController {
     const parts = text.split(/\s+/);
     const linkToken = parts[1];
     if (!linkToken) {
+      await this.telegramAdapter.sendDirectText(
+        chatId,
+        'Hola. Para recibir avisos automáticos de CupoFlow, abre el enlace de Telegram que aparece al confirmar tu reserva o al unirte a la lista de espera.',
+      );
       return;
     }
 
     const secret = this.configService.get('JWT_ACCESS_SECRET', { infer: true });
     const customerId = verifyTelegramLinkToken(linkToken, secret);
     if (!customerId) {
+      this.logger.warn('Rejected Telegram /start link due to invalid link token');
+      await this.telegramAdapter.sendDirectText(
+        chatId,
+        'El enlace de vinculación no es válido o expiró. Abre uno nuevo desde tu reserva en CupoFlow.',
+      );
       return;
     }
 
@@ -101,6 +173,11 @@ export class TelegramWebhookController {
       include: { tenant: { select: { name: true } } },
     });
     if (!customer) {
+      this.logger.warn('Rejected Telegram /start link because customer was not found');
+      await this.telegramAdapter.sendDirectText(
+        chatId,
+        'El enlace de vinculación no es válido o expiró. Abre uno nuevo desde tu reserva en CupoFlow.',
+      );
       return;
     }
 
@@ -108,6 +185,7 @@ export class TelegramWebhookController {
       where: { id: customer.id },
       data: { telegramChatId: chatId },
     });
+    this.logger.log(`Linked Telegram chat for customer ${customer.id}`);
 
     try {
       await this.telegramAdapter.send({

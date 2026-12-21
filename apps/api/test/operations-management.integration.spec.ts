@@ -10,6 +10,7 @@ import { configureApp } from '../src/app.setup';
 import type { EnvConfig } from '../src/config/env.schema';
 import { PrismaService } from '../src/infrastructure/database/prisma.service';
 import { createTelegramLinkToken } from '../src/infrastructure/notifications/telegram-link-token';
+import { TelegramNotificationAdapter } from '../src/infrastructure/notifications/telegram-notification.adapter';
 
 describe('OperationsManagement (integration)', () => {
   let app: INestApplication;
@@ -280,25 +281,79 @@ describe('OperationsManagement (integration)', () => {
     const config = app.get(ConfigService<EnvConfig, true>);
     const secret = config.get('JWT_ACCESS_SECRET', { infer: true });
     const webhookSecret = config.get('TELEGRAM_WEBHOOK_SECRET', { infer: true });
+    const telegramAdapter = app.get(TelegramNotificationAdapter);
+    const sendSpy = jest.spyOn(telegramAdapter, 'send').mockResolvedValue({ externalId: 'test-msg' });
+    const sendDirectSpy = jest.spyOn(telegramAdapter, 'sendDirectText').mockResolvedValue();
+    const answerCallbackSpy = jest
+      .spyOn(telegramAdapter, 'answerCallbackQuery')
+      .mockResolvedValue();
     const linkToken = createTelegramLinkToken(normalizedCustId, secret);
 
-    const webhookReq = request(app.getHttpServer()).post('/api/v1/webhooks/telegram');
-    if (webhookSecret) {
-      webhookReq.set('x-telegram-bot-api-secret-token', webhookSecret);
-    }
-    await webhookReq
-      .send({
-        message: {
-          chat: { id: 998877665 },
-          text: `/start ${linkToken}`,
-        },
-      })
-      .expect(200);
+    try {
+      const webhookReq = request(app.getHttpServer()).post('/api/v1/webhooks/telegram');
+      if (webhookSecret) {
+        webhookReq.set('x-telegram-bot-api-secret-token', webhookSecret);
+      }
+      await webhookReq
+        .send({
+          message: {
+            chat: { id: 998877665 },
+            text: `/start ${linkToken}`,
+          },
+        })
+        .expect(200);
 
-    const linkedCustomer = await prisma.customer.findUniqueOrThrow({
-      where: { id: normalizedCustId },
-    });
-    expect(linkedCustomer.telegramChatId).toBe('998877665');
+      const linkedCustomer = await prisma.customer.findUniqueOrThrow({
+        where: { id: normalizedCustId },
+      });
+      expect(linkedCustomer.telegramChatId).toBe('998877665');
+      expect(sendSpy).toHaveBeenCalledTimes(1);
+
+      const bareStartReq = request(app.getHttpServer()).post('/api/v1/webhooks/telegram');
+      if (webhookSecret) {
+        bareStartReq.set('x-telegram-bot-api-secret-token', webhookSecret);
+      }
+      const bareStartRes = await bareStartReq
+        .send({
+          message: {
+            chat: { id: 998877665 },
+            text: '/start',
+          },
+        })
+        .expect(200);
+      expect(bareStartRes.body).toEqual({ ok: true });
+      expect(sendDirectSpy).toHaveBeenCalledWith(
+        '998877665',
+        expect.stringContaining('enlace de Telegram'),
+      );
+
+      const expiredCallbackReq = request(app.getHttpServer()).post('/api/v1/webhooks/telegram');
+      if (webhookSecret) {
+        expiredCallbackReq.set('x-telegram-bot-api-secret-token', webhookSecret);
+      }
+      const expiredCallbackRes = await expiredCallbackReq
+        .send({
+          callback_query: {
+            id: 'cb-expired-test',
+            data: 'claim:nonexistent-token',
+            message: { chat: { id: 998877665 } },
+          },
+        })
+        .expect(200);
+      expect(expiredCallbackRes.body).toEqual({ ok: true });
+      expect(answerCallbackSpy).toHaveBeenCalledWith(
+        'cb-expired-test',
+        'Esta oferta ya no está disponible',
+      );
+      expect(sendDirectSpy).toHaveBeenCalledWith(
+        '998877665',
+        expect.stringContaining('ya venció'),
+      );
+    } finally {
+      sendSpy.mockRestore();
+      sendDirectSpy.mockRestore();
+      answerCallbackSpy.mockRestore();
+    }
   });
 
   it('supports team users management, RBAC, multi-workspace login and schedule templates', async () => {

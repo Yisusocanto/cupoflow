@@ -210,9 +210,9 @@ export function BookingFlow({ profile }: { profile: PublicTenantProfile }) {
         startsAt: selectedSlot.slot.startsAt,
         notes: notes.trim() ? notes.trim() : undefined,
         customer: {
-          fullName,
-          phone,
-          email,
+          fullName: fullName.trim(),
+          phone: phone.trim(),
+          email: email.trim() ? email.trim() : undefined,
         },
       });
       setConfirmedBooking(booking);
@@ -252,9 +252,9 @@ export function BookingFlow({ profile }: { profile: PublicTenantProfile }) {
         windowStartLocal,
         windowEndLocal,
         customer: {
-          fullName,
-          phone,
-          email,
+          fullName: fullName.trim(),
+          phone: phone.trim(),
+          email: email.trim() ? email.trim() : undefined,
         },
       });
       setWaitlistConfirmation(created);
@@ -637,7 +637,7 @@ export function BookingFlow({ profile }: { profile: PublicTenantProfile }) {
                         id="customer-phone"
                         type="tel"
                         required
-                        minLength={5}
+                        minLength={7}
                         value={phone}
                         onChange={(event) => setPhone(event.target.value)}
                         placeholder="+58 412 5551234"
@@ -798,7 +798,7 @@ export function BookingFlow({ profile }: { profile: PublicTenantProfile }) {
                         <input
                           type="tel"
                           required
-                          minLength={5}
+                          minLength={7}
                           value={phone}
                           onChange={(event) => setPhone(event.target.value)}
                           placeholder="+58 412 5551234"

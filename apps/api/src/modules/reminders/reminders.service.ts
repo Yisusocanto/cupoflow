@@ -63,6 +63,7 @@ export class RemindersService {
     }
 
     if (appointment.customer.telegramChatId) {
+      const hasHttpsUrl = /^https:\/\//i.test(manageUrl);
       await this.queuesService.enqueueNotification({
         tenantId,
         channel: 'TELEGRAM',
@@ -76,7 +77,7 @@ export class RemindersService {
           stage,
           manageUrl,
         },
-        actions: [{ text: 'Gestionar cita', url: manageUrl }],
+        ...(hasHttpsUrl ? { actions: [{ text: 'Gestionar cita', url: manageUrl }] } : {}),
       });
     }
   }

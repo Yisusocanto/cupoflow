@@ -28,7 +28,9 @@ docs/brand/
 ├── icon/
 │   ├── cupoflow-icon-full.svg         # Also exported as docs/logo.svg and apps/web/src/app/icon.svg
 │   ├── cupoflow-icon-mono-dark.svg
-│   └── cupoflow-icon-mono-light.svg
+│   ├── cupoflow-icon-mono-light.svg
+│   ├── cupoflow-icon-1024.png         # 1024x1024 transparent-outer rounded badge icon
+│   └── cupoflow-avatar-1024.png       # 1024x1024 full-bleed #1D1B18 square for social/Telegram avatars
 └── wordmark/
     ├── cupoflow-wordmark-dark.svg
     └── cupoflow-wordmark-light.svg

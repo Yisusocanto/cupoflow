@@ -54,7 +54,7 @@ export function ProgressiveNavbar() {
             Iniciar sesión
           </Link>
           <Link
-            href="/book/clinica-aura"
+            href="/demo"
             className="hidden h-9 items-center justify-center rounded-full border border-[var(--cf-border)] bg-[var(--cf-surface)] px-3.5 text-xs font-medium text-[var(--cf-ink-2)] shadow-[var(--cf-shadow-rest)] transition hover:text-[var(--cf-ink)] md:inline-flex"
           >
             Ver demo

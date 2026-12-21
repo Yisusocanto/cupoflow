@@ -76,6 +76,16 @@ export function DashboardShell({ children }: { children: ReactNode }) {
     router.replace('/login');
   };
 
+  const isDemoTenant = tenant.slug === 'clinica-aura';
+  const roleLabel =
+    user.role === 'OWNER'
+      ? 'Dueña'
+      : user.role === 'RECEPTIONIST'
+        ? 'Recepción'
+        : user.role === 'ADMIN'
+          ? 'Admin'
+          : 'Especialista';
+
   return (
     <div className="min-h-screen bg-[var(--cf-bg)] text-[var(--cf-ink)] lg:grid lg:grid-cols-[260px_minmax(0,1fr)]">
       <aside className="flex flex-col justify-between border-b border-[var(--cf-border)] bg-[var(--cf-surface)] p-5 lg:sticky lg:top-0 lg:h-screen lg:border-r lg:border-b-0">
@@ -149,7 +159,43 @@ export function DashboardShell({ children }: { children: ReactNode }) {
         </div>
       </aside>
 
-      <div className="min-w-0 p-5 sm:p-7 lg:p-9">{children}</div>
+      <div className="min-w-0 p-5 sm:p-7 lg:p-9">
+        {isDemoTenant ? (
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--cf-accent)]/25 bg-[var(--cf-accent-soft)]/50 px-4 py-2.5 text-xs">
+            <p className="font-medium text-[var(--cf-ink)]">
+              <span className="font-mono uppercase tracking-wider text-[var(--cf-accent)]">
+                Entorno demo · Clínica Aura
+              </span>
+              <span className="mx-2 text-[var(--cf-ink-3)]">|</span>
+              <span>Rol activo: {roleLabel}</span>
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                href="/book/clinica-aura"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 rounded-full border border-[var(--cf-border-strong)] bg-[var(--cf-surface)] px-3 py-1 font-medium text-[var(--cf-ink)] transition hover:bg-[var(--cf-surface-2)]"
+              >
+                <span>Ver agenda pública</span>
+                <ExternalLink className="h-3 w-3 text-[var(--cf-ink-3)]" />
+              </Link>
+              <Link
+                href="/demo"
+                className="inline-flex items-center rounded-full border border-[var(--cf-border-strong)] bg-[var(--cf-surface)] px-3 py-1 font-medium text-[var(--cf-ink-2)] transition hover:text-[var(--cf-ink)]"
+              >
+                Cambiar vista demo
+              </Link>
+              <Link
+                href="/register"
+                className="inline-flex items-center rounded-full bg-[var(--cf-accent)] px-3 py-1 font-medium text-[var(--cf-accent-ink)] transition hover:brightness-110"
+              >
+                Crear mi negocio
+              </Link>
+            </div>
+          </div>
+        ) : null}
+        {children}
+      </div>
     </div>
   );
 }

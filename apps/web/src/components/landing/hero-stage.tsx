@@ -278,10 +278,10 @@ export function HeroStage() {
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
-                href="/book/clinica-aura"
+                href="/demo"
                 className="inline-flex h-11 items-center gap-2 rounded-full border border-[var(--cf-border-strong)] bg-[var(--cf-surface)] px-5 text-sm font-medium text-[var(--cf-ink)] shadow-[var(--cf-shadow-rest)] transition hover:bg-[var(--cf-surface-2)] active:scale-[0.98]"
               >
-                <span>Probar demo (Clínica Aura)</span>
+                <span>Ver demo interactivo</span>
               </Link>
               <button
                 type="button"

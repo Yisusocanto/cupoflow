@@ -25,7 +25,7 @@ export function CurtainFooter() {
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
-              href="/book/clinica-aura"
+              href="/demo"
               className="inline-flex h-11 items-center gap-2 rounded-full border border-[var(--cf-border-strong)] bg-[var(--cf-surface)] px-5 text-sm font-medium text-[var(--cf-ink)] shadow-[var(--cf-shadow-rest)] transition hover:bg-[var(--cf-surface-2)]"
             >
               <span>Explorar demo</span>
@@ -77,6 +77,15 @@ export function CurtainFooter() {
                 >
                   Sectores compatibles
                 </a>
+              </li>
+              <li>
+                <Link
+                  href="/demo"
+                  className="inline-flex items-center gap-1.5 text-[var(--cf-ink)] transition hover:text-[var(--cf-accent)]"
+                >
+                  <span>Centro de demo interactivo</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" />
+                </Link>
               </li>
               <li>
                 <Link

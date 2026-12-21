@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-labelledby="cf-imd-title cf-imd-desc">
+  <title id="cf-imd-title">CupoFlow Icon (Monochrome Dark)</title>
+  <desc id="cf-imd-desc">Single-color dark CupoFlow Kinetic Loop icon for light backgrounds and print.</desc>
+  <g id="badge">
+    <rect x="2" y="2" width="60" height="60" rx="14" fill="none" stroke="#1D1B18" stroke-width="3" />
+  </g>
+  <g id="icon" transform="translate(32 32) scale(0.78) translate(-32 -32)" fill="none">
+    <path d="M 47.0 18.0 A 20.5 20.5 0 1 0 30.0 52.4" stroke="#1D1B18" stroke-width="7.5" stroke-linecap="round" />
+    <path d="M 24.5 34.5 C 29.5 42.5, 42.5 42.5, 49.5 31.5" stroke="#1D1B18" stroke-width="7" stroke-linecap="round" />
+    <circle cx="49.5" cy="31.5" r="3.6" fill="#1D1B18" />
+  </g>
+</svg>

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 64" width="240" height="64" role="img" aria-labelledby="cf-hmd-title cf-hmd-desc">
+  <title id="cf-hmd-title">CupoFlow Logo (Horizontal, Monochrome Dark)</title>
+  <desc id="cf-hmd-desc">Single-color dark CupoFlow Kinetic Loop horizontal combination mark for light backgrounds and print.</desc>
+  <g id="icon" transform="translate(4 4) scale(0.875)">
+    <rect x="2" y="2" width="60" height="60" rx="14" fill="none" stroke="#1D1B18" stroke-width="3" />
+    <g transform="translate(32 32) scale(0.78) translate(-32 -32)" fill="none">
+      <path d="M 47.0 18.0 A 20.5 20.5 0 1 0 30.0 52.4" stroke="#1D1B18" stroke-width="7.5" stroke-linecap="round" />
+      <path d="M 24.5 34.5 C 29.5 42.5, 42.5 42.5, 49.5 31.5" stroke="#1D1B18" stroke-width="7" stroke-linecap="round" />
+      <circle cx="49.5" cy="31.5" r="3.6" fill="#1D1B18" />
+    </g>
+  </g>
+  <g id="wordmark">
+    <text x="74" y="42" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="30" font-weight="700" letter-spacing="-0.03em" fill="#1D1B18">CupoFlow</text>
+  </g>
+</svg>

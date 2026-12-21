@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CupoFlow — Kinetic Loop Logo Reveal</title>
+  <style>
+    :root {
+      --stage-bg: #141311;
+      --stage-surface: #1D1B18;
+      --stage-border: #3B3833;
+      --word-main: #F4F1EA;
+      --word-accent: #6B9BFF;
+      --arc-primary: #6B9BFF;
+      --arc-recovery: #FF7838;
+      --node-fill: #F4F1EA;
+      --ui-text: #B5AEA3;
+      --ui-border: rgba(244, 241, 234, 0.16);
+      --ui-hover: rgba(244, 241, 234, 0.08);
+    }
+
+    body[data-theme="light"] {
+      --stage-bg: #ECEAE5;
+      --stage-surface: #FCFBF8;
+      --stage-border: #DDD9D0;
+      --word-main: #1D1B18;
+      --word-accent: #1D5BF5;
+      --ui-text: #59534B;
+      --ui-border: rgba(22, 20, 18, 0.16);
+      --ui-hover: rgba(22, 20, 18, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--stage-bg);
+      color: var(--word-main);
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 64px 32px;
+    }
+
+    .stage {
+      width: 100%;
+      max-width: 720px;
+      padding: 88px 64px;
+      border-radius: 24px;
+      background: var(--stage-surface);
+      border: 1px solid var(--stage-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.18);
+    }
+
+    #logo {
+      width: 100%;
+      max-width: 440px;
+      height: auto;
+      display: block;
+      overflow: visible;
+    }
+
+    .word-main {
+      fill: var(--word-main);
+    }
+
+    .word-accent {
+      fill: var(--word-accent);
+    }
+
+    @keyframes draw-arc {
+      0% {
+        stroke-dashoffset: 1;
+        opacity: 0;
+      }
+      3% {
+        opacity: 1;
+      }
+      100% {
+        stroke-dashoffset: 0;
+        opacity: 1;
+      }
+    }
+
+    @keyframes node-settle {
+      0% {
+        opacity: 0;
+        transform: scale(0);
+      }
+      65% {
+        opacity: 1;
+        transform: scale(1.06);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    @keyframes wordmark-enter {
+      0% {
+        opacity: 0;
+        transform: translateX(-28px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    .anim-arc-primary {
+      stroke-dasharray: 1;
+      stroke-dashoffset: 1;
+      animation: draw-arc 0.85s cubic-bezier(0.65, 0, 0.35, 1) 0s both;
+    }
+
+    .anim-arc-recovery {
+      stroke-dasharray: 1;
+      stroke-dashoffset: 1;
+      animation: draw-arc 0.7s cubic-bezier(0.65, 0, 0.35, 1) 0.38s both;
+    }
+
+    .anim-node {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: node-settle 0.26s cubic-bezier(0.22, 1, 0.36, 1) 0.98s both;
+    }
+
+    .anim-wordmark {
+      animation: wordmark-enter 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.8s both;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .anim-arc-primary,
+      .anim-arc-recovery,
+      .anim-node,
+      .anim-wordmark {
+        animation: none !important;
+        stroke-dashoffset: 0 !important;
+        opacity: 1 !important;
+        transform: none !important;
+      }
+    }
+
+    .controls {
+      margin-top: 24px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .meta {
+      margin-top: 12px;
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      color: var(--ui-text);
+      text-align: center;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    button {
+      appearance: none;
+      border: 1px solid var(--ui-border);
+      background: transparent;
+      color: var(--word-main);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    button:hover {
+      background: var(--ui-hover);
+    }
+
+    button.primary {
+      background: #1D5BF5;
+      border-color: #1D5BF5;
+      color: #FFFFFF;
+    }
+
+    button.primary:hover {
+      background: #1749CC;
+    }
+
+    body.frozen .controls,
+    body.frozen .meta {
+      display: none;
+    }
+  </style>
+</head>
+<body data-theme="dark">
+  <main class="stage">
+    <svg id="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 64" role="img" aria-labelledby="cf-reveal-title cf-reveal-desc">
+      <title id="cf-reveal-title">CupoFlow Animated Logo</title>
+      <desc id="cf-reveal-desc">Stroke draw-on reveal of the CupoFlow Kinetic Loop combination mark.</desc>
+      <defs>
+        <clipPath id="wordmark-clip">
+          <rect x="70" y="0" width="170" height="64" />
+        </clipPath>
+      </defs>
+
+      <g id="icon" transform="translate(4 4) scale(0.875)">
+        <rect x="1" y="1" width="62" height="62" rx="14" fill="#1D1B18" stroke="#3B3833" stroke-width="1.5" />
+        <g transform="translate(32 32) scale(0.78) translate(-32 -32)" fill="none">
+          <path
+            class="anim-arc-primary"
+            data-delay="0"
+            pathLength="1"
+            d="M 47.0 18.0 A 20.5 20.5 0 1 0 30.0 52.4"
+            stroke="#6B9BFF"
+            stroke-width="7.5"
+            stroke-linecap="round"
+          />
+          <path
+            class="anim-arc-recovery"
+            data-delay="0.38"
+            pathLength="1"
+            d="M 24.5 34.5 C 29.5 42.5, 42.5 42.5, 49.5 31.5"
+            stroke="#FF7838"
+            stroke-width="7"
+            stroke-linecap="round"
+          />
+          <circle
+            class="anim-node"
+            data-delay="0.98"
+            cx="49.5"
+            cy="31.5"
+            r="3.6"
+            fill="#F4F1EA"
+          />
+        </g>
+      </g>
+
+      <g clip-path="url(#wordmark-clip)">
+        <g id="wordmark" class="anim-wordmark" data-delay="0.8">
+          <text
+            x="74"
+            y="42"
+            font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+            font-size="30"
+            font-weight="700"
+            letter-spacing="-0.03em"
+          >
+            <tspan class="word-main">Cupo</tspan><tspan class="word-accent">Flow</tspan>
+          </text>
+        </g>
+      </g>
+    </svg>
+  </main>
+
+  <div class="controls">
+    <button type="button" class="primary" id="replay-btn">Replay reveal (1.6s)</button>
+    <button type="button" id="theme-btn">Switch to Light</button>
+  </div>
+  <div class="meta">Kinetic Loop · SVG Stroke Draw-On · 1.6s · prefers-reduced-motion safe</div>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+    const themeParam = params.get('theme');
+    if (themeParam === 'light' || themeParam === 'dark') {
+      document.body.setAttribute('data-theme', themeParam);
+    }
+
+    const themeBtn = document.getElementById('theme-btn');
+    function syncThemeLabel() {
+      const current = document.body.getAttribute('data-theme');
+      themeBtn.textContent = current === 'dark' ? 'Switch to Light' : 'Switch to Dark';
+    }
+    syncThemeLabel();
+
+    themeBtn.addEventListener('click', () => {
+      const next = document.body.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      document.body.setAttribute('data-theme', next);
+      syncThemeLabel();
+    });
+
+    const animatedEls = Array.from(document.querySelectorAll('#logo [data-delay]'));
+
+    function replay() {
+      animatedEls.forEach((el) => {
+        el.style.animation = 'none';
+        el.style.animationDelay = '';
+        el.style.animationPlayState = '';
+        void el.getBoundingClientRect();
+        el.style.animation = '';
+      });
+    }
+
+    document.getElementById('replay-btn').addEventListener('click', replay);
+
+    const t = params.get('t');
+    if (t !== null) {
+      const T = parseFloat(t);
+      document.body.classList.add('frozen');
+      animatedEls.forEach((el) => {
+        const baseDelay = parseFloat(el.getAttribute('data-delay') || '0');
+        el.style.animationDelay = `${baseDelay - T}s`;
+        el.style.animationPlayState = 'paused';
+      });
+    }
+
+    window.__ready = true;
+  </script>
+</body>
+</html>

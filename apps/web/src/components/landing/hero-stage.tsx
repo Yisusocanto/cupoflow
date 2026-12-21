@@ -12,6 +12,7 @@ import {
   Play,
   Sparkles,
 } from 'lucide-react';
+import { HeroLogoReveal } from '@/components/ui/brand-mark';
 import { HalftoneCanvas } from '@/components/ui/halftone-canvas';
 
 interface SimBlock {
@@ -51,6 +52,7 @@ export function HeroStage() {
   const [cursorMinute, setCursorMinute] = useState<number>(15 * 60 + 30);
   const [playingDay, setPlayingDay] = useState(false);
   const [canvasPaused, setCanvasPaused] = useState(false);
+  const [logoReplayKey, setLogoReplayKey] = useState(0);
 
   useEffect(() => {
     if (!playingDay) {
@@ -232,11 +234,16 @@ export function HeroStage() {
       <div className="relative mx-auto max-w-7xl px-5 sm:px-8">
         <div className="grid items-end gap-8 lg:grid-cols-[1.35fr_1fr] lg:gap-14">
           <div className="space-y-5">
-            <span className="cf-kicker">
-              CupoFlow · Agenda inteligente y lista de espera
-            </span>
+            <button
+              type="button"
+              onClick={() => setLogoReplayKey((prev) => prev + 1)}
+              aria-label="CupoFlow — reproducir animación del logo"
+              className="group inline-flex rounded-2xl p-1 -m-1 transition focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--cf-accent)]"
+            >
+              <HeroLogoReveal key={logoReplayKey} />
+            </button>
             <h1 className="font-display text-[clamp(2.4rem,5.2vw,4.65rem)] leading-[0.98] font-semibold tracking-[-0.042em] text-balance text-[var(--cf-ink)]">
-              CupoFlow llena tu agenda automáticamente cuando un cliente cancela.
+              Llena tu agenda automáticamente cuando un cliente cancela.
             </h1>
           </div>
 

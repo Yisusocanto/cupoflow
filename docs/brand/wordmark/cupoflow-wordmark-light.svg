@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 48" width="180" height="48" role="img" aria-labelledby="cf-wl-title cf-wl-desc">
+  <title id="cf-wl-title">CupoFlow Wordmark (Light)</title>
+  <desc id="cf-wl-desc">CupoFlow text-only wordmark for light backgrounds.</desc>
+  <g id="wordmark">
+    <text x="90" y="34" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="32" font-weight="700" letter-spacing="-0.03em" fill="#1D1B18">Cupo<tspan fill="#1D5BF5">Flow</tspan></text>
+  </g>
+</svg>

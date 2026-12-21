@@ -393,3 +393,97 @@ dialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
 }
+
+@keyframes cf-logo-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes cf-logo-node-settle {
+  0% {
+    opacity: 0;
+    transform: scale(0);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cf-logo-arc-primary {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: cf-logo-draw 0.72s cubic-bezier(0.65, 0, 0.35, 1) 0.05s forwards;
+  }
+
+  .cf-logo-arc-recovery {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: cf-logo-draw 0.58s cubic-bezier(0.65, 0, 0.35, 1) 0.34s forwards;
+  }
+
+  .cf-logo-node {
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: cf-logo-node-settle 0.28s cubic-bezier(0.22, 1, 0.36, 1) 0.86s forwards;
+  }
+}
+
+@keyframes cf-hero-draw {
+  0% {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  3% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes cf-hero-wordmark-enter {
+  0% {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cf-hero-logo-arc-primary {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: cf-hero-draw 0.85s cubic-bezier(0.65, 0, 0.35, 1) 0s both;
+  }
+
+  .cf-hero-logo-arc-recovery {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: cf-hero-draw 0.7s cubic-bezier(0.65, 0, 0.35, 1) 0.38s both;
+  }
+
+  .cf-hero-logo-node {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: cf-logo-node-settle 0.26s cubic-bezier(0.22, 1, 0.36, 1) 0.98s both;
+  }
+
+  .cf-hero-logo-wordmark {
+    animation: cf-hero-wordmark-enter 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.8s both;
+  }
+}

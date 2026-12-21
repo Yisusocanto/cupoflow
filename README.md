@@ -1,4 +1,7 @@
+<!-- prettier-ignore -->
 <div align="center">
+
+<img src="./docs/logo.svg" alt="CupoFlow logo" align="center" height="64" />
 
 # CupoFlow
 
@@ -10,8 +13,9 @@
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16%20(btree__gist)-4169E1?style=flat-square&logo=postgresql&logoColor=white)
 ![Redis](https://img.shields.io/badge/Redis%207-BullMQ-DC382D?style=flat-square&logo=redis&logoColor=white)
 ![Prisma](https://img.shields.io/badge/Prisma-6-2D3748?style=flat-square&logo=prisma&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22-3C873A?style=flat-square&logo=nodedotjs&logoColor=white)
 
-[Product Tour](#product-tour) | [Capabilities](#key-capabilities) | [Tech Stack](#tech-stack--monorepo-layout) | [Quick Start](#local-development-quick-start) | [Architecture](#technical-architecture)
+[Overview](#overview) | [Product Tour](#product-tour) | [Features](#features) | [Architecture](#architecture) | [Getting Started](#getting-started) | [Deployment](#deployment) | [Scripts & Testing](#scripts--testing)
 
 <br />
 
@@ -23,29 +27,29 @@
 
 </div>
 
----
+CupoFlow is a full-stack multi-tenant scheduling platform designed as an active **gap-filling engine** rather than a passive calendar. When an appointment is cancelled, CupoFlow locks the freed interval in PostgreSQL, notifies prioritized waitlist candidates via BullMQ, and converts idle slots into confirmed revenue automatically.
 
-## Value Proposition
+> [!TIP]
+> The repository ships with a seeded 30-day demo tenant (**Clínica Aura Dental & Estética**, `clinica-aura`). After starting locally, visit `/book/clinica-aura` for the customer booking flow, sign in at `/login` with `owner@clinica-aura.test` / `AuraDemo2026!`, or read [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) for system diagrams and database invariants.
 
-Instead of functioning as a passive calendar, CupoFlow acts as an active **gap-filling engine**: the moment a client cancels, the system physically locks the freed slot at the database level, notifies matching waitlist candidates by priority, and automatically converts idle gaps into confirmed revenue.
+## Overview
 
-- **Industry-agnostic scheduling engine:** The core domain models generic resources (`Specialists`), duration + preparation-buffer services (`Services`), recurring weekly availability (`WorkingHours`, `TimeOffBlocks`), customer records (`Customers`), and bookings (`Appointments`). It adapts directly to dental and aesthetic clinics, barbershops, physiotherapy studios, wellness centers, or specialty workshops.
-- **Realistic reference demo:** Ships with a 30-day operational dataset for **Clínica Aura Dental & Estética** (`clinica-aura`, timezone `America/Caracas`, billing in `USD`).
-- **Database-level double-booking prevention:** Overlapping appointments for the same specialist are physically impossible via PostgreSQL `EXCLUDE USING gist` over `[starts_at, blocked_ends_at)` — temporary waitlist holds (`HOLD`) compete under the exact same constraint as public or manual bookings.
-- **Automated waitlist recovery cascade:** Cancelling an appointment triggers an asynchronous BullMQ evaluation job, creates an exclusive time-boxed `HOLD` (15 minutes by default), dispatches a one-click claim link via email or Telegram, and cascades to the next eligible candidate if the offer expires or is declined.
-- **Anti-no-show safeguards:** Automated 24h and 3h reminders paired with an incremental per-customer `reliability_score`.
+Traditional booking calendars wait passively for someone to notice an opening. CupoFlow closes that loop with database-enforced mutual exclusion and asynchronous waitlist cascades:
 
----
+- **Industry-agnostic domain core:** Models generic `Specialists`, `Services` (client-facing duration + preparation buffer), `WorkingHours`, `ScheduleTemplates`, `TimeOffBlocks`, `Customers`, `Appointments`, `WaitlistEntries`, and `WaitlistOffers`—adaptable to dental and aesthetic clinics, barbershops, physiotherapy studios, wellness centers, or workshops.
+- **Physical overlap prevention:** PostgreSQL `EXCLUDE USING gist` (`btree_gist`) enforces non-overlapping `[starts_at, blocked_ends_at)` intervals across `HOLD`, `PENDING`, `CONFIRMED`, and `IN_PROGRESS` appointments, ensuring waitlist holds compete under the exact same constraint as public bookings.
+- **Automated recovery cascades:** Cancellations enqueue delayed BullMQ jobs that issue exclusive time-boxed `HOLD` offers (15 minutes by default), dispatch one-click claim links by email or Telegram, and advance to the next candidate on expiration or decline.
+- **Reference demo dataset:** Seeded with 30 days of operational history for **Clínica Aura Dental & Estética** (`America/Caracas`, `USD`).
 
 ## Product Tour
 
-All views below are captured directly from the live application running the seeded 30-day **Clínica Aura Dental & Estética** dataset.
+All screenshots below are captured directly from the live application running the seeded **Clínica Aura Dental & Estética** dataset.
 
 ### Daily Operations Timeline (`/dashboard`)
 
 <img src="./docs/screenshots/dashboard-timeline.png" alt="CupoFlow daily multi-specialist operations timeline" width="100%" />
 
-Multi-specialist daily timeline featuring KPI cards, an overdue unclosed-appointment alert banner, quick resolution actions (`CONFIRMED -> COMPLETED` or `NO_SHOW`), preparation buffer blocks, and live filtering.
+Multi-specialist daily timeline with live KPI cards, overdue unclosed-appointment alerts, preparation buffer blocks, filtering, and one-click resolution (`CONFIRMED -> COMPLETED` or `NO_SHOW`).
 
 ### Financial Recovery Analytics (`/dashboard/analytics`)
 
@@ -55,99 +59,46 @@ Multi-specialist daily timeline featuring KPI cards, an overdue unclosed-appoint
 
 ### Public Booking & Recovery Simulator
 
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <a href="./docs/screenshots/public-booking.png">
-        <img src="./docs/screenshots/public-booking.png" alt="Frictionless public booking flow" width="100%" />
-      </a>
-      <br />
-      <strong>Frictionless Public Booking (<code>/book/[slug]</code>)</strong>
-      <br />
-      <sub>Registration-free slot selection computed dynamically in real time, live appointment pass summary, international phone normalization hints, and instant waitlist opt-in.</sub>
-    </td>
-    <td width="50%" valign="top">
-      <a href="./docs/screenshots/roi-calculator.png">
-        <img src="./docs/screenshots/roi-calculator.png" alt="Interactive ROI recovery calculator" width="100%" />
-      </a>
-      <br />
-      <strong>Interactive ROI Recovery Calculator (<code>/</code>)</strong>
-      <br />
-      <sub>Real-time monthly and annual <code>USD</code> revenue recovery simulator demonstrating the commercial impact of automated waitlist cascades.</sub>
-    </td>
-  </tr>
-</table>
+| Public Booking (`/book/[slug]`) | ROI Recovery Calculator (`/`) |
+| :--- | :--- |
+| [![Frictionless public booking flow](./docs/screenshots/public-booking.png)](./docs/screenshots/public-booking.png) | [![Interactive ROI recovery calculator](./docs/screenshots/roi-calculator.png)](./docs/screenshots/roi-calculator.png) |
+| Registration-free slot calculation, live appointment pass summary, international phone hints, and waitlist opt-in. | Interactive monthly and annual `USD` simulator quantifying revenue recovered by automated waitlist cascades. |
 
 ### Waitlist Automation & Specialist Capacity
 
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <a href="./docs/screenshots/dashboard-waitlist.png">
-        <img src="./docs/screenshots/dashboard-waitlist.png" alt="Waitlist and recovery offers console" width="100%" />
-      </a>
-      <br />
-      <strong>Waitlist &amp; Recovery Console (<code>/dashboard/waitlist</code>)</strong>
-      <br />
-      <sub>Priority-ranked active waitlist requests, live <code>HOLD</code> offer tracking, conversion history, and outbound notification audit logs.</sub>
-    </td>
-    <td width="50%" valign="top">
-      <a href="./docs/screenshots/dashboard-specialists.png">
-        <img src="./docs/screenshots/dashboard-specialists.png" alt="Unified specialists and weekly schedules workspace" width="100%" />
-      </a>
-      <br />
-      <strong>Unified Specialists &amp; Schedule Templates (<code>/dashboard/specialists</code>)</strong>
-      <br />
-      <sub>Single-flow specialist onboarding, per-specialist duration/buffer/price overrides, reusable schedule templates, and weekly time-block editing.</sub>
-    </td>
-  </tr>
-</table>
+| Waitlist & Offers Console (`/dashboard/waitlist`) | Specialists & Schedule Templates (`/dashboard/specialists`) |
+| :--- | :--- |
+| [![Waitlist and recovery offers console](./docs/screenshots/dashboard-waitlist.png)](./docs/screenshots/dashboard-waitlist.png) | [![Unified specialists and weekly schedules workspace](./docs/screenshots/dashboard-specialists.png)](./docs/screenshots/dashboard-specialists.png) |
+| Priority-ranked waitlist requests, live `HOLD` offer tracking, conversion history, and notification audit logs. | Unified onboarding, per-specialist duration/buffer/price overrides, reusable schedule templates, and weekly time blocks. |
 
-### Adaptive Light & Dark Design System
+### Adaptive Light & Dark Themes
 
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <a href="./docs/screenshots/hero-dark.png">
-        <img src="./docs/screenshots/hero-dark.png" alt="CupoFlow dark theme" width="100%" />
-      </a>
-      <br />
-      <strong>Dark Theme</strong> — <sub>High-contrast obsidian surfaces built for all-day clinic operation.</sub>
-    </td>
-    <td width="50%" valign="top">
-      <a href="./docs/screenshots/hero-light.png">
-        <img src="./docs/screenshots/hero-light.png" alt="CupoFlow light theme" width="100%" />
-      </a>
-      <br />
-      <strong>Light Theme</strong> — <sub>Warm alabaster workspace synchronized across landing, public booking, and staff views.</sub>
-    </td>
-  </tr>
-</table>
+| Dark Theme | Light Theme |
+| :--- | :--- |
+| [![CupoFlow dark theme](./docs/screenshots/hero-dark.png)](./docs/screenshots/hero-dark.png) | [![CupoFlow light theme](./docs/screenshots/hero-light.png)](./docs/screenshots/hero-light.png) |
+| High-contrast surfaces tuned for all-day operation. | Warm neutral palette synchronized across landing, booking, and dashboard routes. |
 
----
+## Features
 
-## Key Capabilities
+### Scheduling & Revenue Recovery Core
+- **Dynamic availability engine:** Projects local `working_hours` onto UTC via Luxon, subtracts `time_off_blocks` and active appointments, applies `specialist_services` overrides, and blocks elapsed times (`minStartUtcMs: Date.now()`).
+- **Buffer-inclusive GiST locking:** Persists `starts_at`, `ends_at`, and `blocked_ends_at` with generated `tstzrange` overlap rejection (`23P01` mapped to `409 Conflict`).
+- **Unified waitlist cascade:** Inserts a temporary `HOLD` row inside `appointments`, schedules deterministic BullMQ expiration jobs, and advances automatically to the next eligible candidate when declined or expired.
+- **Anti-no-show controls:** Dispatches 24h and 3h reminders and tracks a per-customer `reliability_score` (`+5` completed, `-15` late cancel, `-35` no-show) paired with canonical phone normalization in `@cupoflow/shared`.
 
-### Public Booking Flow & Business Onboarding
-- **Commercial landing page & ROI calculator (`/`):** Interactive monthly/annual `USD` recovery simulator, sticky 4-step cascade walkthrough, and multi-industry showcase in Light and Dark themes.
-- **Self-serve business onboarding (`/register`) & workspace-aware login (`/login`):** Creates a new tenant (`OWNER` account, unique `slug`, industry preset, and IANA timezone), redirects already-authenticated staff straight to `/dashboard`, and supports multi-tenant team login with password-verified workspace selection (`WORKSPACE_SELECTION_REQUIRED`) when the same email belongs to multiple businesses.
-- **Frictionless public booking (`/book/[slug]`):** Clean customer-facing booking without internal infrastructure details, featuring service and specialist (or "any available") selection, real-time slot computation (automatically filtering out past times), canonical phone normalization with international format hints (`+58 412...`), direct waitlist enrollment when a day is full, and optional one-tap Telegram bot auto-linking (`/start <token>`).
-- **One-click self-management & offer claim (`/manage/[token]`, `/claim/[token]`):** Allows customers to confirm, cancel (triggering gap recovery), or atomically claim released slots.
+### Public Booking & Self-Service
+- **Tenant onboarding & workspace-aware login (`/register`, `/login`):** Self-serve tenant creation (`OWNER` account, unique `slug`, IANA timezone) plus password-verified multi-workspace selection (`WORKSPACE_SELECTION_REQUIRED`) when one email belongs to multiple businesses.
+- **Registration-free booking (`/book/[slug]`):** Service and specialist (or "any available") selection, live slot grids, international phone hints (`+58 412...`), and direct waitlist enrollment on full days.
+- **Self-management & atomic claim (`/manage/[token]`, `/claim/[token]`):** One-click confirm, cancel (triggering gap recovery), claim, or decline flows—with optional stateless HMAC-SHA256 Telegram `/start <token>` auto-linking.
 
-### Operations Dashboard (`/dashboard`)
-- **Daily multi-specialist timeline (`/dashboard`):** Daily operational KPIs, overdue unclosed-appointment alert banner with quick resolution actions, specialist/status/search filters, past-time-guarded manual booking modal, inline notes editing, live-availability rescheduling, and one-click direct completion (`CONFIRMED -> COMPLETED`) alongside `NO_SHOW` and cancellation controls.
-- **Role-scoped Specialist Portal (`/dashboard` & `/dashboard/my-schedule`):** Specialist accounts (`SPECIALIST`) see an isolated view restricted strictly to their own appointments, own client-free/global schedule & time-off blocks, and own financial analytics—with zero access to peers' schedules, global business settings, CRM lists, or team administration.
-- **Unified Specialists & Schedule Templates (`/dashboard/specialists`):** Single-flow specialist creation with optional portal account credentials and role-scoped access, timeline color editing, per-specialist duration/buffer/price overrides (`specialist_services`), reusable weekly schedule templates (`schedule_templates`) applied in one click, and time-off block management.
-- **Team & Role Management (`/dashboard/team`):** Owner and Admin workspace to invite and manage `ADMIN` and `RECEPTIONIST` accounts, reset passwords, or suspend/reactivate access with automatic refresh-token revocation.
-- **Services (`/dashboard/services`):** Service catalog with client-facing duration, preparation/cleanup buffer, `USD` pricing, and specialist coverage count.
-- **Customer CRM (`/dashboard/customers`):** Reliability segmentation (`>= 80` reliable, `60-79` watch, `< 60` at risk), canonical phone deduplication across walk-ins and public bookings, searchable table, and slide-over detail drawer with inline profile editing and full appointment/waitlist history.
-- **Waitlist & offers console (`/dashboard/waitlist`):** Staff waitlist enrollment, live offer countdown timers, notification delivery logs, and manual entry cancellation.
-- **Financial analytics (`/dashboard/analytics`):** Completed revenue, revenue lost to cancellations/no-shows, **recovered revenue**, recovery rate, interactive Light/Dark daily revenue chart, and real specialist occupancy based on actual working capacity.
-- **Business settings (`/dashboard/settings`):** Configurable business name, industry, IANA timezone, currency, slot granularity, offer TTL, late-cancellation window, minimum reliability score, and copyable public booking link.
+### Operations Dashboard & Role Isolation
+- **Daily timeline (`/dashboard`):** Overdue unclosed-appointment alerts, past-time-guarded manual booking, inline notes editing, live-availability rescheduling, and one-click completion (`CONFIRMED -> COMPLETED`).
+- **Isolated Specialist Portal (`/dashboard`, `/dashboard/my-schedule`):** `SPECIALIST` accounts access only their own appointments, schedules, time-off blocks, and financial analytics (`403 Forbidden` on peer or admin routes).
+- **Team, catalog & CRM (`/dashboard/team`, `/dashboard/specialists`, `/dashboard/services`, `/dashboard/customers`, `/dashboard/settings`):** Manage `ADMIN`/`RECEPTIONIST` staff with refresh-token revocation, create specialists with optional accounts and reusable `schedule_templates`, customize service overrides, deduplicate customers by normalized phone, and configure tenant rules.
 
----
+## Architecture
 
-## Tech Stack & Monorepo Layout
+CupoFlow is a `pnpm` + `Turborepo` monorepo combining a modular monolith backend, a Next.js App Router frontend, and shared Zod/domain contracts:
 
 ```text
 cupoflow/
@@ -155,84 +106,94 @@ cupoflow/
 │   ├── api/            # NestJS 11, Prisma 6, PostgreSQL 16 (btree_gist), Redis 7, BullMQ
 │   └── web/            # Next.js 15 (App Router), React 19, Tailwind CSS v4
 ├── packages/
-│   └── shared/         # Shared Zod schemas, domain enums, state transitions, and helpers
+│   └── shared/         # Zod schemas, domain enums, state transitions, phone & scoring helpers
 ├── docs/
-│   ├── ARCHITECTURE.md # System architecture, concurrency guarantees, queues, and Mermaid diagrams
-│   └── screenshots/    # High-resolution 1440x900 product tour captures
+│   ├── ARCHITECTURE.md # Architecture decisions, SQL constraints, queues & Mermaid diagrams
+│   ├── logo.svg        # Vector brand mark
+│   └── screenshots/    # 1440x900 product tour captures
 ├── docker-compose.yml       # Local development infrastructure (PostgreSQL, Redis, Mailpit)
 └── docker-compose.prod.yml  # Production container stack (PostgreSQL, Redis, API, Web)
 ```
 
----
+Key architectural guarantees:
+- **Strict multi-tenancy:** Non-nullable `tenant_id` scoping across all 14 tenant-owned tables and composite unique indexes.
+- **Time correctness:** Concrete instants stored in UTC (`TIMESTAMPTZ`); recurring schedules stored as local wall-clock times paired with `tenants.timezone`.
+- **Stateless session security:** Short-lived access tokens held in React memory (`useRef`), rotated `HttpOnly` `SameSite=Lax` refresh cookies hashed with SHA-256 in PostgreSQL.
+- **Idempotent workers:** Deterministic BullMQ `jobId`s and `notification_logs` keyed by unique `idempotency_key` prevent duplicate sends across retries.
 
-## Local Development Quick Start
+For Mermaid diagrams (state machine, waitlist cascade sequence, 14-table ERD, container topology) and the full `/api/v1` endpoint table, see [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md).
+
+## Getting Started
 
 ### Prerequisites
-- Node.js >= 22
-- pnpm >= 10 (`pnpm@12.26.0` configured via `packageManager`)
+- Node.js `>= 22`
+- pnpm `>= 10` (`pnpm@12.26.0` configured via `packageManager`)
 - Docker and Docker Compose
 
-### 1. Configure environment variables and local infrastructure
+### Setup
 
-```bash
-cp .env.example .env
-pnpm infra:up
-```
+1. **Configure environment variables and start local infrastructure** (PostgreSQL `5434`, Redis `6380`, Mailpit `1025`/`8025`):
 
-Local services started by `docker-compose.yml`:
-- **PostgreSQL 16:** `localhost:5434`
-- **Redis 7:** `localhost:6380`
-- **Mailpit (SMTP + dev webmail):** port `1025` (SMTP) / `8025` (UI)
+   ```bash
+   cp .env.example .env
+   pnpm infra:up
+   ```
 
-### 2. Install dependencies, migrate, and seed demo data
+2. **Install dependencies, apply migrations, and seed demo data:**
 
-```bash
-pnpm install
-pnpm prisma:generate
-pnpm prisma:migrate
-pnpm prisma:seed
-```
+   ```bash
+   pnpm install
+   pnpm prisma:generate
+   pnpm prisma:migrate
+   pnpm prisma:seed
+   ```
 
-### 3. Start API and Web apps
+3. **Run the API and Web apps in watch mode:**
 
-```bash
-pnpm dev
-```
+   ```bash
+   pnpm dev
+   ```
 
-### Local URLs & Demo Credentials
+### Local Endpoints & Demo Credentials
 
-- **Landing page:** `http://localhost:3000`
-- **Business onboarding:** `http://localhost:3000/register`
-- **Staff login:** `http://localhost:3000/login`
-- **Public booking page (demo):** `http://localhost:3000/book/clinica-aura`
-- **API healthcheck:** `http://localhost:3001/api/v1/health`
-- **Mailpit inbox (dev only):** `http://localhost:8025`
-- **Demo owner credentials:** `owner@clinica-aura.test` / `AuraDemo2026!`
+| Resource | URL / Value |
+| :--- | :--- |
+| Landing page & ROI calculator | `http://localhost:3000` |
+| Business onboarding | `http://localhost:3000/register` |
+| Staff login | `http://localhost:3000/login` |
+| Public booking (demo) | `http://localhost:3000/book/clinica-aura` |
+| API healthcheck | `http://localhost:3001/api/v1/health` |
+| Mailpit webmail (dev only) | `http://localhost:8025` |
+| Demo `OWNER` login | `owner@clinica-aura.test` / `AuraDemo2026!` |
 
----
+> [!NOTE]
+> Email delivery works out of the box locally via Mailpit. To enable interactive Telegram notifications and one-tap `/start <token>` customer pairing, set `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`, and `TELEGRAM_WEBHOOK_SECRET` in `.env`.
 
-## Production Deployment with Docker
+## Deployment
 
-The repository includes multi-stage production Dockerfiles for the API (`apps/api/Dockerfile`, which runs `prisma migrate deploy` on startup) and the Web app (`apps/web/Dockerfile` using Next.js `standalone` output and `API_INTERNAL_URL` for internal SSR traffic across the Docker network).
+The repository provides multi-stage production Dockerfiles for both apps: `apps/api/Dockerfile` runs `prisma migrate deploy` on startup, and `apps/web/Dockerfile` builds Next.js `standalone` output routing SSR requests over `API_INTERNAL_URL`.
 
 ```bash
 JWT_ACCESS_SECRET="replace-with-a-32-plus-character-production-secret" \
   docker compose -f docker-compose.prod.yml up -d --build
 ```
 
-Recommended production environment variables:
-- `JWT_ACCESS_SECRET` (required, minimum 32 characters)
-- `WEB_URL` and `NEXT_PUBLIC_API_URL` matching your public frontend and API origins
-- `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` configured for a production email provider
-- `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`, and `TELEGRAM_WEBHOOK_SECRET` (optional, enables interactive Telegram bot offers, confirmations, and `/start <token>` deep-link customer pairing)
+| Variable | Purpose |
+| :--- | :--- |
+| `JWT_ACCESS_SECRET` | Required signing secret (minimum 32 characters) |
+| `WEB_URL` | Public frontend origin allowed for CORS and generated links |
+| `NEXT_PUBLIC_API_URL` | Public API base URL consumed by browser clients |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` | Outbound production email transport settings |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`, `TELEGRAM_WEBHOOK_SECRET` | Optional Telegram Bot API offers, confirmations, and webhook verification |
 
----
+> [!IMPORTANT]
+> When deploying frontend and backend separately (for example, Vercel + a PaaS host), serve `/api/v1` under the same site origin (via a reverse proxy / Next.js rewrite) or share a parent domain with `Secure` cookies so browsers send the `HttpOnly` `SameSite=Lax` refresh cookie cleanly.
 
-## Commands & Test Suite
+## Scripts & Testing
 
 | Command | Description |
 | :--- | :--- |
-| `pnpm infra:up` | Starts PostgreSQL, Redis, and Mailpit containers for local development |
+| `pnpm infra:up` | Starts PostgreSQL 16, Redis 7, and Mailpit containers for local development |
 | `pnpm infra:down` | Stops local development infrastructure containers |
 | `pnpm dev` | Runs API and Web concurrently in watch mode via Turborepo |
 | `pnpm build` | Builds `@cupoflow/shared`, `@cupoflow/api`, and `@cupoflow/web` |
@@ -242,13 +203,7 @@ Recommended production environment variables:
 | `pnpm test:integration` | Runs all 7 integration suites (13 tests) against real PostgreSQL and Redis |
 | `pnpm prisma:generate` | Generates the Prisma client |
 | `pnpm prisma:migrate` | Applies development database migrations |
-| `pnpm prisma:seed` | Seeds realistic 30-day data for `Clínica Aura Dental & Estética` |
+| `pnpm prisma:seed` | Seeds 30-day data for `Clínica Aura Dental & Estética` |
 | `pnpm format` | Formats source files with Prettier |
 
-Integration tests validate physical overlap enforcement (`23P01` on `EXCLUDE USING gist`), strict `tenant_id` isolation, multi-workspace login and team access controls, past-slot rejection, unified specialist onboarding and isolation, public booking flows, refresh token rotation, financial analytics, and BullMQ waitlist expiration cascades.
-
----
-
-## Technical Architecture
-
-See [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) for a deep dive into the multi-tenant data model, modular monolith boundaries, real-time availability calculation, concurrency protection, asynchronous queues, and Mermaid system diagrams.
+Unit tests cover availability rules, appointment state transitions, phone normalization, and reliability scoring. Integration tests verify physical GiST overlap enforcement (`23P01`), strict `tenant_id` isolation, multi-workspace login, past-slot rejection, unified specialist onboarding and isolation, public booking flows, refresh token rotation, financial analytics, and BullMQ waitlist expiration cascades.

@@ -394,6 +394,169 @@ dialog::backdrop {
   overscroll-behavior: contain;
 }
 
+@keyframes cf-story-scale-y {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes cf-story-scale-x {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes cf-story-card-enter {
+  from {
+    opacity: 0.45;
+    transform: translateY(18px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.cf-story-rail-fill {
+  transform-origin: top;
+  transform: scaleY(calc((var(--cf-active-step, 0) + 1) / 4));
+  background: linear-gradient(
+    to bottom,
+    var(--cf-accent) 0%,
+    var(--cf-solar) 55%,
+    var(--cf-emerald) 100%
+  );
+}
+
+.cf-story-stage-fill {
+  transform-origin: left;
+  transform: scaleX(calc((var(--cf-active-step, 0) + 1) / 4));
+  background: linear-gradient(
+    to right,
+    var(--cf-accent) 0%,
+    var(--cf-solar) 55%,
+    var(--cf-emerald) 100%
+  );
+}
+
+.cf-story-step-progress {
+  transform-origin: left;
+  transform: scaleX(var(--cf-step-fill, 0));
+}
+
+.cf-story-mobile-reveal {
+  opacity: 1;
+  transform: none;
+}
+
+.cf-story-layer {
+  transition: opacity 0.2s ease-out;
+}
+
+.cf-story-ring-progress {
+  transition: stroke-dashoffset 0.2s ease-out;
+}
+
+.cf-story-occupancy-fill {
+  transform-origin: left;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cf-story-layer {
+    transition:
+      opacity 320ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .cf-story-ring-progress {
+    transition: stroke-dashoffset 700ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .cf-story-occupancy-fill {
+    transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .cf-story-candidate {
+    transition:
+      opacity 320ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @supports ((animation-timeline: scroll()) and (animation-range: 0% 100%)) {
+    .cf-story-scope {
+      timeline-scope: --cf-story-tl, --cf-step-1, --cf-step-2, --cf-step-3, --cf-step-4;
+    }
+
+    .cf-story-rail {
+      view-timeline: --cf-story-tl block;
+    }
+
+    .cf-story-step-1 {
+      view-timeline: --cf-step-1 block;
+    }
+
+    .cf-story-step-2 {
+      view-timeline: --cf-step-2 block;
+    }
+
+    .cf-story-step-3 {
+      view-timeline: --cf-step-3 block;
+    }
+
+    .cf-story-step-4 {
+      view-timeline: --cf-step-4 block;
+    }
+
+    .cf-story-rail-fill {
+      animation: cf-story-scale-y auto linear both;
+      animation-timeline: --cf-story-tl;
+      animation-range: cover 20% cover 80%;
+    }
+
+    .cf-story-stage-fill {
+      animation: cf-story-scale-x auto linear both;
+      animation-timeline: --cf-story-tl;
+      animation-range: cover 20% cover 80%;
+    }
+
+    .cf-story-step-progress-1 {
+      animation: cf-story-scale-x auto linear both;
+      animation-timeline: --cf-step-1;
+      animation-range: cover 24% cover 72%;
+    }
+
+    .cf-story-step-progress-2 {
+      animation: cf-story-scale-x auto linear both;
+      animation-timeline: --cf-step-2;
+      animation-range: cover 24% cover 72%;
+    }
+
+    .cf-story-step-progress-3 {
+      animation: cf-story-scale-x auto linear both;
+      animation-timeline: --cf-step-3;
+      animation-range: cover 24% cover 72%;
+    }
+
+    .cf-story-step-progress-4 {
+      animation: cf-story-scale-x auto linear both;
+      animation-timeline: --cf-step-4;
+      animation-range: cover 24% cover 72%;
+    }
+
+    .cf-story-mobile-reveal {
+      animation: cf-story-card-enter auto linear both;
+      animation-timeline: view();
+      animation-range: entry 5% cover 30%;
+    }
+  }
+}
+
 @keyframes cf-logo-draw {
   from {
     stroke-dashoffset: 1;

@@ -14,7 +14,6 @@ The Kinetic Loop pairs two interlocking strokes inside a rounded architectural b
 ```text
 docs/brand/
 ├── USAGE.md
-├── cupoflow-logo-reveal.html          # Standalone animated SVG stroke draw-on reveal
 ├── horizontal/
 │   ├── cupoflow-horizontal-dark.svg   # Full color for dark surfaces
 │   ├── cupoflow-horizontal-light.svg  # Full color for light surfaces
@@ -77,16 +76,17 @@ magick -background none docs/brand/icon/cupoflow-icon-full.svg -resize 512x512 c
 </picture>
 ```
 
-## Animation Specification (`cupoflow-logo-reveal.html`)
+## Animation Specification
+
+Implemented live in `apps/web/src/components/ui/brand-mark.tsx` (`BrandMark`, `HeroLogoReveal`) and `apps/web/src/app/globals.css`:
 
 - **Technique:** Single-technique **SVG Stroke Draw-On** (`pathLength="1"`, `stroke-dasharray: 1`, `stroke-dashoffset: 1 -> 0`) with clipped wordmark entrance.
-- **Duration:** `1.6s` total envelope (`<= 2.5s`), ending on the exact static horizontal lockup geometry.
+- **Duration:** `1.6s` total envelope (`<= 2.5s`) for `HeroLogoReveal`, ending on the exact static horizontal lockup geometry.
   - `0.00s - 0.85s`: Outer Cobalt C-orbit draws (`cubic-bezier(0.65, 0, 0.35, 1)`).
   - `0.38s - 1.08s`: Inner Solar recovery ribbon draws (`cubic-bezier(0.65, 0, 0.35, 1)`).
-  - `0.98s - 1.24s`: Confirmation node settles (`scale 0 -> 1.04 -> 1`).
+  - `0.98s - 1.24s`: Confirmation node settles (`scale 0 -> 1.06 -> 1`).
   - `0.80s - 1.45s`: `CupoFlow` wordmark slides cleanly out of its clip region (`cubic-bezier(0.22, 1, 0.36, 1)`).
-- **Accessibility:** Honors `@media (prefers-reduced-motion: reduce)` by disabling all animations and rendering the settled final mark immediately.
-- **Deterministic preview:** Supports `?t=<seconds>` (`0` to `1.6`) to freeze any exact frame and `?theme=light` / `?theme=dark` to toggle surfaces.
+- **Accessibility:** Wrapped inside `@media (prefers-reduced-motion: no-preference)` so users who prefer reduced motion see the settled final mark immediately.
 
 ## Incorrect Usage
 

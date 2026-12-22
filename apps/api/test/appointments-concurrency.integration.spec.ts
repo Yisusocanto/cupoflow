@@ -1,5 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { DateTime } from 'luxon';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
@@ -102,16 +103,26 @@ describe('Availability & Appointments Concurrency (integration)', () => {
       .expect(201);
     const customerId = customerRes.body.id as string;
 
+    let nextTuesday = DateTime.now().setZone('America/Bogota').plus({ days: 1 }).startOf('day');
+    while (nextTuesday.weekday !== 2) {
+      nextTuesday = nextTuesday.plus({ days: 1 });
+    }
+    const targetDate = nextTuesday.toFormat('yyyy-MM-dd');
+    const slot0900 = nextTuesday.set({ hour: 9, minute: 0 }).toUTC().toISO() as string;
+    const slot0945 = nextTuesday.set({ hour: 9, minute: 45 }).toUTC().toISO() as string;
+    const slot1000 = nextTuesday.set({ hour: 10, minute: 0 }).toUTC().toISO() as string;
+    const slot1100 = nextTuesday.set({ hour: 11, minute: 0 }).toUTC().toISO() as string;
+
     const availabilityBefore = await request(app.getHttpServer())
       .get('/api/v1/availability')
       .set('Authorization', `Bearer ${tenantA.token}`)
-      .query({ date: '2026-12-15', serviceId })
+      .query({ date: targetDate, serviceId })
       .expect(200);
 
     expect(availabilityBefore.body.specialists).toHaveLength(1);
     const firstSlot = availabilityBefore.body.specialists[0].slots[0];
-    expect(firstSlot.startsAt).toBe('2026-12-15T14:00:00.000Z');
-    expect(firstSlot.blockedEndsAt).toBe('2026-12-15T15:00:00.000Z');
+    expect(firstSlot.startsAt).toBe(slot0900);
+    expect(firstSlot.blockedEndsAt).toBe(slot1000);
 
     const concurrentRequests = Array.from({ length: 20 }, () =>
       request(app.getHttpServer())
@@ -121,7 +132,7 @@ describe('Availability & Appointments Concurrency (integration)', () => {
           specialistId,
           serviceId,
           customerId,
-          startsAt: '2026-12-15T14:00:00.000Z',
+          startsAt: slot0900,
         }),
     );
 
@@ -136,7 +147,7 @@ describe('Availability & Appointments Concurrency (integration)', () => {
       where: {
         tenantId: tenantA.tenantId,
         specialistId,
-        startsAt: new Date('2026-12-15T14:00:00.000Z'),
+        startsAt: new Date(slot0900),
       },
     });
     expect(persistedCount).toBe(1);
@@ -150,7 +161,7 @@ describe('Availability & Appointments Concurrency (integration)', () => {
         specialistId,
         serviceId,
         customerId,
-        startsAt: '2026-12-15T14:45:00.000Z',
+        startsAt: slot0945,
       })
       .expect(409);
 
@@ -161,21 +172,21 @@ describe('Availability & Appointments Concurrency (integration)', () => {
         specialistId,
         serviceId,
         customerId,
-        startsAt: '2026-12-15T15:00:00.000Z',
+        startsAt: slot1000,
       })
       .expect(201);
 
     const availabilityAfter = await request(app.getHttpServer())
       .get('/api/v1/availability')
       .set('Authorization', `Bearer ${tenantA.token}`)
-      .query({ date: '2026-12-15', serviceId })
+      .query({ date: targetDate, serviceId })
       .expect(200);
 
     const remainingStarts = availabilityAfter.body.specialists[0].slots.map(
       (slot: { startsAt: string }) => slot.startsAt,
     );
-    expect(remainingStarts).not.toContain('2026-12-15T14:00:00.000Z');
-    expect(remainingStarts).not.toContain('2026-12-15T15:00:00.000Z');
+    expect(remainingStarts).not.toContain(slot0900);
+    expect(remainingStarts).not.toContain(slot1000);
 
     await request(app.getHttpServer())
       .patch(`/api/v1/appointments/${winningAppointmentId}/status`)
@@ -202,7 +213,7 @@ describe('Availability & Appointments Concurrency (integration)', () => {
         specialistId,
         serviceId,
         customerId,
-        startsAt: '2026-12-15T14:00:00.000Z',
+        startsAt: slot0900,
       })
       .expect(201);
 
@@ -225,7 +236,7 @@ describe('Availability & Appointments Concurrency (integration)', () => {
         specialistId,
         serviceId,
         customerId,
-        startsAt: '2026-12-15T16:00:00.000Z',
+        startsAt: slot1100,
       })
       .expect(404);
   }, 15000);

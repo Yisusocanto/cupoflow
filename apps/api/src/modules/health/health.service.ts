@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { HealthResponse, ServiceStatus } from '@cupoflow/shared';
+import type { HealthResponse, LivenessResponse, ServiceStatus } from '@cupoflow/shared';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
 import { RedisService } from '../../infrastructure/redis/redis.service';
 
@@ -9,6 +9,14 @@ export class HealthService {
     private readonly prisma: PrismaService,
     private readonly redis: RedisService,
   ) {}
+
+  live(): LivenessResponse {
+    return {
+      status: 'ok',
+      timestamp: new Date().toISOString(),
+      uptimeSeconds: Math.floor(process.uptime()),
+    };
+  }
 
   async check(): Promise<HealthResponse> {
     const [dbResult, redisResult] = await Promise.allSettled([

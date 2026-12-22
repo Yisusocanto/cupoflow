@@ -29,6 +29,7 @@ import {
   type AvailabilityResponse,
 } from '@cupoflow/shared';
 import { useAuth } from '@/components/auth/auth-provider';
+import { OnboardingChecklist } from '@/components/dashboard/onboarding-checklist';
 import { CfDatePicker } from '@/components/ui/cf-date-picker';
 import { CfSelect } from '@/components/ui/cf-select';
 import { SkeletonBox, TimelineSkeleton } from '@/components/ui/skeletons';
@@ -582,6 +583,12 @@ export function TimelineBoard() {
           </button>
         ) : null}
       </div>
+
+      <OnboardingChecklist
+        services={services}
+        specialists={specialists}
+        loadingBoard={loading}
+      />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="cf-card rounded-[20px] border border-[var(--cf-border)] p-4.5">

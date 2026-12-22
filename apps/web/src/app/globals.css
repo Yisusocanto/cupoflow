@@ -446,6 +446,76 @@ dialog::backdrop {
   }
 }
 
+[popover].cf-tour-popover {
+  background-color: var(--cf-surface);
+  color: var(--cf-ink);
+  border: 1px solid var(--cf-border-strong);
+  box-shadow: var(--cf-shadow-float);
+  padding: 0;
+  overflow: visible;
+  width: min(340px, calc(100vw - 2rem));
+  max-width: calc(100vw - 2rem);
+}
+
+[popover].cf-tour-popover:not(:popover-open) {
+  display: none;
+}
+
+@supports (position-area: inline-end) {
+  @media (min-width: 1024px) {
+    [popover].cf-tour-popover {
+      inset: auto;
+      margin: 0;
+      margin-left: 14px;
+      position-area: inline-end center;
+      position-try-fallbacks: flip-inline, block-end span-inline-end, block-start span-inline-end;
+    }
+  }
+}
+
+@media (max-width: 1023px) {
+  [popover].cf-tour-popover {
+    position: fixed;
+    inset: auto 1rem 1rem 1rem;
+    margin: 0 auto;
+    width: auto;
+    max-width: 420px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [popover].cf-tour-popover {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+    transition:
+      opacity 0.18s cubic-bezier(0.2, 0, 0, 1),
+      transform 0.18s cubic-bezier(0.2, 0, 0, 1),
+      display 0.18s,
+      overlay 0.18s;
+    transition-behavior: allow-discrete;
+  }
+
+  [popover].cf-tour-popover:popover-open {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  @starting-style {
+    [popover].cf-tour-popover:popover-open {
+      opacity: 0;
+      transform: translateY(6px) scale(0.985);
+    }
+  }
+}
+
+.cf-tour-target-active {
+  position: relative;
+  z-index: 20;
+  box-shadow:
+    0 0 0 2px var(--cf-accent),
+    0 0 0 5px var(--cf-accent-soft);
+}
+
 @keyframes cf-story-scale-y {
   from {
     transform: scaleY(0);

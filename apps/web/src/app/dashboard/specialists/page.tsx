@@ -185,6 +185,32 @@ export default function DashboardSpecialistsPage() {
   }, [loadSpecialistDetails]);
 
   useEffect(() => {
+    if (!canManageSpecialists || loading) {
+      return;
+    }
+    const params = new URLSearchParams(window.location.search);
+    let dirty = false;
+    if (params.get('new') === '1') {
+      createDialogRef.current?.showModal();
+      params.delete('new');
+      dirty = true;
+    }
+    if (params.get('tab') === 'hours') {
+      setActiveTab('hours');
+      params.delete('tab');
+      dirty = true;
+    }
+    if (dirty) {
+      const nextSearch = params.toString();
+      window.history.replaceState(
+        null,
+        '',
+        nextSearch ? `${window.location.pathname}?${nextSearch}` : window.location.pathname,
+      );
+    }
+  }, [canManageSpecialists, loading]);
+
+  useEffect(() => {
     if (!canManageSpecialists && selectedTplId === 'new' && templates.length > 0) {
       const first = templates[0];
       if (first) {

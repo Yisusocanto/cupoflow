@@ -13,6 +13,7 @@ import { ReadOnlyRoleBanner } from '@/components/dashboard/read-only-role-banner
 import { CfSelect } from '@/components/ui/cf-select';
 import { SplitPanelSkeleton } from '@/components/ui/skeletons';
 import { ApiError } from '@/lib/api-client';
+import { markBookingLinkShared } from '@/lib/onboarding';
 
 const INPUT_CLASS =
   'mt-1.5 w-full rounded-xl border border-[var(--cf-border-strong)] bg-[var(--cf-surface)] px-3.5 py-2.5 text-sm text-[var(--cf-ink)] focus:border-[var(--cf-accent)] focus:outline-none disabled:opacity-60';
@@ -37,7 +38,7 @@ const TIMEZONES = [
 ] as const;
 
 export default function DashboardSettingsPage() {
-  const { user, request, refreshSession } = useAuth();
+  const { user, tenant, request, refreshSession } = useAuth();
   const { canManageSettings: canEdit } = getRolePermissions(user?.role);
 
   const [settings, setSettings] = useState<TenantSettingsResponse | null>(null);
@@ -133,6 +134,9 @@ export default function DashboardSettingsPage() {
     }
     try {
       await navigator.clipboard.writeText(publicBookingUrl);
+      if (tenant) {
+        markBookingLinkShared(tenant.id);
+      }
       setCopiedLink(true);
       window.setTimeout(() => setCopiedLink(false), 2000);
     } catch {
@@ -200,6 +204,11 @@ export default function DashboardSettingsPage() {
                 href={`/book/${settings.slug}`}
                 target="_blank"
                 rel="noreferrer"
+                onClick={() => {
+                  if (tenant) {
+                    markBookingLinkShared(tenant.id);
+                  }
+                }}
                 className="inline-flex items-center gap-1.5 rounded-full bg-[var(--cf-ink)] px-4 py-2 text-xs font-medium text-[var(--cf-surface)] hover:opacity-90"
               >
                 <span>Abrir página</span>

@@ -9,6 +9,7 @@ import { CfSelect } from '@/components/ui/cf-select';
 import { AuthCardSkeleton } from '@/components/ui/skeletons';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { ApiError } from '@/lib/api-client';
+import { markJustRegistered } from '@/lib/onboarding';
 import { refreshSessionRequest, registerTenantRequest } from '@/lib/staff-api';
 
 const INPUT_CLASS =
@@ -104,6 +105,7 @@ export default function RegisterPage() {
         email,
         password,
       });
+      markJustRegistered();
       router.push('/dashboard');
       router.refresh();
     } catch (err) {

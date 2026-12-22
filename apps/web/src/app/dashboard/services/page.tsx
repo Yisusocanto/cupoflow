@@ -65,6 +65,29 @@ export default function DashboardServicesPage() {
     void loadServices();
   }, [loadServices]);
 
+  useEffect(() => {
+    if (!canManageServices || loading) {
+      return;
+    }
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('new') === '1') {
+      setEditingId(null);
+      setName('');
+      setDescription('');
+      setDurationMinutes(45);
+      setBufferMinutes(15);
+      setPriceDollars('65');
+      dialogRef.current?.showModal();
+      params.delete('new');
+      const nextSearch = params.toString();
+      window.history.replaceState(
+        null,
+        '',
+        nextSearch ? `${window.location.pathname}?${nextSearch}` : window.location.pathname,
+      );
+    }
+  }, [canManageServices, loading]);
+
   const stats = useMemo(() => {
     const active = services.filter((s) => s.isActive);
     const avgPrice =

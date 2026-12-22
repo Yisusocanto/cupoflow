@@ -1,7 +1,7 @@
 import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Queue, type Job } from 'bullmq';
-import type { EnvConfig } from '../../config/env.schema';
+import { resolveRedisUrl, type EnvConfig } from '../../config/env.schema';
 import {
   createBullConnectionOptions,
   DEMO_RESET_JOB_RUN,
@@ -32,9 +32,10 @@ export class QueuesService implements OnModuleDestroy {
   private readonly demoResetQueue: Queue<ResetDemoTenantJobData>;
 
   constructor(configService: ConfigService<EnvConfig, true>) {
-    const connection = createBullConnectionOptions(
-      configService.get('REDIS_URL', { infer: true }),
-    );
+    const connection = createBullConnectionOptions(resolveRedisUrl(configService), {
+      rejectUnauthorized:
+        configService.get('REDIS_TLS_REJECT_UNAUTHORIZED', { infer: true }) === 'true',
+    });
 
     this.waitlistQueue = new Queue(WAITLIST_QUEUE, {
       connection,

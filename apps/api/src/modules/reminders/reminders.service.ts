@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DateTime } from 'luxon';
-import type { EnvConfig } from '../../config/env.schema';
+import { getPrimaryWebUrl, type EnvConfig } from '../../config/env.schema';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
 import type { ReminderStage } from '../../infrastructure/queues/queue.constants';
 import { QueuesService } from '../../infrastructure/queues/queues.service';
@@ -36,7 +36,7 @@ export class RemindersService {
       return;
     }
 
-    const webUrl = this.configService.get('WEB_URL', { infer: true });
+    const webUrl = getPrimaryWebUrl(this.configService.get('WEB_URL', { infer: true }));
     const manageUrl = `${webUrl}/manage/${appointment.publicToken}`;
     const localTime = DateTime.fromJSDate(appointment.startsAt, {
       zone: appointment.tenant.timezone,

@@ -1,7 +1,7 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Worker, type Job } from 'bullmq';
-import type { EnvConfig } from '../../config/env.schema';
+import { resolveRedisUrl, type EnvConfig } from '../../config/env.schema';
 import {
   createBullConnectionOptions,
   DEMO_RESET_JOB_RUN,
@@ -44,9 +44,10 @@ export class DemoResetWorker implements OnModuleInit, OnModuleDestroy {
     const cronPattern = this.configService.get('DEMO_RESET_CRON', { infer: true });
     const timezone = this.configService.get('DEMO_RESET_TIMEZONE', { infer: true });
 
-    const connection = createBullConnectionOptions(
-      this.configService.get('REDIS_URL', { infer: true }),
-    );
+    const connection = createBullConnectionOptions(resolveRedisUrl(this.configService), {
+      rejectUnauthorized:
+        this.configService.get('REDIS_TLS_REJECT_UNAUTHORIZED', { infer: true }) === 'true',
+    });
 
     this.worker = new Worker<ResetDemoTenantJobData>(
       DEMO_RESET_QUEUE,

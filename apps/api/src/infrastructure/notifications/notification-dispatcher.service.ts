@@ -1,10 +1,13 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { DemoPolicyService } from '../database/demo-policy.service';
 import { PrismaService } from '../database/prisma.service';
-import { EmailNotificationAdapter } from './email-notification.adapter';
-import type { NotificationMessage } from './notification-transport.port';
-import { TelegramNotificationAdapter } from './telegram-notification.adapter';
+import {
+  EMAIL_TRANSPORT,
+  TELEGRAM_TRANSPORT,
+  type NotificationMessage,
+  type NotificationTransport,
+} from './notification-transport.port';
 
 @Injectable()
 export class NotificationDispatcherService {
@@ -13,8 +16,8 @@ export class NotificationDispatcherService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly demoPolicy: DemoPolicyService,
-    private readonly emailAdapter: EmailNotificationAdapter,
-    private readonly telegramAdapter: TelegramNotificationAdapter,
+    @Inject(EMAIL_TRANSPORT) private readonly emailTransport: NotificationTransport,
+    @Inject(TELEGRAM_TRANSPORT) private readonly telegramTransport: NotificationTransport,
   ) {}
 
   async dispatch(message: NotificationMessage): Promise<{ skipped: boolean }> {
@@ -80,7 +83,7 @@ export class NotificationDispatcherService {
 
     try {
       const transport =
-        message.channel === 'EMAIL' ? this.emailAdapter : this.telegramAdapter;
+        message.channel === 'EMAIL' ? this.emailTransport : this.telegramTransport;
       const result = await transport.send(message);
 
       await this.prisma.notificationLog.update({

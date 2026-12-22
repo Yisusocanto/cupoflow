@@ -120,22 +120,26 @@ export class AuthController {
 
   private setRefreshCookie(response: Response, token: string, expiresAt: Date): void {
     const isProduction = this.configService.get('NODE_ENV', { infer: true }) === 'production';
+    const domain = this.configService.get('COOKIE_DOMAIN', { infer: true });
     response.cookie(REFRESH_COOKIE_NAME, token, {
       httpOnly: true,
       sameSite: 'lax',
       secure: isProduction,
       path: REFRESH_COOKIE_PATH,
       expires: expiresAt,
+      ...(domain ? { domain } : {}),
     });
   }
 
   private clearRefreshCookie(response: Response): void {
     const isProduction = this.configService.get('NODE_ENV', { infer: true }) === 'production';
+    const domain = this.configService.get('COOKIE_DOMAIN', { infer: true });
     response.clearCookie(REFRESH_COOKIE_NAME, {
       httpOnly: true,
       sameSite: 'lax',
       secure: isProduction,
       path: REFRESH_COOKIE_PATH,
+      ...(domain ? { domain } : {}),
     });
   }
 }

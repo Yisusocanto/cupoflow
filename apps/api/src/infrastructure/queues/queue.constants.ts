@@ -53,16 +53,22 @@ export interface ResetDemoTenantJobData {
   tenantSlug: string;
 }
 
-export function createBullConnectionOptions(redisUrl: string): ConnectionOptions {
+export function createBullConnectionOptions(
+  redisUrl: string,
+  options?: { rejectUnauthorized?: boolean },
+): ConnectionOptions {
   const parsed = new URL(redisUrl);
   const dbPath = parsed.pathname.replace('/', '').trim();
   const dbNumber = dbPath.length > 0 ? Number(dbPath) : undefined;
+  const isTls = parsed.protocol === 'rediss:';
 
   return {
     host: parsed.hostname || 'localhost',
     port: parsed.port ? Number(parsed.port) : 6379,
+    ...(parsed.username ? { username: decodeURIComponent(parsed.username) } : {}),
     ...(parsed.password ? { password: decodeURIComponent(parsed.password) } : {}),
     ...(dbNumber !== undefined && !Number.isNaN(dbNumber) ? { db: dbNumber } : {}),
+    ...(isTls ? { tls: { rejectUnauthorized: options?.rejectUnauthorized ?? false } } : {}),
     maxRetriesPerRequest: null,
   };
 }

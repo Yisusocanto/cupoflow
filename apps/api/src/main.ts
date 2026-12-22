@@ -10,8 +10,9 @@ async function bootstrap(): Promise<void> {
   configureApp(app);
 
   const config = app.get(ConfigService<EnvConfig, true>);
-  const port = config.get('API_PORT', { infer: true });
-  await app.listen(port);
+  const port =
+    config.get('PORT', { infer: true }) ?? config.get('API_PORT', { infer: true }) ?? 3001;
+  await app.listen(port, '0.0.0.0');
   Logger.log(`API listening on port ${port}`, 'Bootstrap');
 }
 

@@ -9,17 +9,24 @@ import type {
 } from './notification-transport.port';
 
 @Injectable()
-export class EmailNotificationAdapter implements NotificationTransport {
+export class SmtpEmailAdapter implements NotificationTransport {
   readonly channel = 'EMAIL' as const;
   private readonly transporter: Transporter;
   private readonly fromAddress: string;
 
   constructor(configService: ConfigService<EnvConfig, true>) {
-    this.fromAddress = configService.get('SMTP_FROM', { infer: true });
+    this.fromAddress =
+      configService.get('EMAIL_FROM', { infer: true }) ??
+      configService.get('SMTP_FROM', { infer: true });
+
+    const user = configService.get('SMTP_USER', { infer: true });
+    const pass = configService.get('SMTP_PASS', { infer: true });
+
     this.transporter = nodemailer.createTransport({
       host: configService.get('SMTP_HOST', { infer: true }),
       port: configService.get('SMTP_PORT', { infer: true }),
-      secure: false,
+      secure: configService.get('SMTP_SECURE', { infer: true }) === 'true',
+      ...(user && pass ? { auth: { user, pass } } : {}),
     });
   }
 

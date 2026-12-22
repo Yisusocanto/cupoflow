@@ -4,7 +4,7 @@ import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import type { NextFunction, Request, Response } from 'express';
 import { PrismaExceptionFilter } from './common/filters/prisma-exception.filter';
-import type { EnvConfig } from './config/env.schema';
+import { getAllowedCorsOrigins, type EnvConfig } from './config/env.schema';
 
 const SLOW_REQUEST_THRESHOLD_MS = 1000;
 
@@ -57,7 +57,7 @@ export function configureApp(app: INestApplication): void {
   app.setGlobalPrefix('api/v1');
   app.useGlobalFilters(new PrismaExceptionFilter());
   app.enableCors({
-    origin: config.get('WEB_URL', { infer: true }),
+    origin: getAllowedCorsOrigins(config.get('WEB_URL', { infer: true })),
     credentials: true,
   });
   app.enableShutdownHooks();

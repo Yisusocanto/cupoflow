@@ -18,7 +18,7 @@ import type {
   ResetPasswordInput,
 } from '@cupoflow/shared';
 import { randomBytes } from 'node:crypto';
-import type { EnvConfig } from '../../config/env.schema';
+import { getPrimaryWebUrl, type EnvConfig } from '../../config/env.schema';
 import { DemoPolicyService } from '../../infrastructure/database/demo-policy.service';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
 import { QueuesService } from '../../infrastructure/queues/queues.service';
@@ -231,7 +231,7 @@ export class AuthService {
     }
 
     const ttlMinutes = this.configService.get('PASSWORD_RESET_EXPIRES_MINUTES', { infer: true });
-    const webUrl = this.configService.get('WEB_URL', { infer: true }).replace(/\/+$/, '');
+    const webUrl = getPrimaryWebUrl(this.configService.get('WEB_URL', { infer: true }));
     const now = new Date();
     const expiresAt = new Date(now.getTime() + ttlMinutes * 60_000);
 

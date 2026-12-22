@@ -14,7 +14,7 @@ import {
 } from '@cupoflow/shared';
 import { DateTime } from 'luxon';
 import { isExclusionViolationError } from '../../../common/filters/prisma-exception.filter';
-import type { EnvConfig } from '../../../config/env.schema';
+import { getPrimaryWebUrl, type EnvConfig } from '../../../config/env.schema';
 import { PrismaService } from '../../../infrastructure/database/prisma.service';
 import { QueuesService } from '../../../infrastructure/queues/queues.service';
 import {
@@ -631,7 +631,7 @@ export class WaitlistEngineService {
     telegramChatId: string | null;
     customerPhone: string;
   }): Promise<void> {
-    const webUrl = this.configService.get('WEB_URL', { infer: true });
+    const webUrl = getPrimaryWebUrl(this.configService.get('WEB_URL', { infer: true }));
     const claimUrl = `${webUrl}/claim/${params.claimToken}`;
     const localTime = DateTime.fromJSDate(params.startsAt, { zone: params.timezone }).toFormat(
       'dd/MM/yyyy HH:mm',

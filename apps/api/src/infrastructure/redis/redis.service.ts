@@ -1,17 +1,20 @@
 import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import Redis from 'ioredis';
-import type { EnvConfig } from '../../config/env.schema';
+import { resolveRedisUrl, type EnvConfig } from '../../config/env.schema';
 
 @Injectable()
 export class RedisService implements OnModuleDestroy {
   private readonly client: Redis;
 
   constructor(configService: ConfigService<EnvConfig, true>) {
-    const redisUrl = configService.get('REDIS_URL', { infer: true });
+    const redisUrl = resolveRedisUrl(configService);
+    const rejectUnauthorized =
+      configService.get('REDIS_TLS_REJECT_UNAUTHORIZED', { infer: true }) === 'true';
     this.client = new Redis(redisUrl, {
       lazyConnect: false,
       maxRetriesPerRequest: 1,
+      ...(redisUrl.startsWith('rediss://') ? { tls: { rejectUnauthorized } } : {}),
     });
   }
 

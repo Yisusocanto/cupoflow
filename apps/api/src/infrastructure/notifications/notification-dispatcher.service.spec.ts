@@ -1,9 +1,7 @@
 import type { DemoPolicyService } from '../database/demo-policy.service';
 import type { PrismaService } from '../database/prisma.service';
-import type { EmailNotificationAdapter } from './email-notification.adapter';
 import { NotificationDispatcherService } from './notification-dispatcher.service';
-import type { NotificationMessage } from './notification-transport.port';
-import type { TelegramNotificationAdapter } from './telegram-notification.adapter';
+import type { NotificationMessage, NotificationTransport } from './notification-transport.port';
 
 describe('NotificationDispatcherService demo lockdown', () => {
   const baseMessage: NotificationMessage = {
@@ -34,20 +32,25 @@ describe('NotificationDispatcherService demo lockdown', () => {
       isDemoSlug: jest.fn((slug: string | null | undefined) => slug === 'clinica-aura'),
     } as unknown as DemoPolicyService;
 
-    const emailAdapter = {
+    const emailTransport: NotificationTransport = {
       channel: 'EMAIL',
       send: jest.fn().mockResolvedValue({ externalId: 'email-123' }),
-    } as unknown as EmailNotificationAdapter;
+    };
 
-    const telegramAdapter = {
+    const telegramTransport: NotificationTransport = {
       channel: 'TELEGRAM',
       send: jest.fn().mockResolvedValue({ externalId: 'tg-123' }),
-    } as unknown as TelegramNotificationAdapter;
+    };
 
     return {
-      dispatcher: new NotificationDispatcherService(prisma, demoPolicy, emailAdapter, telegramAdapter),
-      emailAdapter,
-      telegramAdapter,
+      dispatcher: new NotificationDispatcherService(
+        prisma,
+        demoPolicy,
+        emailTransport,
+        telegramTransport,
+      ),
+      emailTransport,
+      telegramTransport,
       updateMock,
     };
   };
@@ -55,7 +58,7 @@ describe('NotificationDispatcherService demo lockdown', () => {
   it('suppresses outbound email and telegram delivery for the demo tenant', async () => {
     const emailCase = buildDispatcher('clinica-aura');
     await emailCase.dispatcher.dispatch(baseMessage);
-    expect(emailCase.emailAdapter.send).not.toHaveBeenCalled();
+    expect(emailCase.emailTransport.send).not.toHaveBeenCalled();
     expect(emailCase.updateMock).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({ status: 'SENT', externalId: 'demo-suppressed' }),
@@ -64,7 +67,7 @@ describe('NotificationDispatcherService demo lockdown', () => {
 
     const tgCase = buildDispatcher('clinica-aura');
     await tgCase.dispatcher.dispatch({ ...baseMessage, channel: 'TELEGRAM' });
-    expect(tgCase.telegramAdapter.send).not.toHaveBeenCalled();
+    expect(tgCase.telegramTransport.send).not.toHaveBeenCalled();
     expect(tgCase.updateMock).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({ status: 'SENT', externalId: 'demo-suppressed' }),
@@ -73,9 +76,9 @@ describe('NotificationDispatcherService demo lockdown', () => {
   });
 
   it('delivers outbound notifications normally for non-demo tenants', async () => {
-    const { dispatcher, emailAdapter, updateMock } = buildDispatcher('clinica-real');
+    const { dispatcher, emailTransport, updateMock } = buildDispatcher('clinica-real');
     await dispatcher.dispatch(baseMessage);
-    expect(emailAdapter.send).toHaveBeenCalledTimes(1);
+    expect(emailTransport.send).toHaveBeenCalledTimes(1);
     expect(updateMock).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({ status: 'SENT', externalId: 'email-123' }),

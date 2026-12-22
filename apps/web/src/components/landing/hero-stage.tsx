@@ -234,6 +234,12 @@ export function HeroStage() {
       <div className="relative mx-auto max-w-7xl px-5 sm:px-8">
         <div className="grid items-end gap-8 lg:grid-cols-[1.35fr_1fr] lg:gap-14">
           <div className="space-y-5">
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="inline-flex items-center gap-2 rounded-full border border-[var(--cf-emerald)]/35 bg-[var(--cf-emerald-soft)] px-3 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-[var(--cf-emerald)]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[var(--cf-emerald)]" />
+                Beta Pública · Acceso Anticipado
+              </span>
+            </div>
             <button
               type="button"
               onClick={() => setLogoReplayKey((prev) => prev + 1)}

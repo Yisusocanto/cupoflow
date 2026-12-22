@@ -9,7 +9,9 @@ import {
   type FormEvent,
 } from 'react';
 import { Plus, Search, Trash2, X } from 'lucide-react';
+import { getRolePermissions } from '@cupoflow/shared';
 import { useAuth } from '@/components/auth/auth-provider';
+import { ReadOnlyRoleBanner } from '@/components/dashboard/read-only-role-banner';
 import { SkeletonBox } from '@/components/ui/skeletons';
 import { ApiError } from '@/lib/api-client';
 import { formatCurrency } from '@/lib/format';
@@ -72,11 +74,11 @@ interface CustomOverrideDraft {
 }
 
 const INPUT_CLASS =
-  'mt-1.5 w-full rounded-xl border border-[var(--cf-border-strong)] bg-[var(--cf-surface)] px-3 py-2 text-sm text-[var(--cf-ink)] focus:border-[var(--cf-accent)] focus:outline-none';
+  'mt-1.5 w-full rounded-xl border border-[var(--cf-border-strong)] bg-[var(--cf-surface)] px-3 py-2 text-sm text-[var(--cf-ink)] focus:border-[var(--cf-accent)] focus:outline-none disabled:cursor-not-allowed disabled:opacity-60';
 
 export default function DashboardSpecialistsPage() {
   const { user, request } = useAuth();
-  const canEditCatalog = user?.role === 'OWNER' || user?.role === 'ADMIN';
+  const { canManageSpecialists } = getRolePermissions(user?.role);
 
   const [section, setSection] = useState<PageSection>('specialists');
   const [specialists, setSpecialists] = useState<StaffSpecialist[]>([]);
@@ -179,6 +181,18 @@ export default function DashboardSpecialistsPage() {
     void loadSpecialistDetails();
   }, [loadSpecialistDetails]);
 
+  useEffect(() => {
+    if (!canManageSpecialists && selectedTplId === 'new' && templates.length > 0) {
+      const first = templates[0];
+      if (first) {
+        setSelectedTplId(first.id);
+        setTplName(first.name);
+        setTplDescription(first.description ?? '');
+        setTplBlocks(first.blocks.map((b) => ({ ...b })));
+      }
+    }
+  }, [canManageSpecialists, selectedTplId, templates]);
+
   const selectedSpecialist = useMemo(
     () => specialists.find((item) => item.id === selectedId) ?? null,
     [selectedId, specialists],
@@ -235,6 +249,9 @@ export default function DashboardSpecialistsPage() {
 
   const handleCreateSpecialist = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!canManageSpecialists) {
+      return;
+    }
     setSaving(true);
     setError(null);
     setFeedback(null);
@@ -281,7 +298,7 @@ export default function DashboardSpecialistsPage() {
 
   const handleSaveSpecialistAccount = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!selectedSpecialist || !canEditCatalog) {
+    if (!selectedSpecialist || !canManageSpecialists) {
       return;
     }
     setSaving(true);
@@ -312,7 +329,7 @@ export default function DashboardSpecialistsPage() {
 
   const handleSaveProfile = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!selectedSpecialist) {
+    if (!selectedSpecialist || !canManageSpecialists) {
       return;
     }
     setSaving(true);
@@ -338,7 +355,7 @@ export default function DashboardSpecialistsPage() {
   };
 
   const toggleServiceAssignment = async (serviceId: string, assigned: boolean) => {
-    if (!selectedSpecialist) {
+    if (!selectedSpecialist || !canManageSpecialists) {
       return;
     }
     setError(null);
@@ -361,7 +378,7 @@ export default function DashboardSpecialistsPage() {
   };
 
   const saveServiceOverrides = async (serviceId: string) => {
-    if (!selectedSpecialist) {
+    if (!selectedSpecialist || !canManageSpecialists) {
       return;
     }
     const draft = overrideDrafts[serviceId];
@@ -400,17 +417,23 @@ export default function DashboardSpecialistsPage() {
   };
 
   const applyStandardSchedule = () => {
+    if (!canManageSpecialists) {
+      return;
+    }
     setWorkingHours(buildStandardBlocks());
     setFeedback('Jornada estándar L–S cargada. Pulsa "Guardar horarios" para confirmar.');
   };
 
   const copyMondayToWeekdays = () => {
+    if (!canManageSpecialists) {
+      return;
+    }
     setWorkingHours((prev) => copyMondayIntoWeekdays(prev));
     setFeedback('Horario del lunes copiado de martes a viernes. Pulsa "Guardar horarios".');
   };
 
   const handleApplySavedTemplateToSpecialist = async () => {
-    if (!selectedSpecialist || !selectedTemplateToApply) {
+    if (!selectedSpecialist || !selectedTemplateToApply || !canManageSpecialists) {
       return;
     }
     setSaving(true);
@@ -448,7 +471,7 @@ export default function DashboardSpecialistsPage() {
 
   const handleSaveTemplate = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!canEditCatalog) {
+    if (!canManageSpecialists) {
       return;
     }
     setSaving(true);
@@ -486,6 +509,9 @@ export default function DashboardSpecialistsPage() {
   };
 
   const handleDeleteTemplate = async (id: string) => {
+    if (!canManageSpecialists) {
+      return;
+    }
     setSaving(true);
     setError(null);
     setFeedback(null);
@@ -523,7 +549,7 @@ export default function DashboardSpecialistsPage() {
   };
 
   const saveWorkingHours = async () => {
-    if (!selectedSpecialist) {
+    if (!selectedSpecialist || !canManageSpecialists) {
       return;
     }
     setSaving(true);
@@ -545,7 +571,7 @@ export default function DashboardSpecialistsPage() {
 
   const handleCreateTimeOff = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!selectedSpecialist || !timeOffStart || !timeOffEnd) {
+    if (!selectedSpecialist || !timeOffStart || !timeOffEnd || !canManageSpecialists) {
       return;
     }
     setSaving(true);
@@ -574,6 +600,9 @@ export default function DashboardSpecialistsPage() {
   };
 
   const deleteTimeOff = async (id: string) => {
+    if (!canManageSpecialists) {
+      return;
+    }
     try {
       await request(`/time-off-blocks/${id}`, { method: 'DELETE' });
       await loadSpecialistDetails();
@@ -621,7 +650,7 @@ export default function DashboardSpecialistsPage() {
             </button>
           </div>
 
-          {canEditCatalog && section === 'specialists' ? (
+          {canManageSpecialists && section === 'specialists' ? (
             <button
               type="button"
               onClick={() => createDialogRef.current?.showModal()}
@@ -633,6 +662,10 @@ export default function DashboardSpecialistsPage() {
           ) : null}
         </div>
       </div>
+
+      {!canManageSpecialists ? (
+        <ReadOnlyRoleBanner message="Modo consulta: puedes revisar especialistas, servicios asignados, horarios, plantillas y bloqueos, pero solo el propietario o un administrador puede modificarlos." />
+      ) : null}
 
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="cf-card rounded-[20px] border border-[var(--cf-border)] p-4.5">
@@ -674,9 +707,14 @@ export default function DashboardSpecialistsPage() {
       ) : null}
 
       {section === 'templates' ? (
+        !canManageSpecialists && templates.length === 0 ? (
+          <div className="cf-plate rounded-[22px] border border-[var(--cf-border)] p-10 text-center text-sm text-[var(--cf-ink-2)]">
+            Aún no hay plantillas de horario configuradas para este negocio.
+          </div>
+        ) : (
         <div className="grid gap-6 lg:grid-cols-[290px_minmax(0,1fr)]">
           <div className="cf-card h-fit space-y-3 rounded-[20px] border border-[var(--cf-border)] p-4">
-            {canEditCatalog ? (
+            {canManageSpecialists ? (
               <button
                 type="button"
                 onClick={() => selectTemplateForEdit('new')}
@@ -726,11 +764,15 @@ export default function DashboardSpecialistsPage() {
               <div>
                 <span className="cf-kicker">Horario reutilizable</span>
                 <h2 className="mt-1 font-display text-xl font-semibold text-[var(--cf-ink)]">
-                  {selectedTplId === 'new' ? 'Crear plantilla semanal' : `Editar: ${tplName}`}
+                  {selectedTplId === 'new'
+                    ? 'Crear plantilla semanal'
+                    : canManageSpecialists
+                      ? `Editar: ${tplName}`
+                      : tplName}
                 </h2>
               </div>
 
-              {selectedTplId !== 'new' && canEditCatalog ? (
+              {selectedTplId !== 'new' && canManageSpecialists ? (
                 <button
                   type="button"
                   disabled={saving}
@@ -751,7 +793,7 @@ export default function DashboardSpecialistsPage() {
                   type="text"
                   required
                   minLength={2}
-                  disabled={!canEditCatalog}
+                  disabled={!canManageSpecialists}
                   value={tplName}
                   onChange={(event) => setTplName(event.target.value)}
                   placeholder="Ej. Turno completo Lunes–Sábado"
@@ -764,7 +806,7 @@ export default function DashboardSpecialistsPage() {
                 </label>
                 <input
                   type="text"
-                  disabled={!canEditCatalog}
+                  disabled={!canManageSpecialists}
                   value={tplDescription}
                   onChange={(event) => setTplDescription(event.target.value)}
                   placeholder="Para jornada diurna estándar"
@@ -773,26 +815,24 @@ export default function DashboardSpecialistsPage() {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  disabled={!canEditCatalog}
-                  onClick={() => setTplBlocks(buildStandardBlocks())}
-                  className="rounded-full border border-[var(--cf-border-strong)] bg-[var(--cf-surface-2)] px-3.5 py-1.5 font-mono text-xs text-[var(--cf-ink)]"
-                >
-                  Jornada estándar L–S
-                </button>
-                <button
-                  type="button"
-                  disabled={!canEditCatalog}
-                  onClick={() => setTplBlocks((prev) => copyMondayIntoWeekdays(prev))}
-                  className="rounded-full border border-[var(--cf-border-strong)] bg-[var(--cf-surface-2)] px-3.5 py-1.5 font-mono text-xs text-[var(--cf-ink)]"
-                >
-                  Copiar Lunes a Mar–Vie
-                </button>
-              </div>
-              {canEditCatalog ? (
+            {canManageSpecialists ? (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setTplBlocks(buildStandardBlocks())}
+                    className="rounded-full border border-[var(--cf-border-strong)] bg-[var(--cf-surface-2)] px-3.5 py-1.5 font-mono text-xs text-[var(--cf-ink)]"
+                  >
+                    Jornada estándar L–S
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTplBlocks((prev) => copyMondayIntoWeekdays(prev))}
+                    className="rounded-full border border-[var(--cf-border-strong)] bg-[var(--cf-surface-2)] px-3.5 py-1.5 font-mono text-xs text-[var(--cf-ink)]"
+                  >
+                    Copiar Lunes a Mar–Vie
+                  </button>
+                </div>
                 <button
                   type="submit"
                   disabled={saving}
@@ -800,8 +840,8 @@ export default function DashboardSpecialistsPage() {
                 >
                   {saving ? 'Guardando...' : 'Guardar plantilla'}
                 </button>
-              ) : null}
-            </div>
+              </div>
+            ) : null}
 
             <div className="space-y-2.5">
               {WEEK_DAYS.map((day) => {
@@ -822,43 +862,41 @@ export default function DashboardSpecialistsPage() {
                       {dayEntries.length === 0 ? (
                         <span className="font-mono text-xs text-[var(--cf-ink-3)]">Día libre</span>
                       ) : (
-                        dayEntries.map(({ block, index }) => (
-                          <div
-                            key={index}
-                            className="flex items-center gap-1.5 rounded-xl border border-[var(--cf-border-strong)] bg-[var(--cf-surface)] px-2.5 py-1.5"
-                          >
-                            <input
-                              type="time"
-                              disabled={!canEditCatalog}
-                              value={block.startLocalTime}
-                              onChange={(event) =>
-                                setTplBlocks((prev) =>
-                                  prev.map((item, idx) =>
-                                    idx === index
-                                      ? { ...item, startLocalTime: event.target.value }
-                                      : item,
-                                  ),
-                                )
-                              }
-                              className="bg-transparent font-mono text-xs text-[var(--cf-ink)] tabular-nums focus:outline-none"
-                            />
-                            <span className="text-xs text-[var(--cf-ink-3)]">–</span>
-                            <input
-                              type="time"
-                              disabled={!canEditCatalog}
-                              value={block.endLocalTime}
-                              onChange={(event) =>
-                                setTplBlocks((prev) =>
-                                  prev.map((item, idx) =>
-                                    idx === index
-                                      ? { ...item, endLocalTime: event.target.value }
-                                      : item,
-                                  ),
-                                )
-                              }
-                              className="bg-transparent font-mono text-xs text-[var(--cf-ink)] tabular-nums focus:outline-none"
-                            />
-                            {canEditCatalog ? (
+                        dayEntries.map(({ block, index }) =>
+                          canManageSpecialists ? (
+                            <div
+                              key={index}
+                              className="flex items-center gap-1.5 rounded-xl border border-[var(--cf-border-strong)] bg-[var(--cf-surface)] px-2.5 py-1.5"
+                            >
+                              <input
+                                type="time"
+                                value={block.startLocalTime}
+                                onChange={(event) =>
+                                  setTplBlocks((prev) =>
+                                    prev.map((item, idx) =>
+                                      idx === index
+                                        ? { ...item, startLocalTime: event.target.value }
+                                        : item,
+                                    ),
+                                  )
+                                }
+                                className="bg-transparent font-mono text-xs text-[var(--cf-ink)] tabular-nums focus:outline-none"
+                              />
+                              <span className="text-xs text-[var(--cf-ink-3)]">–</span>
+                              <input
+                                type="time"
+                                value={block.endLocalTime}
+                                onChange={(event) =>
+                                  setTplBlocks((prev) =>
+                                    prev.map((item, idx) =>
+                                      idx === index
+                                        ? { ...item, endLocalTime: event.target.value }
+                                        : item,
+                                    ),
+                                  )
+                                }
+                                className="bg-transparent font-mono text-xs text-[var(--cf-ink)] tabular-nums focus:outline-none"
+                              />
                               <button
                                 type="button"
                                 aria-label="Eliminar bloque de plantilla"
@@ -869,13 +907,20 @@ export default function DashboardSpecialistsPage() {
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
                               </button>
-                            ) : null}
-                          </div>
-                        ))
+                            </div>
+                          ) : (
+                            <span
+                              key={index}
+                              className="inline-flex items-center rounded-xl border border-[var(--cf-border-strong)] bg-[var(--cf-surface)] px-3 py-1.5 font-mono text-xs text-[var(--cf-ink)] tabular-nums"
+                            >
+                              {block.startLocalTime} – {block.endLocalTime}
+                            </span>
+                          ),
+                        )
                       )}
                     </div>
 
-                    {canEditCatalog ? (
+                    {canManageSpecialists ? (
                       <button
                         type="button"
                         onClick={() =>
@@ -895,6 +940,7 @@ export default function DashboardSpecialistsPage() {
             </div>
           </form>
         </div>
+        )
       ) : (
         <div className="grid gap-6 lg:grid-cols-[290px_minmax(0,1fr)]">
         <div className="cf-card h-fit rounded-[20px] border border-[var(--cf-border)] p-4">
@@ -1012,6 +1058,7 @@ export default function DashboardSpecialistsPage() {
                         type="text"
                         required
                         minLength={2}
+                        disabled={!canManageSpecialists}
                         value={editName}
                         onChange={(event) => setEditName(event.target.value)}
                         className={INPUT_CLASS}
@@ -1027,6 +1074,7 @@ export default function DashboardSpecialistsPage() {
                       <input
                         id="edit-spec-title"
                         type="text"
+                        disabled={!canManageSpecialists}
                         value={editTitle}
                         onChange={(event) => setEditTitle(event.target.value)}
                         placeholder="Ej. Barbero senior / Especialista"
@@ -1044,10 +1092,11 @@ export default function DashboardSpecialistsPage() {
                         <button
                           key={hex}
                           type="button"
+                          disabled={!canManageSpecialists}
                           aria-label={`Color ${hex}`}
                           onClick={() => setEditColor(hex)}
                           style={{ backgroundColor: hex }}
-                          className={`h-7 w-7 rounded-full border-2 transition ${
+                          className={`h-7 w-7 rounded-full border-2 transition disabled:cursor-not-allowed disabled:opacity-60 ${
                             editColor.toUpperCase() === hex.toUpperCase()
                               ? 'scale-110 border-[var(--cf-ink)]'
                               : 'border-transparent'
@@ -1056,33 +1105,41 @@ export default function DashboardSpecialistsPage() {
                       ))}
                       <input
                         type="color"
+                        disabled={!canManageSpecialists}
                         aria-label="Color personalizado"
                         value={editColor}
                         onChange={(event) => setEditColor(event.target.value)}
-                        className="h-8 w-11 cursor-pointer rounded-lg border border-[var(--cf-border-strong)] bg-transparent"
+                        className="h-8 w-11 cursor-pointer rounded-lg border border-[var(--cf-border-strong)] bg-transparent disabled:cursor-not-allowed disabled:opacity-60"
                       />
                     </div>
                   </div>
 
-                  <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-[var(--cf-border)] bg-[var(--cf-surface-2)]/70 px-4 py-3 text-sm">
+                  <label
+                    className={`flex items-center gap-2.5 rounded-xl border border-[var(--cf-border)] bg-[var(--cf-surface-2)]/70 px-4 py-3 text-sm ${
+                      canManageSpecialists ? 'cursor-pointer' : 'cursor-not-allowed opacity-75'
+                    }`}
+                  >
                     <input
                       type="checkbox"
+                      disabled={!canManageSpecialists}
                       checked={editActive}
                       onChange={(event) => setEditActive(event.target.checked)}
                     />
                     <span>Especialista activo y disponible en agenda pública</span>
                   </label>
 
-                  <button
-                    type="submit"
-                    disabled={saving}
-                    className="rounded-full bg-[var(--cf-accent)] px-6 py-2.5 text-xs font-medium text-[var(--cf-accent-ink)] shadow-[var(--cf-shadow-rest)] transition hover:brightness-110 disabled:opacity-60"
-                  >
-                    {saving ? 'Guardando...' : 'Guardar perfil'}
-                  </button>
+                  {canManageSpecialists ? (
+                    <button
+                      type="submit"
+                      disabled={saving}
+                      className="rounded-full bg-[var(--cf-accent)] px-6 py-2.5 text-xs font-medium text-[var(--cf-accent-ink)] shadow-[var(--cf-shadow-rest)] transition hover:brightness-110 disabled:opacity-60"
+                    >
+                      {saving ? 'Guardando...' : 'Guardar perfil'}
+                    </button>
+                  ) : null}
                 </form>
 
-                {canEditCatalog ? (
+                {canManageSpecialists ? (
                   <form
                     onSubmit={handleSaveSpecialistAccount}
                     className="space-y-4 border-t border-dashed border-[var(--cf-border-strong)] pt-6"
@@ -1175,118 +1232,153 @@ export default function DashboardSpecialistsPage() {
                     (item) => item.serviceId === service.id,
                   );
                   const assigned = Boolean(link);
-                  const draft = overrideDrafts[service.id] ?? {
-                    duration: '',
-                    buffer: '',
-                    priceDollars: '',
-                  };
+                      const draft = overrideDrafts[service.id] ?? {
+                        duration: '',
+                        buffer: '',
+                        priceDollars: '',
+                      };
+                      const hasCustomOverride = Boolean(
+                        draft.duration || draft.buffer || draft.priceDollars,
+                      );
 
-                  return (
-                    <div
-                      key={service.id}
-                      className={`rounded-2xl border p-4 transition ${
-                        assigned
-                          ? 'border-[var(--cf-accent)]/40 bg-[var(--cf-accent-soft)]/35'
-                          : 'border-[var(--cf-border)] bg-[var(--cf-surface-2)]/50'
-                      }`}
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-3">
-                        <label className="flex cursor-pointer items-center gap-3">
-                          <input
-                            type="checkbox"
-                            checked={assigned}
-                            onChange={() => toggleServiceAssignment(service.id, assigned)}
-                          />
-                          <div>
-                            <p className="text-sm font-semibold text-[var(--cf-ink)]">
-                              {service.name}
-                            </p>
-                            <p className="font-mono text-[11px] text-[var(--cf-ink-3)] tabular-nums">
-                              Base: {service.durationMinutes} min + {service.bufferMinutes} min ·{' '}
-                              {formatCurrency(service.priceCents, service.currency)}
-                            </p>
+                      return (
+                        <div
+                          key={service.id}
+                          className={`rounded-2xl border p-4 transition ${
+                            assigned
+                              ? 'border-[var(--cf-accent)]/40 bg-[var(--cf-accent-soft)]/35'
+                              : 'border-[var(--cf-border)] bg-[var(--cf-surface-2)]/50'
+                          }`}
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-3">
+                            {canManageSpecialists ? (
+                              <label className="flex cursor-pointer items-center gap-3">
+                                <input
+                                  type="checkbox"
+                                  checked={assigned}
+                                  onChange={() => toggleServiceAssignment(service.id, assigned)}
+                                />
+                                <div>
+                                  <p className="text-sm font-semibold text-[var(--cf-ink)]">
+                                    {service.name}
+                                  </p>
+                                  <p className="font-mono text-[11px] text-[var(--cf-ink-3)] tabular-nums">
+                                    Base: {service.durationMinutes} min + {service.bufferMinutes} min ·{' '}
+                                    {formatCurrency(service.priceCents, service.currency)}
+                                  </p>
+                                </div>
+                              </label>
+                            ) : (
+                              <div className="flex w-full flex-wrap items-center justify-between gap-3">
+                                <div>
+                                  <p className="text-sm font-semibold text-[var(--cf-ink)]">
+                                    {service.name}
+                                  </p>
+                                  <p className="font-mono text-[11px] text-[var(--cf-ink-3)] tabular-nums">
+                                    Base: {service.durationMinutes} min + {service.bufferMinutes} min ·{' '}
+                                    {formatCurrency(service.priceCents, service.currency)}
+                                  </p>
+                                </div>
+                                <span
+                                  className={`rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-medium ${
+                                    assigned
+                                      ? 'border-[var(--cf-emerald)]/35 bg-[var(--cf-emerald-soft)] text-[var(--cf-emerald)]'
+                                      : 'border-[var(--cf-border)] bg-[var(--cf-surface)] text-[var(--cf-ink-3)]'
+                                  }`}
+                                >
+                                  {assigned ? 'Asignado' : 'No asignado'}
+                                </span>
+                              </div>
+                            )}
                           </div>
-                        </label>
-                      </div>
 
-                      {assigned ? (
-                        <div className="mt-3 grid gap-3 border-t border-dashed border-[var(--cf-border-strong)] pt-3 sm:grid-cols-4 sm:items-end">
-                          <div>
-                            <label className="block font-mono text-[10px] uppercase text-[var(--cf-ink-2)]">
-                              Duración custom (min)
-                            </label>
-                            <input
-                              type="number"
-                              min={5}
-                              max={480}
-                              value={draft.duration}
-                              onChange={(event) =>
-                                setOverrideDrafts((prev) => ({
-                                  ...prev,
-                                  [service.id]: { ...draft, duration: event.target.value },
-                                }))
-                              }
-                              placeholder={String(service.durationMinutes)}
-                              className={`${INPUT_CLASS} font-mono text-xs tabular-nums`}
-                            />
-                          </div>
-                          <div>
-                            <label className="block font-mono text-[10px] uppercase text-[var(--cf-ink-2)]">
-                              Prep. custom (min)
-                            </label>
-                            <input
-                              type="number"
-                              min={0}
-                              max={120}
-                              value={draft.buffer}
-                              onChange={(event) =>
-                                setOverrideDrafts((prev) => ({
-                                  ...prev,
-                                  [service.id]: { ...draft, buffer: event.target.value },
-                                }))
-                              }
-                              placeholder={String(service.bufferMinutes)}
-                              className={`${INPUT_CLASS} font-mono text-xs tabular-nums`}
-                            />
-                          </div>
-                          <div>
-                            <label className="block font-mono text-[10px] uppercase text-[var(--cf-ink-2)]">
-                              Tarifa custom (USD)
-                            </label>
-                            <input
-                              type="number"
-                              min={0}
-                              step="0.01"
-                              value={draft.priceDollars}
-                              onChange={(event) =>
-                                setOverrideDrafts((prev) => ({
-                                  ...prev,
-                                  [service.id]: { ...draft, priceDollars: event.target.value },
-                                }))
-                              }
-                              placeholder={String(service.priceCents / 100)}
-                              className={`${INPUT_CLASS} font-mono text-xs tabular-nums`}
-                            />
-                          </div>
-                          <button
-                            type="button"
-                            disabled={saving}
-                            onClick={() => void saveServiceOverrides(service.id)}
-                            className="h-9.5 rounded-full border border-[var(--cf-border-strong)] bg-[var(--cf-surface)] px-4 text-xs font-medium text-[var(--cf-ink)] hover:border-[var(--cf-accent)] disabled:opacity-60"
-                          >
-                            Aplicar ajuste
-                          </button>
+                          {assigned && (canManageSpecialists || hasCustomOverride) ? (
+                            <div
+                              className={`mt-3 grid gap-3 border-t border-dashed border-[var(--cf-border-strong)] pt-3 sm:items-end ${
+                                canManageSpecialists ? 'sm:grid-cols-4' : 'sm:grid-cols-3'
+                              }`}
+                            >
+                              <div>
+                                <label className="block font-mono text-[10px] uppercase text-[var(--cf-ink-2)]">
+                                  Duración custom (min)
+                                </label>
+                                <input
+                                  type="number"
+                                  min={5}
+                                  max={480}
+                                  disabled={!canManageSpecialists}
+                                  value={draft.duration}
+                                  onChange={(event) =>
+                                    setOverrideDrafts((prev) => ({
+                                      ...prev,
+                                      [service.id]: { ...draft, duration: event.target.value },
+                                    }))
+                                  }
+                                  placeholder={String(service.durationMinutes)}
+                                  className={`${INPUT_CLASS} font-mono text-xs tabular-nums`}
+                                />
+                              </div>
+                              <div>
+                                <label className="block font-mono text-[10px] uppercase text-[var(--cf-ink-2)]">
+                                  Prep. custom (min)
+                                </label>
+                                <input
+                                  type="number"
+                                  min={0}
+                                  max={120}
+                                  disabled={!canManageSpecialists}
+                                  value={draft.buffer}
+                                  onChange={(event) =>
+                                    setOverrideDrafts((prev) => ({
+                                      ...prev,
+                                      [service.id]: { ...draft, buffer: event.target.value },
+                                    }))
+                                  }
+                                  placeholder={String(service.bufferMinutes)}
+                                  className={`${INPUT_CLASS} font-mono text-xs tabular-nums`}
+                                />
+                              </div>
+                              <div>
+                                <label className="block font-mono text-[10px] uppercase text-[var(--cf-ink-2)]">
+                                  Tarifa custom (USD)
+                                </label>
+                                <input
+                                  type="number"
+                                  min={0}
+                                  step="0.01"
+                                  disabled={!canManageSpecialists}
+                                  value={draft.priceDollars}
+                                  onChange={(event) =>
+                                    setOverrideDrafts((prev) => ({
+                                      ...prev,
+                                      [service.id]: { ...draft, priceDollars: event.target.value },
+                                    }))
+                                  }
+                                  placeholder={String(service.priceCents / 100)}
+                                  className={`${INPUT_CLASS} font-mono text-xs tabular-nums`}
+                                />
+                              </div>
+                              {canManageSpecialists ? (
+                                <button
+                                  type="button"
+                                  disabled={saving}
+                                  onClick={() => void saveServiceOverrides(service.id)}
+                                  className="h-9.5 rounded-full border border-[var(--cf-border-strong)] bg-[var(--cf-surface)] px-4 text-xs font-medium text-[var(--cf-ink)] hover:border-[var(--cf-accent)] disabled:opacity-60"
+                                >
+                                  Aplicar ajuste
+                                </button>
+                              ) : null}
+                            </div>
+                          ) : null}
                         </div>
-                      ) : null}
-                    </div>
-                  );
+                      );
                 })}
               </div>
             ) : null}
 
             {activeTab === 'hours' ? (
               <div className="mt-6 space-y-4">
-                {templates.length > 0 && canEditCatalog ? (
+                {templates.length > 0 && canManageSpecialists ? (
                   <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--cf-border)] bg-[var(--cf-surface-2)]/70 p-3.5">
                     <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                       <span className="font-mono text-[11px] uppercase text-[var(--cf-ink-2)]">
@@ -1315,33 +1407,35 @@ export default function DashboardSpecialistsPage() {
                   </div>
                 ) : null}
 
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex flex-wrap gap-2">
+                {canManageSpecialists ? (
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={applyStandardSchedule}
+                        className="rounded-full border border-[var(--cf-border-strong)] bg-[var(--cf-surface-2)] px-3.5 py-1.5 font-mono text-xs text-[var(--cf-ink)] hover:bg-[var(--cf-surface)]"
+                      >
+                        Jornada estándar L–S
+                      </button>
+                      <button
+                        type="button"
+                        onClick={copyMondayToWeekdays}
+                        className="rounded-full border border-[var(--cf-border-strong)] bg-[var(--cf-surface-2)] px-3.5 py-1.5 font-mono text-xs text-[var(--cf-ink)] hover:bg-[var(--cf-surface)]"
+                      >
+                        Copiar Lunes a Mar–Vie
+                      </button>
+                    </div>
+
                     <button
                       type="button"
-                      onClick={applyStandardSchedule}
-                      className="rounded-full border border-[var(--cf-border-strong)] bg-[var(--cf-surface-2)] px-3.5 py-1.5 font-mono text-xs text-[var(--cf-ink)] hover:bg-[var(--cf-surface)]"
+                      disabled={saving}
+                      onClick={saveWorkingHours}
+                      className="rounded-full bg-[var(--cf-accent)] px-5 py-2 text-xs font-medium text-[var(--cf-accent-ink)] shadow-[var(--cf-shadow-rest)] transition hover:brightness-110 disabled:opacity-60"
                     >
-                      Jornada estándar L–S
-                    </button>
-                    <button
-                      type="button"
-                      onClick={copyMondayToWeekdays}
-                      className="rounded-full border border-[var(--cf-border-strong)] bg-[var(--cf-surface-2)] px-3.5 py-1.5 font-mono text-xs text-[var(--cf-ink)] hover:bg-[var(--cf-surface)]"
-                    >
-                      Copiar Lunes a Mar–Vie
+                      {saving ? 'Guardando...' : 'Guardar horarios'}
                     </button>
                   </div>
-
-                  <button
-                    type="button"
-                    disabled={saving}
-                    onClick={saveWorkingHours}
-                    className="rounded-full bg-[var(--cf-accent)] px-5 py-2 text-xs font-medium text-[var(--cf-accent-ink)] shadow-[var(--cf-shadow-rest)] transition hover:brightness-110 disabled:opacity-60"
-                  >
-                    {saving ? 'Guardando...' : 'Guardar horarios'}
-                  </button>
-                </div>
+                ) : null}
 
                 <div className="space-y-2.5">
                   {WEEK_DAYS.map((day) => {
@@ -1364,48 +1458,59 @@ export default function DashboardSpecialistsPage() {
                               Día libre
                             </span>
                           ) : (
-                            dayEntries.map(({ block, index }) => (
-                              <div
-                                key={index}
-                                className="flex items-center gap-1.5 rounded-xl border border-[var(--cf-border-strong)] bg-[var(--cf-surface)] px-2.5 py-1.5"
-                              >
-                                <input
-                                  type="time"
-                                  value={block.startLocalTime}
-                                  onChange={(event) =>
-                                    updateWorkingBlock(index, 'startLocalTime', event.target.value)
-                                  }
-                                  className="bg-transparent font-mono text-xs text-[var(--cf-ink)] tabular-nums focus:outline-none"
-                                />
-                                <span className="text-xs text-[var(--cf-ink-3)]">–</span>
-                                <input
-                                  type="time"
-                                  value={block.endLocalTime}
-                                  onChange={(event) =>
-                                    updateWorkingBlock(index, 'endLocalTime', event.target.value)
-                                  }
-                                  className="bg-transparent font-mono text-xs text-[var(--cf-ink)] tabular-nums focus:outline-none"
-                                />
-                                <button
-                                  type="button"
-                                  aria-label="Eliminar bloque horario"
-                                  onClick={() => removeWorkingBlock(index)}
-                                  className="ml-1 text-[var(--cf-ink-3)] hover:text-[var(--cf-danger)]"
+                            dayEntries.map(({ block, index }) =>
+                              canManageSpecialists ? (
+                                <div
+                                  key={index}
+                                  className="flex items-center gap-1.5 rounded-xl border border-[var(--cf-border-strong)] bg-[var(--cf-surface)] px-2.5 py-1.5"
                                 >
-                                  <Trash2 className="h-3.5 w-3.5" />
-                                </button>
-                              </div>
-                            ))
+                                  <input
+                                    type="time"
+                                    value={block.startLocalTime}
+                                    onChange={(event) =>
+                                      updateWorkingBlock(index, 'startLocalTime', event.target.value)
+                                    }
+                                    className="bg-transparent font-mono text-xs text-[var(--cf-ink)] tabular-nums focus:outline-none"
+                                  />
+                                  <span className="text-xs text-[var(--cf-ink-3)]">–</span>
+                                  <input
+                                    type="time"
+                                    value={block.endLocalTime}
+                                    onChange={(event) =>
+                                      updateWorkingBlock(index, 'endLocalTime', event.target.value)
+                                    }
+                                    className="bg-transparent font-mono text-xs text-[var(--cf-ink)] tabular-nums focus:outline-none"
+                                  />
+                                  <button
+                                    type="button"
+                                    aria-label="Eliminar bloque horario"
+                                    onClick={() => removeWorkingBlock(index)}
+                                    className="ml-1 text-[var(--cf-ink-3)] hover:text-[var(--cf-danger)]"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </button>
+                                </div>
+                              ) : (
+                                <span
+                                  key={index}
+                                  className="inline-flex items-center rounded-xl border border-[var(--cf-border-strong)] bg-[var(--cf-surface)] px-3 py-1.5 font-mono text-xs text-[var(--cf-ink)] tabular-nums"
+                                >
+                                  {block.startLocalTime} – {block.endLocalTime}
+                                </span>
+                              ),
+                            )
                           )}
                         </div>
 
-                        <button
-                          type="button"
-                          onClick={() => addWorkingBlock(day.dayOfWeek)}
-                          className="rounded-full border border-[var(--cf-border)] bg-[var(--cf-surface)] px-3 py-1 font-mono text-xs font-medium text-[var(--cf-ink)] hover:border-[var(--cf-border-strong)]"
-                        >
-                          + Bloque
-                        </button>
+                        {canManageSpecialists ? (
+                          <button
+                            type="button"
+                            onClick={() => addWorkingBlock(day.dayOfWeek)}
+                            className="rounded-full border border-[var(--cf-border)] bg-[var(--cf-surface)] px-3 py-1 font-mono text-xs font-medium text-[var(--cf-ink)] hover:border-[var(--cf-border-strong)]"
+                          >
+                            + Bloque
+                          </button>
+                        ) : null}
                       </div>
                     );
                   })}
@@ -1415,59 +1520,61 @@ export default function DashboardSpecialistsPage() {
 
             {activeTab === 'timeoff' ? (
               <div className="mt-6 space-y-5">
-                <form onSubmit={handleCreateTimeOff} className="grid gap-3 sm:grid-cols-3">
-                  <div>
-                    <label className="block font-mono text-[10px] uppercase text-[var(--cf-ink-2)]">
-                      Inicio
+                {canManageSpecialists ? (
+                  <form onSubmit={handleCreateTimeOff} className="grid gap-3 sm:grid-cols-3">
+                    <div>
+                      <label className="block font-mono text-[10px] uppercase text-[var(--cf-ink-2)]">
+                        Inicio
+                      </label>
+                      <input
+                        type="datetime-local"
+                        required
+                        value={timeOffStart}
+                        onChange={(event) => setTimeOffStart(event.target.value)}
+                        className={`${INPUT_CLASS} font-mono text-xs tabular-nums`}
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-mono text-[10px] uppercase text-[var(--cf-ink-2)]">
+                        Fin
+                      </label>
+                      <input
+                        type="datetime-local"
+                        required
+                        value={timeOffEnd}
+                        onChange={(event) => setTimeOffEnd(event.target.value)}
+                        className={`${INPUT_CLASS} font-mono text-xs tabular-nums`}
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-mono text-[10px] uppercase text-[var(--cf-ink-2)]">
+                        Motivo
+                      </label>
+                      <input
+                        type="text"
+                        value={timeOffReason}
+                        onChange={(event) => setTimeOffReason(event.target.value)}
+                        placeholder="Capacitación, feriado..."
+                        className={`${INPUT_CLASS} text-xs`}
+                      />
+                    </div>
+                    <label className="flex items-center gap-2 text-xs text-[var(--cf-ink-2)] sm:col-span-2">
+                      <input
+                        type="checkbox"
+                        checked={timeOffGlobal}
+                        onChange={(event) => setTimeOffGlobal(event.target.checked)}
+                      />
+                      Aplica a todo el negocio
                     </label>
-                    <input
-                      type="datetime-local"
-                      required
-                      value={timeOffStart}
-                      onChange={(event) => setTimeOffStart(event.target.value)}
-                      className={`${INPUT_CLASS} font-mono text-xs tabular-nums`}
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-mono text-[10px] uppercase text-[var(--cf-ink-2)]">
-                      Fin
-                    </label>
-                    <input
-                      type="datetime-local"
-                      required
-                      value={timeOffEnd}
-                      onChange={(event) => setTimeOffEnd(event.target.value)}
-                      className={`${INPUT_CLASS} font-mono text-xs tabular-nums`}
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-mono text-[10px] uppercase text-[var(--cf-ink-2)]">
-                      Motivo
-                    </label>
-                    <input
-                      type="text"
-                      value={timeOffReason}
-                      onChange={(event) => setTimeOffReason(event.target.value)}
-                      placeholder="Capacitación, feriado..."
-                      className={`${INPUT_CLASS} text-xs`}
-                    />
-                  </div>
-                  <label className="flex items-center gap-2 text-xs text-[var(--cf-ink-2)] sm:col-span-2">
-                    <input
-                      type="checkbox"
-                      checked={timeOffGlobal}
-                      onChange={(event) => setTimeOffGlobal(event.target.checked)}
-                    />
-                    Aplica a todo el negocio
-                  </label>
-                  <button
-                    type="submit"
-                    disabled={saving}
-                    className="rounded-full bg-[var(--cf-ink)] px-4 py-2 text-xs font-medium text-[var(--cf-surface)] hover:opacity-90"
-                  >
-                    Registrar bloqueo
-                  </button>
-                </form>
+                    <button
+                      type="submit"
+                      disabled={saving}
+                      className="rounded-full bg-[var(--cf-ink)] px-4 py-2 text-xs font-medium text-[var(--cf-surface)] hover:opacity-90"
+                    >
+                      Registrar bloqueo
+                    </button>
+                  </form>
+                ) : null}
 
                 <div className="space-y-2">
                   {timeOffBlocks.length === 0 ? (
@@ -1488,13 +1595,15 @@ export default function DashboardSpecialistsPage() {
                             {block.reason ? ` · ${block.reason}` : ''}
                           </span>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => deleteTimeOff(block.id)}
-                          className="font-mono text-[var(--cf-danger)] hover:underline"
-                        >
-                          Eliminar
-                        </button>
+                        {canManageSpecialists ? (
+                          <button
+                            type="button"
+                            onClick={() => deleteTimeOff(block.id)}
+                            className="font-mono text-[var(--cf-danger)] hover:underline"
+                          >
+                            Eliminar
+                          </button>
+                        ) : null}
                       </div>
                     ))
                   )}
@@ -1506,12 +1615,13 @@ export default function DashboardSpecialistsPage() {
         </div>
       )}
 
-      <dialog
-        ref={createDialogRef}
-        closedby="any"
-        aria-labelledby="create-spec-title"
-        className="m-auto w-full max-w-md rounded-[22px] border border-[var(--cf-border-strong)] p-6"
-      >
+      {canManageSpecialists ? (
+        <dialog
+          ref={createDialogRef}
+          closedby="any"
+          aria-labelledby="create-spec-title"
+          className="m-auto w-full max-w-md rounded-[22px] border border-[var(--cf-border-strong)] p-6"
+        >
         <div className="flex items-center justify-between border-b border-[var(--cf-border)] pb-4">
           <h2 id="create-spec-title" className="font-display text-lg font-semibold text-[var(--cf-ink)]">
             Nuevo especialista
@@ -1673,7 +1783,8 @@ export default function DashboardSpecialistsPage() {
             </button>
           </div>
         </form>
-      </dialog>
+        </dialog>
+      ) : null}
     </div>
   );
 }

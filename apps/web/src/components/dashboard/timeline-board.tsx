@@ -24,6 +24,7 @@ import {
 import {
   ALLOWED_APPOINTMENT_TRANSITIONS,
   availabilityResponseSchema,
+  getRolePermissions,
   type AppointmentStatus,
   type AvailabilityResponse,
 } from '@cupoflow/shared';
@@ -102,8 +103,9 @@ function getLocalDateKey(isoString: string, timezone: string): string {
 
 export function TimelineBoard() {
   const { user, tenant, request } = useAuth();
-  const isSpecialist = user?.role === 'SPECIALIST';
-  const canManageAppointments = !isSpecialist;
+  const permissions = getRolePermissions(user?.role);
+  const isSpecialist = permissions.isSpecialistOnly;
+  const canManageAppointments = permissions.canManageAppointments;
   const timezone = tenant?.timezone ?? 'America/Caracas';
   const currency = tenant?.currency ?? 'USD';
   const todayInZone = useMemo(() => getTodayDateInZone(timezone), [timezone]);

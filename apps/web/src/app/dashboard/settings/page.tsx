@@ -2,12 +2,14 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { Check, Copy, ExternalLink, Lock } from 'lucide-react';
+import { Check, Copy, ExternalLink } from 'lucide-react';
 import {
+  getRolePermissions,
   tenantSettingsResponseSchema,
   type TenantSettingsResponse,
 } from '@cupoflow/shared';
 import { useAuth } from '@/components/auth/auth-provider';
+import { ReadOnlyRoleBanner } from '@/components/dashboard/read-only-role-banner';
 import { SplitPanelSkeleton } from '@/components/ui/skeletons';
 import { ApiError } from '@/lib/api-client';
 
@@ -35,7 +37,7 @@ const TIMEZONES = [
 
 export default function DashboardSettingsPage() {
   const { user, request, refreshSession } = useAuth();
-  const canEdit = user?.role === 'OWNER' || user?.role === 'ADMIN';
+  const { canManageSettings: canEdit } = getRolePermissions(user?.role);
 
   const [settings, setSettings] = useState<TenantSettingsResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -206,12 +208,7 @@ export default function DashboardSettingsPage() {
           </section>
 
           {!canEdit ? (
-            <div className="flex items-center gap-2 rounded-2xl border border-[var(--cf-border)] bg-[var(--cf-surface-2)] p-4 text-xs text-[var(--cf-ink-2)]">
-              <Lock className="h-4 w-4 shrink-0" />
-              <span>
-                Solo usuarios con rol OWNER o ADMIN pueden modificar estas reglas globales.
-              </span>
-            </div>
+            <ReadOnlyRoleBanner message="Modo consulta: solo el propietario o un administrador puede modificar estas reglas globales." />
           ) : null}
 
           <form

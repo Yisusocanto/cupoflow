@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import {
   analyticsOverviewResponseSchema,
+  getRolePermissions,
   type AnalyticsOverviewResponse,
   type DailyAnalyticsPoint,
 } from '@cupoflow/shared';
@@ -35,7 +36,7 @@ function formatShortDate(isoDate: string): string {
 
 export function AnalyticsView() {
   const { user, request } = useAuth();
-  const isSpecialist = user?.role === 'SPECIALIST';
+  const { isSpecialistOnly: isSpecialist, canViewAllAnalytics } = getRolePermissions(user?.role);
   const [days, setDays] = useState<number>(30);
   const [data, setData] = useState<AnalyticsOverviewResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -571,7 +572,7 @@ export function AnalyticsView() {
                   </div>
                 </div>
 
-                {!isSpecialist && data.summary.atRiskCustomersCount > 0 ? (
+                {canViewAllAnalytics && data.summary.atRiskCustomersCount > 0 ? (
                   <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--cf-solar)]/35 bg-[var(--cf-solar-soft)] p-3.5 text-xs">
                     <div className="flex items-center gap-2 text-[var(--cf-ink)]">
                       <AlertTriangle className="h-4 w-4 shrink-0 text-[var(--cf-solar)]" />

@@ -9,7 +9,9 @@ import {
   type FormEvent,
 } from 'react';
 import { Pencil, Plus, Search, X } from 'lucide-react';
+import { getRolePermissions } from '@cupoflow/shared';
 import { useAuth } from '@/components/auth/auth-provider';
+import { ReadOnlyRoleBanner } from '@/components/dashboard/read-only-role-banner';
 import { SkeletonBox } from '@/components/ui/skeletons';
 import { ApiError } from '@/lib/api-client';
 import { formatCurrency } from '@/lib/format';
@@ -21,7 +23,8 @@ const INPUT_CLASS =
   'mt-1.5 w-full rounded-xl border border-[var(--cf-border-strong)] bg-[var(--cf-surface)] px-3 py-2 text-sm text-[var(--cf-ink)] focus:border-[var(--cf-accent)] focus:outline-none';
 
 export default function DashboardServicesPage() {
-  const { tenant, request } = useAuth();
+  const { user, tenant, request } = useAuth();
+  const { canManageServices } = getRolePermissions(user?.role);
   const currency = tenant?.currency ?? 'USD';
 
   const [services, setServices] = useState<StaffService[]>([]);
@@ -110,6 +113,9 @@ export default function DashboardServicesPage() {
   }, [search, services, statusFilter]);
 
   const openCreateModal = () => {
+    if (!canManageServices) {
+      return;
+    }
     setEditingId(null);
     setName('');
     setDescription('');
@@ -120,6 +126,9 @@ export default function DashboardServicesPage() {
   };
 
   const openEditModal = (service: StaffService) => {
+    if (!canManageServices) {
+      return;
+    }
     setEditingId(service.id);
     setName(service.name);
     setDescription(service.description ?? '');
@@ -131,6 +140,9 @@ export default function DashboardServicesPage() {
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!canManageServices) {
+      return;
+    }
     setSaving(true);
     setError(null);
     setFeedback(null);
@@ -173,6 +185,9 @@ export default function DashboardServicesPage() {
   };
 
   const toggleActive = async (service: StaffService) => {
+    if (!canManageServices) {
+      return;
+    }
     try {
       await request(`/services/${service.id}`, {
         method: 'PATCH',
@@ -197,15 +212,21 @@ export default function DashboardServicesPage() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={openCreateModal}
-          className="inline-flex items-center gap-1.5 rounded-full bg-[var(--cf-accent)] px-5 py-2.5 text-xs font-medium text-[var(--cf-accent-ink)] shadow-[var(--cf-shadow-rest)] transition hover:brightness-110"
-        >
-          <Plus className="h-4 w-4" />
-          <span>Nuevo servicio</span>
-        </button>
+        {canManageServices ? (
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className="inline-flex items-center gap-1.5 rounded-full bg-[var(--cf-accent)] px-5 py-2.5 text-xs font-medium text-[var(--cf-accent-ink)] shadow-[var(--cf-shadow-rest)] transition hover:brightness-110"
+          >
+            <Plus className="h-4 w-4" />
+            <span>Nuevo servicio</span>
+          </button>
+        ) : null}
       </div>
+
+      {!canManageServices ? (
+        <ReadOnlyRoleBanner message="Modo consulta: puedes revisar servicios, tiempos y tarifas, pero solo el propietario o un administrador puede crear, editar o pausar servicios." />
+      ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="cf-card rounded-[20px] border border-[var(--cf-border)] p-4.5">
@@ -311,7 +332,9 @@ export default function DashboardServicesPage() {
                 <th className="px-4 py-3 font-medium">Cobertura</th>
                 <th className="px-4 py-3 font-medium">Tarifa base</th>
                 <th className="px-4 py-3 font-medium">Estado</th>
-                <th className="px-4 py-3 text-right font-medium">Acciones</th>
+                {canManageServices ? (
+                  <th className="px-4 py-3 text-right font-medium">Acciones</th>
+                ) : null}
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--cf-border)]">
@@ -336,28 +359,42 @@ export default function DashboardServicesPage() {
                     {formatCurrency(service.priceCents, service.currency)}
                   </td>
                   <td className="px-4 py-3.5">
-                    <button
-                      type="button"
-                      onClick={() => toggleActive(service)}
-                      className={`rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-medium ${
-                        service.isActive
-                          ? 'border-[var(--cf-emerald)]/35 bg-[var(--cf-emerald-soft)] text-[var(--cf-emerald)]'
-                          : 'border-[var(--cf-border)] bg-[var(--cf-surface-2)] text-[var(--cf-ink-3)]'
-                      }`}
-                    >
-                      {service.isActive ? 'Activo' : 'Inactivo'}
-                    </button>
+                    {canManageServices ? (
+                      <button
+                        type="button"
+                        onClick={() => toggleActive(service)}
+                        className={`rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-medium ${
+                          service.isActive
+                            ? 'border-[var(--cf-emerald)]/35 bg-[var(--cf-emerald-soft)] text-[var(--cf-emerald)]'
+                            : 'border-[var(--cf-border)] bg-[var(--cf-surface-2)] text-[var(--cf-ink-3)]'
+                        }`}
+                      >
+                        {service.isActive ? 'Activo' : 'Inactivo'}
+                      </button>
+                    ) : (
+                      <span
+                        className={`inline-flex rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-medium ${
+                          service.isActive
+                            ? 'border-[var(--cf-emerald)]/35 bg-[var(--cf-emerald-soft)] text-[var(--cf-emerald)]'
+                            : 'border-[var(--cf-border)] bg-[var(--cf-surface-2)] text-[var(--cf-ink-3)]'
+                        }`}
+                      >
+                        {service.isActive ? 'Activo' : 'Inactivo'}
+                      </span>
+                    )}
                   </td>
-                  <td className="px-4 py-3.5 text-right">
-                    <button
-                      type="button"
-                      onClick={() => openEditModal(service)}
-                      className="inline-flex items-center gap-1 rounded-full border border-[var(--cf-border)] bg-[var(--cf-surface-2)] px-3 py-1 font-mono text-[11px] font-medium text-[var(--cf-ink)] hover:border-[var(--cf-accent)]"
-                    >
-                      <Pencil className="h-3 w-3" />
-                      <span>Editar</span>
-                    </button>
-                  </td>
+                  {canManageServices ? (
+                    <td className="px-4 py-3.5 text-right">
+                      <button
+                        type="button"
+                        onClick={() => openEditModal(service)}
+                        className="inline-flex items-center gap-1 rounded-full border border-[var(--cf-border)] bg-[var(--cf-surface-2)] px-3 py-1 font-mono text-[11px] font-medium text-[var(--cf-ink)] hover:border-[var(--cf-accent)]"
+                      >
+                        <Pencil className="h-3 w-3" />
+                        <span>Editar</span>
+                      </button>
+                    </td>
+                  ) : null}
                 </tr>
               ))}
             </tbody>
@@ -365,12 +402,13 @@ export default function DashboardServicesPage() {
         )}
       </div>
 
-      <dialog
-        ref={dialogRef}
-        closedby="any"
-        aria-labelledby="service-modal-title"
-        className="m-auto w-full max-w-md rounded-[22px] border border-[var(--cf-border-strong)] p-6"
-      >
+      {canManageServices ? (
+        <dialog
+          ref={dialogRef}
+          closedby="any"
+          aria-labelledby="service-modal-title"
+          className="m-auto w-full max-w-md rounded-[22px] border border-[var(--cf-border-strong)] p-6"
+        >
         <div className="flex items-center justify-between border-b border-[var(--cf-border)] pb-4">
           <h2
             id="service-modal-title"
@@ -497,7 +535,8 @@ export default function DashboardServicesPage() {
             </button>
           </div>
         </form>
-      </dialog>
+        </dialog>
+      ) : null}
     </div>
   );
 }

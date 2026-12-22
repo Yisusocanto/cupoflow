@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { Lock, Pencil, Plus, ShieldCheck, X } from 'lucide-react';
-import type { StaffAssignableRole } from '@cupoflow/shared';
+import { getRolePermissions, type StaffAssignableRole } from '@cupoflow/shared';
 import { useAuth } from '@/components/auth/auth-provider';
 import { SkeletonBox } from '@/components/ui/skeletons';
 import { ApiError } from '@/lib/api-client';
@@ -44,7 +44,7 @@ const ROLE_META: Record<
 
 export default function DashboardTeamPage() {
   const { user, request } = useAuth();
-  const canManage = user?.role === 'OWNER' || user?.role === 'ADMIN';
+  const { canManageTeam: canManage } = getRolePermissions(user?.role);
 
   const [members, setMembers] = useState<StaffUserItem[]>([]);
   const [loading, setLoading] = useState(true);

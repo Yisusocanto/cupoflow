@@ -16,6 +16,7 @@ import {
   Users,
   UserSquare2,
 } from 'lucide-react';
+import { formatRoleLabel, getRolePermissions } from '@cupoflow/shared';
 import { useAuth } from '@/components/auth/auth-provider';
 import { BrandMark } from '@/components/ui/brand-mark';
 import { DashboardPageSkeleton } from '@/components/ui/skeletons';
@@ -65,11 +66,11 @@ export function DashboardShell({ children }: { children: ReactNode }) {
     return <DashboardPageSkeleton />;
   }
 
-  const isSpecialist = user.role === 'SPECIALIST';
-  const canManageTeam = user.role === 'OWNER' || user.role === 'ADMIN';
+  const permissions = getRolePermissions(user.role);
+  const isSpecialist = permissions.isSpecialistOnly;
   const visibleNavItems = isSpecialist
     ? SPECIALIST_NAV_ITEMS
-    : NAV_ITEMS.filter((item) => !item.adminOnly || canManageTeam);
+    : NAV_ITEMS.filter((item) => !item.adminOnly || permissions.canManageTeam);
 
   const handleLogout = async () => {
     await logout();
@@ -77,14 +78,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   };
 
   const isDemoTenant = tenant.slug === 'clinica-aura';
-  const roleLabel =
-    user.role === 'OWNER'
-      ? 'Dueña'
-      : user.role === 'RECEPTIONIST'
-        ? 'Recepción'
-        : user.role === 'ADMIN'
-          ? 'Admin'
-          : 'Especialista';
+  const roleLabel = formatRoleLabel(user.role);
 
   return (
     <div className="min-h-screen bg-[var(--cf-bg)] text-[var(--cf-ink)] lg:grid lg:grid-cols-[260px_minmax(0,1fr)]">
@@ -145,7 +139,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
           <div className="px-1">
             <p className="truncate text-xs font-semibold text-[var(--cf-ink)]">{user.fullName}</p>
-            <p className="truncate font-mono text-[11px] text-[var(--cf-ink-3)]">{user.role}</p>
+            <p className="truncate font-mono text-[11px] text-[var(--cf-ink-3)]">{roleLabel}</p>
           </div>
 
           <button

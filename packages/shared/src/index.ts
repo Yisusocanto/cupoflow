@@ -1,5 +1,6 @@
 export * from './domain/phone';
 export * from './domain/reliability-score';
+export * from './domain/role-permissions';
 export * from './enums/domain.enums';
 export * from './state-machines/appointment.transitions';
 export * from './schemas/analytics.schema';

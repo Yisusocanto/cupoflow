@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { BrandMark } from '@/components/ui/brand-mark';
+import { SUPPORT_EMAIL } from '@/lib/legal';
 
 export function CurtainFooter() {
   return (
@@ -33,7 +34,7 @@ export function CurtainFooter() {
           </div>
         </div>
 
-        <div className="grid gap-10 pb-14 lg:grid-cols-[1.2fr_1fr_1fr]">
+        <div className="grid gap-10 pb-14 lg:grid-cols-[1.2fr_1fr_1fr_1fr]">
           <div className="space-y-4">
             <BrandMark subtitle="Agenda & Recuperación de Turnos" />
             <p className="max-w-sm text-sm leading-relaxed text-[var(--cf-ink-2)]">
@@ -142,10 +143,43 @@ export function CurtainFooter() {
               </li>
             </ul>
           </div>
+
+          <div className="space-y-3 text-sm">
+            <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--cf-ink-3)]">
+              Legal y soporte
+            </p>
+            <ul className="space-y-2.5">
+              <li>
+                <Link
+                  href="/terminos"
+                  className="text-[var(--cf-ink)] transition hover:text-[var(--cf-accent)]"
+                >
+                  Términos de servicio
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/privacidad"
+                  className="text-[var(--cf-ink)] transition hover:text-[var(--cf-accent)]"
+                >
+                  Política de privacidad
+                </Link>
+              </li>
+              <li>
+                <a
+                  href={`mailto:${SUPPORT_EMAIL}`}
+                  className="inline-flex items-center gap-1.5 text-[var(--cf-ink)] transition hover:text-[var(--cf-accent)]"
+                >
+                  <span>Soporte</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" />
+                </a>
+              </li>
+            </ul>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--cf-border)] py-5 font-mono text-[11px] text-[var(--cf-ink-3)]">
-          <span>CupoFlow · Agenda inteligente y recuperación automática</span>
+          <span>CupoFlow · Beta Pública · GNU AGPL-3.0</span>
           <span>America/Caracas · USD</span>
         </div>
 

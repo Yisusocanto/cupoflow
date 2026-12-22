@@ -284,8 +284,8 @@ export default function DemoHubPage() {
               </div>
 
               <p className="font-mono text-[11px] text-[var(--cf-ink-3)]">
-                Sin contraseñas ni formularios · Los datos de prueba se reinician automáticamente
-                cada 24 horas.
+                Sin contraseñas ni formularios · Los datos se reinician cada 24 horas y el envío de
+                correos/Telegram está desactivado. No ingreses teléfonos ni correos reales.
               </p>
             </div>
           </section>

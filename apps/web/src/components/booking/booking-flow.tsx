@@ -702,6 +702,21 @@ export function BookingFlow({ profile }: { profile: PublicTenantProfile }) {
                     <span>{submittingBooking ? 'Registrando reserva...' : 'Confirmar reserva'}</span>
                     <ArrowRight className="h-4 w-4" />
                   </button>
+                  <p className="text-[11px] leading-relaxed text-[var(--cf-ink-3)]">
+                    Tus datos se comparten con{' '}
+                    <span className="font-medium text-[var(--cf-ink-2)]">{tenant.name}</span> para
+                    gestionar tu cita y recordatorios. Evita incluir datos médicos sensibles en las
+                    notas.{' '}
+                    <Link
+                      href="/privacidad"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-[var(--cf-accent)] hover:underline"
+                    >
+                      Política de Privacidad
+                    </Link>
+                    .
+                  </p>
                 </form>
               </section>
             ) : null}
@@ -833,6 +848,19 @@ export function BookingFlow({ profile }: { profile: PublicTenantProfile }) {
                     >
                       {submittingWaitlist ? 'Registrando...' : 'Unirme a la lista de espera'}
                     </button>
+                    <p className="text-[11px] leading-relaxed text-[var(--cf-ink-3)]">
+                      Tus datos se utilizan solo para avisarte si se libera un turno en{' '}
+                      <span className="font-medium text-[var(--cf-ink-2)]">{tenant.name}</span>. Ver{' '}
+                      <Link
+                        href="/privacidad"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-[var(--cf-accent)] hover:underline"
+                      >
+                        Política de Privacidad
+                      </Link>
+                      .
+                    </p>
                   </form>
                 )}
               </section>
@@ -900,8 +928,16 @@ export function BookingFlow({ profile }: { profile: PublicTenantProfile }) {
           </aside>
         </div>
 
-        <footer className="mt-12 border-t border-dashed border-[var(--cf-border-strong)] pt-6 text-center font-mono text-[11px] text-[var(--cf-ink-3)]">
-          Reservas en línea impulsadas por CupoFlow
+        <footer className="mt-12 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-t border-dashed border-[var(--cf-border-strong)] pt-6 text-center font-mono text-[11px] text-[var(--cf-ink-3)]">
+          <span>Reservas en línea impulsadas por CupoFlow</span>
+          <span aria-hidden="true">·</span>
+          <Link href="/privacidad" className="hover:text-[var(--cf-ink)]">
+            Privacidad
+          </Link>
+          <span aria-hidden="true">·</span>
+          <Link href="/terminos" className="hover:text-[var(--cf-ink)]">
+            Términos
+          </Link>
         </footer>
       </main>
     </div>

@@ -55,6 +55,7 @@ export default function RegisterPage() {
   const [ownerFullName, setOwnerFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [acceptedLegal, setAcceptedLegal] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -92,6 +93,10 @@ export default function RegisterPage() {
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!acceptedLegal) {
+      setError('Debes aceptar los Términos de Servicio y la Política de Privacidad para continuar.');
+      return;
+    }
     setSubmitting(true);
     setError(null);
 
@@ -297,6 +302,38 @@ export default function RegisterPage() {
               />
             </div>
           </div>
+
+          <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-[var(--cf-border)] bg-[var(--cf-surface-2)]/70 p-3 text-xs leading-relaxed text-[var(--cf-ink-2)]">
+            <input
+              type="checkbox"
+              required
+              checked={acceptedLegal}
+              onChange={(event) => setAcceptedLegal(event.target.checked)}
+              className="mt-0.5 shrink-0"
+            />
+            <span>
+              Acepto los{' '}
+              <Link
+                href="/terminos"
+                target="_blank"
+                rel="noreferrer"
+                className="font-medium text-[var(--cf-accent)] hover:underline"
+              >
+                Términos de Servicio
+              </Link>{' '}
+              y la{' '}
+              <Link
+                href="/privacidad"
+                target="_blank"
+                rel="noreferrer"
+                className="font-medium text-[var(--cf-accent)] hover:underline"
+              >
+                Política de Privacidad
+              </Link>
+              , y confirmo que no registraré historias clínicas ni datos médicos sensibles en el
+              sistema.
+            </span>
+          </label>
 
           {error ? (
             <div className="rounded-xl border border-[var(--cf-danger)]/35 bg-[var(--cf-danger-soft)] p-3 text-xs text-[var(--cf-danger)]">

@@ -209,3 +209,7 @@ JWT_ACCESS_SECRET="replace-with-a-32-plus-character-production-secret" \
 | `pnpm format` | Formats source files with Prettier |
 
 Unit tests cover availability rules, appointment state transitions, phone normalization, and reliability scoring. Integration tests verify physical GiST overlap enforcement (`23P01`), strict `tenant_id` isolation, multi-workspace login, past-slot rejection, unified specialist onboarding and isolation, public booking flows, refresh token rotation, financial analytics, and BullMQ waitlist expiration cascades.
+
+## License
+
+CupoFlow is licensed under the **GNU Affero General Public License v3.0** ([LICENSE](./LICENSE)).

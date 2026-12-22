@@ -15,6 +15,7 @@
     "prisma:generate": "pnpm --filter @cupoflow/api prisma:generate",
     "prisma:migrate": "pnpm --filter @cupoflow/api prisma:migrate",
     "prisma:seed": "pnpm --filter @cupoflow/api prisma:seed",
+    "demo:reset": "pnpm --filter @cupoflow/api demo:reset",
     "test:integration": "pnpm --filter @cupoflow/api test:integration"
   },
   "devDependencies": {

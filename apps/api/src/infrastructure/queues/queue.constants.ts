@@ -3,11 +3,14 @@ import type { ConnectionOptions } from 'bullmq';
 export const WAITLIST_QUEUE = 'cupoflow-waitlist';
 export const REMINDERS_QUEUE = 'cupoflow-reminders';
 export const NOTIFICATIONS_QUEUE = 'cupoflow-notifications';
+export const DEMO_RESET_QUEUE = 'cupoflow-demo-reset';
 
 export const WAITLIST_JOB_EVALUATE_GAP = 'evaluate-gap';
 export const WAITLIST_JOB_EXPIRE_OFFER = 'expire-offer';
 export const REMINDER_JOB_SEND = 'send-reminder';
 export const NOTIFICATION_JOB_DISPATCH = 'dispatch-notification';
+export const DEMO_RESET_JOB_RUN = 'reset-demo-tenant';
+export const DEMO_RESET_SCHEDULER_ID = 'demo-tenant-daily-reset';
 
 export type ReminderStage = '24h' | '3h';
 
@@ -44,6 +47,10 @@ export interface DispatchNotificationJobData {
   htmlBody?: string;
   payload: Record<string, unknown>;
   actions?: NotificationActionButton[];
+}
+
+export interface ResetDemoTenantJobData {
+  tenantSlug: string;
 }
 
 export function createBullConnectionOptions(redisUrl: string): ConnectionOptions {

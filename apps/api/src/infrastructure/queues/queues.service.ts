@@ -4,6 +4,9 @@ import { Queue, type Job } from 'bullmq';
 import type { EnvConfig } from '../../config/env.schema';
 import {
   createBullConnectionOptions,
+  DEMO_RESET_JOB_RUN,
+  DEMO_RESET_QUEUE,
+  DEMO_RESET_SCHEDULER_ID,
   NOTIFICATION_JOB_DISPATCH,
   NOTIFICATIONS_QUEUE,
   REMINDER_JOB_SEND,
@@ -15,6 +18,7 @@ import {
   type EvaluateGapJobData,
   type ExpireOfferJobData,
   type ReminderStage,
+  type ResetDemoTenantJobData,
   type SendReminderJobData,
 } from './queue.constants';
 
@@ -25,6 +29,7 @@ export class QueuesService implements OnModuleDestroy {
   private readonly waitlistQueue: Queue<EvaluateGapJobData | ExpireOfferJobData>;
   private readonly remindersQueue: Queue<SendReminderJobData>;
   private readonly notificationsQueue: Queue<DispatchNotificationJobData>;
+  private readonly demoResetQueue: Queue<ResetDemoTenantJobData>;
 
   constructor(configService: ConfigService<EnvConfig, true>) {
     const connection = createBullConnectionOptions(
@@ -54,6 +59,14 @@ export class QueuesService implements OnModuleDestroy {
         backoff: { type: 'exponential', delay: 2000 },
         removeOnComplete: 200,
         removeOnFail: 200,
+      },
+    });
+
+    this.demoResetQueue = new Queue(DEMO_RESET_QUEUE, {
+      connection,
+      defaultJobOptions: {
+        removeOnComplete: 50,
+        removeOnFail: 50,
       },
     });
   }
@@ -149,11 +162,49 @@ export class QueuesService implements OnModuleDestroy {
     });
   }
 
+  async upsertDemoResetSchedule(
+    tenantSlug: string,
+    cronPattern: string,
+    timezone: string,
+  ): Promise<void> {
+    await this.demoResetQueue.upsertJobScheduler(
+      DEMO_RESET_SCHEDULER_ID,
+      { pattern: cronPattern, tz: timezone },
+      { name: DEMO_RESET_JOB_RUN, data: { tenantSlug } },
+    );
+  }
+
+  async removeDemoResetSchedule(): Promise<boolean> {
+    return this.demoResetQueue.removeJobScheduler(DEMO_RESET_SCHEDULER_ID);
+  }
+
+  async getDemoResetSchedulers() {
+    return this.demoResetQueue.getJobSchedulers();
+  }
+
+  async purgeTenantJobs(tenantId: string): Promise<number> {
+    const queues = [this.waitlistQueue, this.remindersQueue, this.notificationsQueue] as const;
+    let removed = 0;
+
+    for (const queue of queues) {
+      const jobs = await queue.getJobs(['waiting', 'delayed', 'prioritized'], 0, 1000);
+      for (const job of jobs) {
+        if (job?.data?.tenantId === tenantId) {
+          await job.remove().catch(() => undefined);
+          removed += 1;
+        }
+      }
+    }
+
+    return removed;
+  }
+
   async onModuleDestroy(): Promise<void> {
     await Promise.all([
       this.waitlistQueue.close(),
       this.remindersQueue.close(),
       this.notificationsQueue.close(),
+      this.demoResetQueue.close(),
     ]);
   }
 }

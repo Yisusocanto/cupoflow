@@ -12,6 +12,7 @@ import { AuthModule } from './modules/auth/auth.module';
 import { AvailabilityModule } from './modules/availability/availability.module';
 import { CatalogModule } from './modules/catalog/catalog.module';
 import { CustomersModule } from './modules/customers/customers.module';
+import { DemoResetModule } from './modules/demo-reset/demo-reset.module';
 import { HealthModule } from './modules/health/health.module';
 import { PublicBookingModule } from './modules/public-booking/public-booking.module';
 import { RemindersModule } from './modules/reminders/reminders.module';
@@ -41,6 +42,7 @@ import { WaitlistModule } from './modules/waitlist/waitlist.module';
     UsersModule,
     WaitlistModule,
     RemindersModule,
+    DemoResetModule,
     HealthModule,
   ],
 })

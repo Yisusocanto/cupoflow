@@ -168,6 +168,8 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               </span>
               <span className="mx-2 text-[var(--cf-ink-3)]">|</span>
               <span>Rol activo: {roleLabel}</span>
+              <span className="mx-2 text-[var(--cf-ink-3)]">|</span>
+              <span className="text-[var(--cf-ink-2)]">Reinicio automático cada 24 h</span>
             </p>
             <div className="flex flex-wrap items-center gap-2">
               <Link

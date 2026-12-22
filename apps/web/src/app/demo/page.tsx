@@ -284,7 +284,8 @@ export default function DemoHubPage() {
               </div>
 
               <p className="font-mono text-[11px] text-[var(--cf-ink-3)]">
-                Sin contraseñas ni formularios · Acceso directo con datos reales de prueba.
+                Sin contraseñas ni formularios · Los datos de prueba se reinician automáticamente
+                cada 24 horas.
               </p>
             </div>
           </section>

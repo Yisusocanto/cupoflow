@@ -21,6 +21,25 @@ export const envSchema = z.object({
   TELEGRAM_BOT_USERNAME: optionalNonEmptyString,
   TELEGRAM_WEBHOOK_SECRET: optionalNonEmptyString,
   QUEUES_WORKERS_ENABLED: z.enum(['true', 'false']).default('true'),
+  DEMO_RESET_ENABLED: z.enum(['true', 'false']).default('true'),
+  DEMO_TENANT_SLUG: z.string().min(1).default('clinica-aura'),
+  DEMO_RESET_CRON: z
+    .string()
+    .min(1)
+    .default('0 4 * * *')
+    .refine((val) => val.trim().split(/\s+/).length === 5, 'Must be a 5-field cron expression'),
+  DEMO_RESET_TIMEZONE: z
+    .string()
+    .min(1)
+    .default('America/Caracas')
+    .refine((tz) => {
+      try {
+        Intl.DateTimeFormat(undefined, { timeZone: tz });
+        return true;
+      } catch {
+        return false;
+      }
+    }, 'Must be a valid IANA timezone'),
 });
 
 export type EnvConfig = z.infer<typeof envSchema>;

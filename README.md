@@ -185,6 +185,7 @@ JWT_ACCESS_SECRET="replace-with-a-32-plus-character-production-secret" \
 | `NEXT_PUBLIC_API_URL` | Public API base URL consumed by browser clients |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` | Outbound production email transport settings |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`, `TELEGRAM_WEBHOOK_SECRET` | Optional Telegram Bot API offers, confirmations, and webhook verification |
+| `DEMO_RESET_ENABLED`, `DEMO_TENANT_SLUG`, `DEMO_RESET_CRON`, `DEMO_RESET_TIMEZONE` | Automatic 24-hour BullMQ reset for the demo tenant (defaults: `true`, `clinica-aura`, `0 4 * * *`, `America/Caracas`) |
 
 > [!IMPORTANT]
 > When deploying frontend and backend separately (for example, Vercel + a PaaS host), serve `/api/v1` under the same site origin (via a reverse proxy / Next.js rewrite) or share a parent domain with `Secure` cookies so browsers send the `HttpOnly` `SameSite=Lax` refresh cookie cleanly.
@@ -204,6 +205,7 @@ JWT_ACCESS_SECRET="replace-with-a-32-plus-character-production-secret" \
 | `pnpm prisma:generate` | Generates the Prisma client |
 | `pnpm prisma:migrate` | Applies development database migrations |
 | `pnpm prisma:seed` | Seeds 30-day data for `Clínica Aura Dental & Estética` |
+| `pnpm demo:reset` | Atomically resets and re-seeds the demo tenant (`--reset`) |
 | `pnpm format` | Formats source files with Prettier |
 
 Unit tests cover availability rules, appointment state transitions, phone normalization, and reliability scoring. Integration tests verify physical GiST overlap enforcement (`23P01`), strict `tenant_id` isolation, multi-workspace login, past-slot rejection, unified specialist onboarding and isolation, public booking flows, refresh token rotation, financial analytics, and BullMQ waitlist expiration cascades.

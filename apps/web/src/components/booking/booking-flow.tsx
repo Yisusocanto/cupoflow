@@ -25,6 +25,8 @@ import type {
   PublicTenantProfile,
   WaitlistEntryResponse,
 } from '@cupoflow/shared';
+import { CfDatePicker } from '@/components/ui/cf-date-picker';
+import { CfTimePicker } from '@/components/ui/cf-time-picker';
 import { PublicHeader } from '@/components/ui/public-header';
 import {
   ApiError,
@@ -484,13 +486,14 @@ export function BookingFlow({ profile }: { profile: PublicTenantProfile }) {
                     03 · Fecha deseada
                   </label>
                   <div className="mt-3.5">
-                    <input
+                    <CfDatePicker
                       id="booking-date"
-                      type="date"
+                      ariaLabel="Fecha deseada"
                       min={todayInZone}
+                      todayIso={todayInZone}
                       value={selectedDate}
-                      onChange={(event) => setSelectedDate(event.target.value)}
-                      className="w-full rounded-xl border border-[var(--cf-border-strong)] bg-[var(--cf-surface)] px-3.5 py-2.5 font-mono text-sm text-[var(--cf-ink)] tabular-nums focus:border-[var(--cf-accent)] focus:outline-none"
+                      onChange={setSelectedDate}
+                      showQuickActions={false}
                     />
                     <div className="mt-2.5 flex flex-wrap gap-2">
                       <button
@@ -752,33 +755,31 @@ export function BookingFlow({ profile }: { profile: PublicTenantProfile }) {
                       <div>
                         <label
                           htmlFor="waitlist-start"
-                          className="block text-xs font-medium text-[var(--cf-ink-2)]"
+                          className="mb-1.5 block text-xs font-medium text-[var(--cf-ink-2)]"
                         >
                           Desde (hora local)
                         </label>
-                        <input
+                        <CfTimePicker
                           id="waitlist-start"
-                          type="time"
-                          required
+                          ariaLabel="Hora de inicio deseada"
                           value={windowStartLocal}
-                          onChange={(event) => setWindowStartLocal(event.target.value)}
-                          className={`${INPUT_CLASS} font-mono tabular-nums`}
+                          onChange={setWindowStartLocal}
+                          stepMinutes={15}
                         />
                       </div>
                       <div>
                         <label
                           htmlFor="waitlist-end"
-                          className="block text-xs font-medium text-[var(--cf-ink-2)]"
+                          className="mb-1.5 block text-xs font-medium text-[var(--cf-ink-2)]"
                         >
                           Hasta (hora local)
                         </label>
-                        <input
+                        <CfTimePicker
                           id="waitlist-end"
-                          type="time"
-                          required
+                          ariaLabel="Hora de fin deseada"
                           value={windowEndLocal}
-                          onChange={(event) => setWindowEndLocal(event.target.value)}
-                          className={`${INPUT_CLASS} font-mono tabular-nums`}
+                          onChange={setWindowEndLocal}
+                          stepMinutes={15}
                         />
                       </div>
                     </div>

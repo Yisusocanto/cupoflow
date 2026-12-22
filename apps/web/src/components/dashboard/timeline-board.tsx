@@ -29,6 +29,8 @@ import {
   type AvailabilityResponse,
 } from '@cupoflow/shared';
 import { useAuth } from '@/components/auth/auth-provider';
+import { CfDatePicker } from '@/components/ui/cf-date-picker';
+import { CfSelect } from '@/components/ui/cf-select';
 import { SkeletonBox, TimelineSkeleton } from '@/components/ui/skeletons';
 import { ApiError } from '@/lib/api-client';
 import {
@@ -637,12 +639,12 @@ export function TimelineBoard() {
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
-            <input
-              type="date"
-              aria-label="Fecha de agenda"
+            <CfDatePicker
+              variant="inline"
+              ariaLabel="Fecha de agenda"
               value={selectedDate}
-              onChange={(event) => setSelectedDate(event.target.value)}
-              className="border-x border-[var(--cf-border)] bg-transparent px-3 py-1 font-mono text-xs text-[var(--cf-ink)] tabular-nums focus:outline-none"
+              onChange={setSelectedDate}
+              todayIso={todayInZone}
             />
             <button
               type="button"
@@ -663,32 +665,34 @@ export function TimelineBoard() {
           </button>
 
           {canManageAppointments ? (
-            <select
-              aria-label="Filtrar por especialista"
+            <CfSelect
+              variant="pill"
+              ariaLabel="Filtrar por especialista"
               value={specialistFilter}
-              onChange={(event) => setSpecialistFilter(event.target.value)}
-              className="rounded-full border border-[var(--cf-border)] bg-[var(--cf-surface)] px-3.5 py-2 text-xs text-[var(--cf-ink)] focus:border-[var(--cf-accent)] focus:outline-none"
-            >
-              <option value="all">Todos los especialistas</option>
-              {specialists.map((spec) => (
-                <option key={spec.id} value={spec.id}>
-                  {spec.name}
-                </option>
-              ))}
-            </select>
+              onChange={setSpecialistFilter}
+              options={[
+                { value: 'all', label: 'Todos los especialistas' },
+                ...specialists.map((spec) => ({
+                  value: spec.id,
+                  label: spec.name,
+                  dotColor: spec.colorHex,
+                })),
+              ]}
+            />
           ) : null}
 
-          <select
-            aria-label="Filtrar por estado"
+          <CfSelect
+            variant="pill"
+            ariaLabel="Filtrar por estado"
             value={statusFilter}
-            onChange={(event) => setStatusFilter(event.target.value)}
-            className="rounded-full border border-[var(--cf-border)] bg-[var(--cf-surface)] px-3.5 py-2 text-xs text-[var(--cf-ink)] focus:border-[var(--cf-accent)] focus:outline-none"
-          >
-            <option value="all">Todos los estados</option>
-            <option value="PENDING">Por confirmar</option>
-            <option value="CONFIRMED">Confirmadas</option>
-            <option value="COMPLETED">Completadas</option>
-          </select>
+            onChange={setStatusFilter}
+            options={[
+              { value: 'all', label: 'Todos los estados' },
+              { value: 'PENDING', label: 'Por confirmar', dotColor: 'var(--cf-solar)' },
+              { value: 'CONFIRMED', label: 'Confirmadas', dotColor: 'var(--cf-emerald)' },
+              { value: 'COMPLETED', label: 'Completadas', dotColor: 'var(--cf-ink-3)' },
+            ]}
+          />
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -1190,35 +1194,34 @@ export function TimelineBoard() {
                 {rescheduling ? (
                   <div className="space-y-3 rounded-2xl border border-[var(--cf-border)] bg-[var(--cf-surface-2)] p-3.5">
                     <div>
-                      <label className="block font-mono text-[10px] uppercase text-[var(--cf-ink-2)]">
+                      <label className="mb-1.5 block font-mono text-[10px] uppercase text-[var(--cf-ink-2)]">
                         Especialista
                       </label>
-                      <select
+                      <CfSelect
+                        ariaLabel="Especialista para reprogramar"
                         value={rescheduleSpecId}
-                        onChange={(event) => setRescheduleSpecId(event.target.value)}
-                        className={INPUT_CLASS}
-                      >
-                        {eligibleRescheduleSpecialists.map((spec) => (
-                          <option key={spec.id} value={spec.id}>
-                            {spec.name}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block font-mono text-[10px] uppercase text-[var(--cf-ink-2)]">
-                        Nueva fecha
-                      </label>
-                      <input
-                        type="date"
-                        min={todayInZone}
-                        value={rescheduleDate}
-                        onChange={(event) => setRescheduleDate(event.target.value)}
-                        className={`${INPUT_CLASS} font-mono text-xs tabular-nums`}
+                        onChange={setRescheduleSpecId}
+                        options={eligibleRescheduleSpecialists.map((spec) => ({
+                          value: spec.id,
+                          label: spec.name,
+                          dotColor: spec.colorHex,
+                        }))}
                       />
                     </div>
                     <div>
-                      <label className="block font-mono text-[10px] uppercase text-[var(--cf-ink-2)]">
+                      <label className="mb-1.5 block font-mono text-[10px] uppercase text-[var(--cf-ink-2)]">
+                        Nueva fecha
+                      </label>
+                      <CfDatePicker
+                        ariaLabel="Nueva fecha para reprogramar"
+                        min={todayInZone}
+                        todayIso={todayInZone}
+                        value={rescheduleDate}
+                        onChange={setRescheduleDate}
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1.5 block font-mono text-[10px] uppercase text-[var(--cf-ink-2)]">
                         Horario libre
                       </label>
                       {loadingRescheduleSlots ? (
@@ -1226,22 +1229,20 @@ export function TimelineBoard() {
                           Buscando espacios...
                         </p>
                       ) : (
-                        <select
+                        <CfSelect
+                          ariaLabel="Horario libre para reprogramar"
                           value={rescheduleStartsAt}
-                          onChange={(event) => setRescheduleStartsAt(event.target.value)}
-                          className={`${INPUT_CLASS} font-mono text-xs tabular-nums`}
-                        >
-                          {(rescheduleAvailability?.specialists[0]?.slots ?? []).length === 0 ? (
-                            <option value="">Sin horarios disponibles</option>
-                          ) : (
-                            (rescheduleAvailability?.specialists[0]?.slots ?? []).map((slot) => (
-                              <option key={slot.startsAt} value={slot.startsAt}>
-                                {formatTimeInZone(slot.startsAt, timezone)} –{' '}
-                                {formatTimeInZone(slot.endsAt, timezone)}
-                              </option>
-                            ))
+                          onChange={setRescheduleStartsAt}
+                          monospace
+                          placeholder="Sin horarios disponibles"
+                          disabled={(rescheduleAvailability?.specialists[0]?.slots ?? []).length === 0}
+                          options={(rescheduleAvailability?.specialists[0]?.slots ?? []).map(
+                            (slot) => ({
+                              value: slot.startsAt,
+                              label: `${formatTimeInZone(slot.startsAt, timezone)} – ${formatTimeInZone(slot.endsAt, timezone)}`,
+                            }),
                           )}
-                        </select>
+                        />
                       )}
                     </div>
                     <button
@@ -1326,98 +1327,93 @@ export function TimelineBoard() {
           <div>
             <label
               htmlFor="modal-specialist"
-              className="block font-mono text-[11px] uppercase tracking-wider text-[var(--cf-ink-2)]"
+              className="mb-1.5 block font-mono text-[11px] uppercase tracking-wider text-[var(--cf-ink-2)]"
             >
               Especialista
             </label>
-            <select
+            <CfSelect
               id="modal-specialist"
+              ariaLabel="Especialista"
               value={newSpecId}
-              onChange={(event) => setNewSpecId(event.target.value)}
-              className={INPUT_CLASS}
-            >
-              {specialists.map((spec) => (
-                <option key={spec.id} value={spec.id}>
-                  {spec.name}
-                </option>
-              ))}
-            </select>
+              onChange={setNewSpecId}
+              options={specialists.map((spec) => ({
+                value: spec.id,
+                label: spec.name,
+                description: spec.title ?? undefined,
+                dotColor: spec.colorHex,
+              }))}
+            />
           </div>
 
           <div>
             <label
               htmlFor="modal-service"
-              className="block font-mono text-[11px] uppercase tracking-wider text-[var(--cf-ink-2)]"
+              className="mb-1.5 block font-mono text-[11px] uppercase tracking-wider text-[var(--cf-ink-2)]"
             >
               Servicio
             </label>
-            <select
+            <CfSelect
               id="modal-service"
+              ariaLabel="Servicio"
               value={newServiceId}
-              onChange={(event) => setNewServiceId(event.target.value)}
-              className={INPUT_CLASS}
-            >
-              {modalEligibleServices.map((service) => (
-                <option key={service.id} value={service.id}>
-                  {service.name} ({service.durationMinutes} min)
-                </option>
-              ))}
-            </select>
+              onChange={setNewServiceId}
+              options={modalEligibleServices.map((service) => ({
+                value: service.id,
+                label: service.name,
+                description: `${service.durationMinutes} min`,
+              }))}
+            />
           </div>
 
           <div>
             <label
               htmlFor="modal-customer"
-              className="block font-mono text-[11px] uppercase tracking-wider text-[var(--cf-ink-2)]"
+              className="mb-1.5 block font-mono text-[11px] uppercase tracking-wider text-[var(--cf-ink-2)]"
             >
               Cliente
             </label>
-            <select
+            <CfSelect
               id="modal-customer"
+              ariaLabel="Cliente"
+              searchable
+              searchPlaceholder="Buscar cliente o teléfono..."
               value={newCustomerId}
-              onChange={(event) => setNewCustomerId(event.target.value)}
-              className={INPUT_CLASS}
-            >
-              {customers.map((customer) => (
-                <option key={customer.id} value={customer.id}>
-                  {customer.fullName} · {customer.phone} (Score {customer.reliabilityScore})
-                </option>
-              ))}
-            </select>
+              onChange={setNewCustomerId}
+              options={customers.map((customer) => ({
+                value: customer.id,
+                label: customer.fullName,
+                description: `${customer.phone} · Score ${customer.reliabilityScore}`,
+              }))}
+            />
           </div>
 
           <div>
             <label
               htmlFor="modal-slot"
-              className="block font-mono text-[11px] uppercase tracking-wider text-[var(--cf-ink-2)]"
+              className="mb-1.5 block font-mono text-[11px] uppercase tracking-wider text-[var(--cf-ink-2)]"
             >
               Horario disponible ({selectedDate})
             </label>
             {loadingModalSlots ? (
               <p className="mt-1.5 font-mono text-xs text-[var(--cf-ink-2)]">Buscando espacios...</p>
             ) : (
-              <select
+              <CfSelect
                 id="modal-slot"
-                required
+                ariaLabel="Horario disponible"
                 value={newStartsAt}
-                onChange={(event) => setNewStartsAt(event.target.value)}
-                className={`${INPUT_CLASS} font-mono tabular-nums`}
-              >
-                {(modalAvailability?.specialists[0]?.slots ?? []).length === 0 ? (
-                  <option value="">
-                    {selectedDate < todayInZone
-                      ? 'Fecha pasada (selecciona hoy o futuro)'
-                      : 'Sin horarios futuros disponibles este día'}
-                  </option>
-                ) : (
-                  (modalAvailability?.specialists[0]?.slots ?? []).map((slot) => (
-                    <option key={slot.startsAt} value={slot.startsAt}>
-                      {formatTimeInZone(slot.startsAt, timezone)} –{' '}
-                      {formatTimeInZone(slot.endsAt, timezone)}
-                    </option>
-                  ))
-                )}
-              </select>
+                onChange={setNewStartsAt}
+                monospace
+                disabled={(modalAvailability?.specialists[0]?.slots ?? []).length === 0}
+                placeholder={
+                  selectedDate < todayInZone
+                    ? 'Fecha pasada (selecciona hoy o futuro)'
+                    : 'Sin horarios futuros disponibles este día'
+                }
+                options={(modalAvailability?.specialists[0]?.slots ?? []).map((slot) => ({
+                  value: slot.startsAt,
+                  label: `${formatTimeInZone(slot.startsAt, timezone)} – ${formatTimeInZone(slot.endsAt, timezone)}`,
+                }))}
+              />
             )}
           </div>
 

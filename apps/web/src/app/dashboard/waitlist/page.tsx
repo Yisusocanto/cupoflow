@@ -15,6 +15,9 @@ import {
   type DashboardWaitlistSummary,
 } from '@cupoflow/shared';
 import { useAuth } from '@/components/auth/auth-provider';
+import { CfDatePicker } from '@/components/ui/cf-date-picker';
+import { CfSelect } from '@/components/ui/cf-select';
+import { CfTimePicker } from '@/components/ui/cf-time-picker';
 import { TablePageSkeleton } from '@/components/ui/skeletons';
 import { ApiError } from '@/lib/api-client';
 import { formatCurrency, formatTimeInZone, getTodayDateInZone } from '@/lib/format';
@@ -22,9 +25,6 @@ import type { StaffCustomer, StaffService, StaffSpecialist } from '@/lib/staff-a
 
 type ActiveTab = 'entries' | 'offers' | 'notifications';
 type EntryFilter = 'all' | 'active' | 'converted' | 'other';
-
-const INPUT_CLASS =
-  'mt-1.5 w-full rounded-xl border border-[var(--cf-border-strong)] bg-[var(--cf-surface)] px-3 py-2 text-sm text-[var(--cf-ink)] focus:border-[var(--cf-accent)] focus:outline-none';
 
 function formatCountdown(expiresAtIso: string, nowMs: number): string {
   const remaining = Math.max(0, new Date(expiresAtIso).getTime() - nowMs);
@@ -584,99 +584,95 @@ export default function DashboardWaitlistPage() {
 
         <form onSubmit={handleCreateEntry} className="mt-5 space-y-4">
           <div>
-            <label className="block font-mono text-[11px] uppercase text-[var(--cf-ink-2)]">
+            <label className="mb-1.5 block font-mono text-[11px] uppercase text-[var(--cf-ink-2)]">
               Cliente
             </label>
-            <select
-              required
+            <CfSelect
+              ariaLabel="Cliente"
+              searchable
+              searchPlaceholder="Buscar cliente o teléfono..."
               value={customerId}
-              onChange={(event) => setCustomerId(event.target.value)}
-              className={INPUT_CLASS}
-            >
-              {customers.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.fullName} · {c.phone} (Score {c.reliabilityScore})
-                </option>
-              ))}
-            </select>
+              onChange={setCustomerId}
+              options={customers.map((c) => ({
+                value: c.id,
+                label: c.fullName,
+                description: `${c.phone} · Score ${c.reliabilityScore}`,
+              }))}
+            />
           </div>
 
           <div>
-            <label className="block font-mono text-[11px] uppercase text-[var(--cf-ink-2)]">
+            <label className="mb-1.5 block font-mono text-[11px] uppercase text-[var(--cf-ink-2)]">
               Servicio
             </label>
-            <select
-              required
+            <CfSelect
+              ariaLabel="Servicio"
               value={serviceId}
-              onChange={(event) => {
-                setServiceId(event.target.value);
+              onChange={(nextServiceId) => {
+                setServiceId(nextServiceId);
                 setPreferredSpecialistId('any');
               }}
-              className={INPUT_CLASS}
-            >
-              {services.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name} ({s.durationMinutes} min)
-                </option>
-              ))}
-            </select>
+              options={services.map((s) => ({
+                value: s.id,
+                label: s.name,
+                description: `${s.durationMinutes} min`,
+              }))}
+            />
           </div>
 
           <div>
-            <label className="block font-mono text-[11px] uppercase text-[var(--cf-ink-2)]">
+            <label className="mb-1.5 block font-mono text-[11px] uppercase text-[var(--cf-ink-2)]">
               Especialista preferido
             </label>
-            <select
+            <CfSelect
+              ariaLabel="Especialista preferido"
               value={preferredSpecialistId}
-              onChange={(event) => setPreferredSpecialistId(event.target.value)}
-              className={INPUT_CLASS}
-            >
-              <option value="any">Cualquier especialista disponible</option>
-              {eligibleSpecialists.map((spec) => (
-                <option key={spec.id} value={spec.id}>
-                  {spec.name}
-                </option>
-              ))}
-            </select>
+              onChange={setPreferredSpecialistId}
+              options={[
+                { value: 'any', label: 'Cualquier especialista disponible' },
+                ...eligibleSpecialists.map((spec) => ({
+                  value: spec.id,
+                  label: spec.name,
+                  dotColor: spec.colorHex,
+                })),
+              ]}
+            />
           </div>
 
           <div>
-            <label className="block font-mono text-[11px] uppercase text-[var(--cf-ink-2)]">
+            <label className="mb-1.5 block font-mono text-[11px] uppercase text-[var(--cf-ink-2)]">
               Fecha deseada
             </label>
-            <input
-              type="date"
-              required
+            <CfDatePicker
+              ariaLabel="Fecha deseada"
               min={todayInZone}
+              todayIso={todayInZone}
               value={preferredDate}
-              onChange={(event) => setPreferredDate(event.target.value)}
-              className={`${INPUT_CLASS} font-mono tabular-nums`}
+              onChange={setPreferredDate}
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block font-mono text-[11px] uppercase text-[var(--cf-ink-2)]">
+              <label className="mb-1.5 block font-mono text-[11px] uppercase text-[var(--cf-ink-2)]">
                 Desde
               </label>
-              <input
-                type="time"
-                required
+              <CfTimePicker
+                ariaLabel="Hora de inicio"
                 value={windowStartLocal}
-                onChange={(event) => setWindowStartLocal(event.target.value)}
-                className={`${INPUT_CLASS} font-mono tabular-nums`}
+                onChange={setWindowStartLocal}
+                stepMinutes={15}
               />
             </div>
             <div>
-              <label className="block font-mono text-[11px] uppercase text-[var(--cf-ink-2)]">
+              <label className="mb-1.5 block font-mono text-[11px] uppercase text-[var(--cf-ink-2)]">
                 Hasta
               </label>
-              <input
-                type="time"
-                required
+              <CfTimePicker
+                ariaLabel="Hora de fin"
                 value={windowEndLocal}
-                onChange={(event) => setWindowEndLocal(event.target.value)}
-                className={`${INPUT_CLASS} font-mono tabular-nums`}
+                onChange={setWindowEndLocal}
+                stepMinutes={15}
               />
             </div>
           </div>

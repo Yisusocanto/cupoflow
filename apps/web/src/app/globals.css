@@ -394,6 +394,58 @@ dialog::backdrop {
   overscroll-behavior: contain;
 }
 
+[popover].cf-popover {
+  background-color: var(--cf-surface);
+  color: var(--cf-ink);
+  border: 1px solid var(--cf-border-strong);
+  box-shadow: var(--cf-shadow-float);
+  padding: 0;
+  overflow: visible;
+}
+
+[popover].cf-popover:not(:popover-open) {
+  display: none;
+}
+
+@supports (position-area: block-end) {
+  [popover].cf-popover {
+    inset: auto;
+    margin: 0;
+    margin-top: 6px;
+    position-area: block-end span-inline-end;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  }
+
+  [popover].cf-popover-end {
+    position-area: block-end span-inline-start;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [popover].cf-popover {
+    opacity: 0;
+    transform: translateY(4px) scale(0.985);
+    transition:
+      opacity 0.14s cubic-bezier(0.2, 0, 0, 1),
+      transform 0.14s cubic-bezier(0.2, 0, 0, 1),
+      display 0.14s,
+      overlay 0.14s;
+    transition-behavior: allow-discrete;
+  }
+
+  [popover].cf-popover:popover-open {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  @starting-style {
+    [popover].cf-popover:popover-open {
+      opacity: 0;
+      transform: translateY(4px) scale(0.985);
+    }
+  }
+}
+
 @keyframes cf-story-scale-y {
   from {
     transform: scaleY(0);

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Lock, Pencil, Plus, ShieldCheck, X } from 'lucide-react';
 import { getRolePermissions, type StaffAssignableRole } from '@cupoflow/shared';
 import { useAuth } from '@/components/auth/auth-provider';
+import { CfSelect } from '@/components/ui/cf-select';
 import { SkeletonBox } from '@/components/ui/skeletons';
 import { ApiError } from '@/lib/api-client';
 import type { StaffUserItem } from '@/lib/staff-api';
@@ -423,19 +424,30 @@ export default function DashboardTeamPage() {
             />
           </div>
           <div>
-            <label className="block font-mono text-[11px] uppercase text-[var(--cf-ink-2)]">
+            <label className="mb-1.5 block font-mono text-[11px] uppercase text-[var(--cf-ink-2)]">
               Rol asignado
             </label>
-            <select
+            <CfSelect
+              ariaLabel="Rol asignado"
               value={newRole}
-              onChange={(event) =>
-                setNewRole(event.target.value as Exclude<StaffAssignableRole, 'SPECIALIST'>)
+              onChange={(nextValue) =>
+                setNewRole(nextValue as Exclude<StaffAssignableRole, 'SPECIALIST'>)
               }
-              className={INPUT_CLASS}
-            >
-              <option value="RECEPTIONIST">Recepción (Citas, clientes, lista de espera)</option>
-              <option value="ADMIN">Administrador (Gestión total del negocio)</option>
-            </select>
+              options={[
+                {
+                  value: 'RECEPTIONIST',
+                  label: 'Recepción',
+                  description: 'Citas, clientes y lista de espera',
+                  dotColor: 'var(--cf-solar)',
+                },
+                {
+                  value: 'ADMIN',
+                  label: 'Administrador',
+                  description: 'Gestión total del negocio',
+                  dotColor: 'var(--cf-emerald)',
+                },
+              ]}
+            />
           </div>
 
           <div className="flex justify-end gap-2 pt-2">
@@ -496,19 +508,30 @@ export default function DashboardTeamPage() {
             </div>
 
             <div>
-              <label className="block font-mono text-[11px] uppercase text-[var(--cf-ink-2)]">
+              <label className="mb-1.5 block font-mono text-[11px] uppercase text-[var(--cf-ink-2)]">
                 Rol
               </label>
-              <select
+              <CfSelect
+                ariaLabel="Rol del miembro"
                 value={editRole}
-                onChange={(event) =>
-                  setEditRole(event.target.value as Exclude<StaffAssignableRole, 'SPECIALIST'>)
+                onChange={(nextValue) =>
+                  setEditRole(nextValue as Exclude<StaffAssignableRole, 'SPECIALIST'>)
                 }
-                className={INPUT_CLASS}
-              >
-                <option value="RECEPTIONIST">Recepción</option>
-                <option value="ADMIN">Administrador</option>
-              </select>
+                options={[
+                  {
+                    value: 'RECEPTIONIST',
+                    label: 'Recepción',
+                    description: 'Citas, clientes y lista de espera',
+                    dotColor: 'var(--cf-solar)',
+                  },
+                  {
+                    value: 'ADMIN',
+                    label: 'Administrador',
+                    description: 'Gestión total del negocio',
+                    dotColor: 'var(--cf-emerald)',
+                  },
+                ]}
+              />
             </div>
 
             <div>

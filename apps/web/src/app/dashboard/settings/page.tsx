@@ -10,6 +10,7 @@ import {
 } from '@cupoflow/shared';
 import { useAuth } from '@/components/auth/auth-provider';
 import { ReadOnlyRoleBanner } from '@/components/dashboard/read-only-role-banner';
+import { CfSelect } from '@/components/ui/cf-select';
 import { SplitPanelSkeleton } from '@/components/ui/skeletons';
 import { ApiError } from '@/lib/api-client';
 
@@ -239,44 +240,43 @@ export default function DashboardSettingsPage() {
                 <div>
                   <label
                     htmlFor="set-industry"
-                    className="block font-mono text-[11px] uppercase tracking-wider text-[var(--cf-ink-2)]"
+                    className="mb-1.5 block font-mono text-[11px] uppercase tracking-wider text-[var(--cf-ink-2)]"
                   >
                     Rubro
                   </label>
-                  <select
+                  <CfSelect
                     id="set-industry"
+                    ariaLabel="Rubro del negocio"
                     disabled={!canEdit}
                     value={industry}
-                    onChange={(event) => setIndustry(event.target.value)}
-                    className={INPUT_CLASS}
-                  >
-                    {INDUSTRIES.map((item) => (
-                      <option key={item.value} value={item.value}>
-                        {item.label}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setIndustry}
+                    options={INDUSTRIES.map((item) => ({
+                      value: item.value,
+                      label: item.label,
+                    }))}
+                  />
                 </div>
                 <div>
                   <label
                     htmlFor="set-tz"
-                    className="block font-mono text-[11px] uppercase tracking-wider text-[var(--cf-ink-2)]"
+                    className="mb-1.5 block font-mono text-[11px] uppercase tracking-wider text-[var(--cf-ink-2)]"
                   >
                     Zona horaria
                   </label>
-                  <select
+                  <CfSelect
                     id="set-tz"
+                    ariaLabel="Zona horaria"
+                    searchable
+                    monospace
+                    searchPlaceholder="Buscar zona horaria..."
                     disabled={!canEdit}
                     value={timezone}
-                    onChange={(event) => setTimezone(event.target.value)}
-                    className={`${INPUT_CLASS} font-mono text-xs`}
-                  >
-                    {TIMEZONES.map((tz) => (
-                      <option key={tz} value={tz}>
-                        {tz}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setTimezone}
+                    options={TIMEZONES.map((tz) => ({
+                      value: tz,
+                      label: tz,
+                    }))}
+                  />
                 </div>
                 <div>
                   <label
@@ -306,21 +306,23 @@ export default function DashboardSettingsPage() {
                 <div>
                   <label
                     htmlFor="set-granularity"
-                    className="block font-mono text-[11px] uppercase tracking-wider text-[var(--cf-ink-2)]"
+                    className="mb-1.5 block font-mono text-[11px] uppercase tracking-wider text-[var(--cf-ink-2)]"
                   >
                     Intervalo de turnos
                   </label>
-                  <select
+                  <CfSelect
                     id="set-granularity"
+                    ariaLabel="Intervalo de turnos"
+                    monospace
                     disabled={!canEdit}
-                    value={slotGranularityMinutes}
-                    onChange={(event) => setSlotGranularityMinutes(Number(event.target.value))}
-                    className={`${INPUT_CLASS} font-mono text-xs tabular-nums`}
-                  >
-                    <option value={10}>Cada 10 min</option>
-                    <option value={15}>Cada 15 min</option>
-                    <option value={30}>Cada 30 min</option>
-                  </select>
+                    value={String(slotGranularityMinutes)}
+                    onChange={(nextValue) => setSlotGranularityMinutes(Number(nextValue))}
+                    options={[
+                      { value: '10', label: 'Cada 10 min' },
+                      { value: '15', label: 'Cada 15 min' },
+                      { value: '30', label: 'Cada 30 min' },
+                    ]}
+                  />
                 </div>
                 <div>
                   <label

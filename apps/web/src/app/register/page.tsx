@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowRight } from 'lucide-react';
 import { BrandMark } from '@/components/ui/brand-mark';
+import { CfSelect } from '@/components/ui/cf-select';
 import { AuthCardSkeleton } from '@/components/ui/skeletons';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { ApiError } from '@/lib/api-client';
@@ -196,43 +197,42 @@ export default function RegisterPage() {
             <div>
               <label
                 htmlFor="reg-industry"
-                className="block font-mono text-[11px] uppercase tracking-wider text-[var(--cf-ink-2)]"
+                className="mb-1.5 block font-mono text-[11px] uppercase tracking-wider text-[var(--cf-ink-2)]"
               >
                 Sector
               </label>
-              <select
+              <CfSelect
                 id="reg-industry"
+                ariaLabel="Sector"
                 value={industry}
-                onChange={(event) => setIndustry(event.target.value)}
-                className={INPUT_CLASS}
-              >
-                {INDUSTRIES.map((item) => (
-                  <option key={item.value} value={item.value}>
-                    {item.label}
-                  </option>
-                ))}
-              </select>
+                onChange={setIndustry}
+                options={INDUSTRIES.map((item) => ({
+                  value: item.value,
+                  label: item.label,
+                }))}
+              />
             </div>
 
             <div>
               <label
                 htmlFor="reg-tz"
-                className="block font-mono text-[11px] uppercase tracking-wider text-[var(--cf-ink-2)]"
+                className="mb-1.5 block font-mono text-[11px] uppercase tracking-wider text-[var(--cf-ink-2)]"
               >
                 Zona horaria
               </label>
-              <select
+              <CfSelect
                 id="reg-tz"
+                ariaLabel="Zona horaria"
+                searchable
+                monospace
+                searchPlaceholder="Buscar ciudad o país..."
                 value={timezone}
-                onChange={(event) => setTimezone(event.target.value)}
-                className={INPUT_CLASS}
-              >
-                {TIMEZONES.map((tz) => (
-                  <option key={tz.value} value={tz.value}>
-                    {tz.label}
-                  </option>
-                ))}
-              </select>
+                onChange={setTimezone}
+                options={TIMEZONES.map((tz) => ({
+                  value: tz.value,
+                  label: tz.label,
+                }))}
+              />
             </div>
           </div>
 

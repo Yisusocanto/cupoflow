@@ -12,6 +12,9 @@ import { Plus, Search, Trash2, X } from 'lucide-react';
 import { getRolePermissions } from '@cupoflow/shared';
 import { useAuth } from '@/components/auth/auth-provider';
 import { ReadOnlyRoleBanner } from '@/components/dashboard/read-only-role-banner';
+import { CfDateTimePicker } from '@/components/ui/cf-date-time-picker';
+import { CfSelect } from '@/components/ui/cf-select';
+import { CfTimePicker } from '@/components/ui/cf-time-picker';
 import { SkeletonBox } from '@/components/ui/skeletons';
 import { ApiError } from '@/lib/api-client';
 import { formatCurrency } from '@/lib/format';
@@ -868,34 +871,36 @@ export default function DashboardSpecialistsPage() {
                               key={index}
                               className="flex items-center gap-1.5 rounded-xl border border-[var(--cf-border-strong)] bg-[var(--cf-surface)] px-2.5 py-1.5"
                             >
-                              <input
-                                type="time"
+                              <CfTimePicker
+                                variant="compact"
+                                ariaLabel="Hora de inicio del bloque de plantilla"
                                 value={block.startLocalTime}
-                                onChange={(event) =>
+                                stepMinutes={15}
+                                onChange={(nextTime) =>
                                   setTplBlocks((prev) =>
                                     prev.map((item, idx) =>
                                       idx === index
-                                        ? { ...item, startLocalTime: event.target.value }
+                                        ? { ...item, startLocalTime: nextTime }
                                         : item,
                                     ),
                                   )
                                 }
-                                className="bg-transparent font-mono text-xs text-[var(--cf-ink)] tabular-nums focus:outline-none"
                               />
                               <span className="text-xs text-[var(--cf-ink-3)]">–</span>
-                              <input
-                                type="time"
+                              <CfTimePicker
+                                variant="compact"
+                                ariaLabel="Hora de fin del bloque de plantilla"
                                 value={block.endLocalTime}
-                                onChange={(event) =>
+                                stepMinutes={15}
+                                onChange={(nextTime) =>
                                   setTplBlocks((prev) =>
                                     prev.map((item, idx) =>
                                       idx === index
-                                        ? { ...item, endLocalTime: event.target.value }
+                                        ? { ...item, endLocalTime: nextTime }
                                         : item,
                                     ),
                                   )
                                 }
-                                className="bg-transparent font-mono text-xs text-[var(--cf-ink)] tabular-nums focus:outline-none"
                               />
                               <button
                                 type="button"
@@ -1384,17 +1389,17 @@ export default function DashboardSpecialistsPage() {
                       <span className="font-mono text-[11px] uppercase text-[var(--cf-ink-2)]">
                         Aplicar plantilla:
                       </span>
-                      <select
+                      <CfSelect
+                        variant="pill"
+                        ariaLabel="Seleccionar plantilla de horario"
                         value={selectedTemplateToApply}
-                        onChange={(event) => setSelectedTemplateToApply(event.target.value)}
-                        className="rounded-full border border-[var(--cf-border-strong)] bg-[var(--cf-surface)] px-3 py-1.5 text-xs text-[var(--cf-ink)]"
-                      >
-                        {templates.map((tpl) => (
-                          <option key={tpl.id} value={tpl.id}>
-                            {tpl.name}
-                          </option>
-                        ))}
-                      </select>
+                        onChange={setSelectedTemplateToApply}
+                        options={templates.map((tpl) => ({
+                          value: tpl.id,
+                          label: tpl.name,
+                          badge: `${tpl.blocks.length} blq.`,
+                        }))}
+                      />
                     </div>
                     <button
                       type="button"
@@ -1464,22 +1469,24 @@ export default function DashboardSpecialistsPage() {
                                   key={index}
                                   className="flex items-center gap-1.5 rounded-xl border border-[var(--cf-border-strong)] bg-[var(--cf-surface)] px-2.5 py-1.5"
                                 >
-                                  <input
-                                    type="time"
+                                  <CfTimePicker
+                                    variant="compact"
+                                    ariaLabel="Hora de inicio del bloque laboral"
                                     value={block.startLocalTime}
-                                    onChange={(event) =>
-                                      updateWorkingBlock(index, 'startLocalTime', event.target.value)
+                                    stepMinutes={15}
+                                    onChange={(nextTime) =>
+                                      updateWorkingBlock(index, 'startLocalTime', nextTime)
                                     }
-                                    className="bg-transparent font-mono text-xs text-[var(--cf-ink)] tabular-nums focus:outline-none"
                                   />
                                   <span className="text-xs text-[var(--cf-ink-3)]">–</span>
-                                  <input
-                                    type="time"
+                                  <CfTimePicker
+                                    variant="compact"
+                                    ariaLabel="Hora de fin del bloque laboral"
                                     value={block.endLocalTime}
-                                    onChange={(event) =>
-                                      updateWorkingBlock(index, 'endLocalTime', event.target.value)
+                                    stepMinutes={15}
+                                    onChange={(nextTime) =>
+                                      updateWorkingBlock(index, 'endLocalTime', nextTime)
                                     }
-                                    className="bg-transparent font-mono text-xs text-[var(--cf-ink)] tabular-nums focus:outline-none"
                                   />
                                   <button
                                     type="button"
@@ -1523,27 +1530,25 @@ export default function DashboardSpecialistsPage() {
                 {canManageSpecialists ? (
                   <form onSubmit={handleCreateTimeOff} className="grid gap-3 sm:grid-cols-3">
                     <div>
-                      <label className="block font-mono text-[10px] uppercase text-[var(--cf-ink-2)]">
+                      <label className="mb-1.5 block font-mono text-[10px] uppercase text-[var(--cf-ink-2)]">
                         Inicio
                       </label>
-                      <input
-                        type="datetime-local"
-                        required
+                      <CfDateTimePicker
+                        ariaLabel="Inicio del bloqueo"
                         value={timeOffStart}
-                        onChange={(event) => setTimeOffStart(event.target.value)}
-                        className={`${INPUT_CLASS} font-mono text-xs tabular-nums`}
+                        onChange={setTimeOffStart}
+                        stepMinutes={15}
                       />
                     </div>
                     <div>
-                      <label className="block font-mono text-[10px] uppercase text-[var(--cf-ink-2)]">
+                      <label className="mb-1.5 block font-mono text-[10px] uppercase text-[var(--cf-ink-2)]">
                         Fin
                       </label>
-                      <input
-                        type="datetime-local"
-                        required
+                      <CfDateTimePicker
+                        ariaLabel="Fin del bloqueo"
                         value={timeOffEnd}
-                        onChange={(event) => setTimeOffEnd(event.target.value)}
-                        className={`${INPUT_CLASS} font-mono text-xs tabular-nums`}
+                        onChange={setTimeOffEnd}
+                        stepMinutes={15}
                       />
                     </div>
                     <div>
@@ -1665,21 +1670,22 @@ export default function DashboardSpecialistsPage() {
           </div>
           {templates.length > 0 ? (
             <div>
-              <label className="block font-mono text-[11px] uppercase text-[var(--cf-ink-2)]">
+              <label className="mb-1.5 block font-mono text-[11px] uppercase text-[var(--cf-ink-2)]">
                 Plantilla de horario inicial (opcional)
               </label>
-              <select
+              <CfSelect
+                ariaLabel="Plantilla de horario inicial"
                 value={newSpecTemplateId}
-                onChange={(event) => setNewSpecTemplateId(event.target.value)}
-                className={INPUT_CLASS}
-              >
-                <option value="">Configurar horarios después</option>
-                {templates.map((tpl) => (
-                  <option key={tpl.id} value={tpl.id}>
-                    {tpl.name} ({tpl.blocks.length} bloques)
-                  </option>
-                ))}
-              </select>
+                onChange={setNewSpecTemplateId}
+                options={[
+                  { value: '', label: 'Configurar horarios después' },
+                  ...templates.map((tpl) => ({
+                    value: tpl.id,
+                    label: tpl.name,
+                    description: `${tpl.blocks.length} bloques semanales`,
+                  })),
+                ]}
+              />
             </div>
           ) : null}
           {services.length > 0 ? (

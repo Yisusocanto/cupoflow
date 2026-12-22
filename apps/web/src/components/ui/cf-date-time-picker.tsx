@@ -46,7 +46,7 @@ export function CfDateTimePicker({
   };
 
   return (
-    <div className={`grid grid-cols-[minmax(0,1fr)_96px] gap-2 ${className}`}>
+    <div className={`grid grid-cols-[minmax(0,1fr)_104px] gap-2 ${className}`}>
       <CfDatePicker
         id={id}
         ariaLabel={ariaLabel ? `${ariaLabel} (fecha)` : 'Fecha'}
@@ -54,6 +54,7 @@ export function CfDateTimePicker({
         onChange={handleDateChange}
         disabled={disabled}
         todayIso={todayIso}
+        compactDisplay
         placeholder="Fecha"
       />
       <CfTimePicker

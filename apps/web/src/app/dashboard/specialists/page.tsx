@@ -1528,42 +1528,53 @@ export default function DashboardSpecialistsPage() {
             {activeTab === 'timeoff' ? (
               <div className="mt-6 space-y-5">
                 {canManageSpecialists ? (
-                  <form onSubmit={handleCreateTimeOff} className="grid gap-3 sm:grid-cols-3">
-                    <div>
-                      <label className="mb-1.5 block font-mono text-[10px] uppercase text-[var(--cf-ink-2)]">
-                        Inicio
-                      </label>
-                      <CfDateTimePicker
-                        ariaLabel="Inicio del bloqueo"
-                        value={timeOffStart}
-                        onChange={setTimeOffStart}
-                        stepMinutes={15}
-                      />
+                  <form onSubmit={handleCreateTimeOff} className="space-y-3">
+                    <div className="grid gap-3 md:grid-cols-2">
+                      <div className="min-w-0">
+                        <label className="mb-1.5 block font-mono text-[10px] uppercase text-[var(--cf-ink-2)]">
+                          Inicio
+                        </label>
+                        <CfDateTimePicker
+                          ariaLabel="Inicio del bloqueo"
+                          value={timeOffStart}
+                          onChange={setTimeOffStart}
+                          stepMinutes={15}
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <label className="mb-1.5 block font-mono text-[10px] uppercase text-[var(--cf-ink-2)]">
+                          Fin
+                        </label>
+                        <CfDateTimePicker
+                          ariaLabel="Fin del bloqueo"
+                          value={timeOffEnd}
+                          onChange={setTimeOffEnd}
+                          stepMinutes={15}
+                        />
+                      </div>
                     </div>
-                    <div>
-                      <label className="mb-1.5 block font-mono text-[10px] uppercase text-[var(--cf-ink-2)]">
-                        Fin
-                      </label>
-                      <CfDateTimePicker
-                        ariaLabel="Fin del bloqueo"
-                        value={timeOffEnd}
-                        onChange={setTimeOffEnd}
-                        stepMinutes={15}
-                      />
+                    <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
+                      <div className="min-w-0">
+                        <label className="block font-mono text-[10px] uppercase text-[var(--cf-ink-2)]">
+                          Motivo
+                        </label>
+                        <input
+                          type="text"
+                          value={timeOffReason}
+                          onChange={(event) => setTimeOffReason(event.target.value)}
+                          placeholder="Capacitación, feriado..."
+                          className={`${INPUT_CLASS} text-xs`}
+                        />
+                      </div>
+                      <button
+                        type="submit"
+                        disabled={saving}
+                        className="h-9.5 shrink-0 rounded-full bg-[var(--cf-ink)] px-5 text-xs font-medium text-[var(--cf-surface)] hover:opacity-90 disabled:opacity-60"
+                      >
+                        Registrar bloqueo
+                      </button>
                     </div>
-                    <div>
-                      <label className="block font-mono text-[10px] uppercase text-[var(--cf-ink-2)]">
-                        Motivo
-                      </label>
-                      <input
-                        type="text"
-                        value={timeOffReason}
-                        onChange={(event) => setTimeOffReason(event.target.value)}
-                        placeholder="Capacitación, feriado..."
-                        className={`${INPUT_CLASS} text-xs`}
-                      />
-                    </div>
-                    <label className="flex items-center gap-2 text-xs text-[var(--cf-ink-2)] sm:col-span-2">
+                    <label className="flex items-center gap-2 text-xs text-[var(--cf-ink-2)]">
                       <input
                         type="checkbox"
                         checked={timeOffGlobal}
@@ -1571,13 +1582,6 @@ export default function DashboardSpecialistsPage() {
                       />
                       Aplica a todo el negocio
                     </label>
-                    <button
-                      type="submit"
-                      disabled={saving}
-                      className="rounded-full bg-[var(--cf-ink)] px-4 py-2 text-xs font-medium text-[var(--cf-surface)] hover:opacity-90"
-                    >
-                      Registrar bloqueo
-                    </button>
                   </form>
                 ) : null}
 

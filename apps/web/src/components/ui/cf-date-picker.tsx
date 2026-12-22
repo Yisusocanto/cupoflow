@@ -27,6 +27,13 @@ const SHORT_DISPLAY_FORMATTER = new Intl.DateTimeFormat('es-VE', {
   timeZone: 'UTC',
 });
 
+const COMPACT_DISPLAY_FORMATTER = new Intl.DateTimeFormat('es-VE', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
 interface ParsedDate {
   year: number;
   month: number;
@@ -89,6 +96,7 @@ interface CfDatePickerProps {
   disabled?: boolean;
   placeholder?: string;
   variant?: 'default' | 'inline';
+  compactDisplay?: boolean;
   showQuickActions?: boolean;
   todayIso?: string;
   className?: string;
@@ -105,6 +113,7 @@ export function CfDatePicker({
   disabled = false,
   placeholder = 'Elegir fecha',
   variant = 'default',
+  compactDisplay = false,
   showQuickActions = true,
   todayIso,
   className = '',
@@ -170,9 +179,11 @@ export function CfDatePicker({
     const raw =
       variant === 'inline'
         ? SHORT_DISPLAY_FORMATTER.format(dt)
-        : DISPLAY_FORMATTER.format(dt);
+        : compactDisplay
+          ? COMPACT_DISPLAY_FORMATTER.format(dt)
+          : DISPLAY_FORMATTER.format(dt);
     return capitalize(raw);
-  }, [value, variant]);
+  }, [compactDisplay, value, variant]);
 
   const shiftMonth = (delta: number) => {
     const next = new Date(Date.UTC(viewYear, viewMonth - 1 + delta, 1, 12));
@@ -227,7 +238,7 @@ export function CfDatePicker({
               {formattedValue ?? placeholder}
             </span>
           </span>
-          {variant === 'default' && value ? (
+          {variant === 'default' && !compactDisplay && value ? (
             <span className="shrink-0 font-mono text-[10px] text-[var(--cf-ink-3)] tabular-nums">
               {value}
             </span>

@@ -17,8 +17,8 @@ type AnchorCSSProperties = CSSProperties & {
   positionAnchor?: string;
 };
 
-export interface CfPopoverTriggerProps {
-  ref: RefObject<HTMLButtonElement | null>;
+export interface CfPopoverTriggerProps<T extends HTMLElement = HTMLButtonElement> {
+  ref: RefObject<T | null>;
   anchorStyle: AnchorCSSProperties;
   toggle: () => void;
   close: () => void;
@@ -26,10 +26,10 @@ export interface CfPopoverTriggerProps {
   panelId: string;
 }
 
-interface CfPopoverProps {
+interface CfPopoverProps<T extends HTMLElement = HTMLButtonElement> {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  trigger: (props: CfPopoverTriggerProps) => ReactNode;
+  trigger: (props: CfPopoverTriggerProps<T>) => ReactNode;
   align?: 'start' | 'end';
   matchTriggerWidth?: boolean;
   panelClassName?: string;
@@ -37,7 +37,7 @@ interface CfPopoverProps {
   children: ReactNode;
 }
 
-export function CfPopover({
+export function CfPopover<T extends HTMLElement = HTMLButtonElement>({
   open,
   onOpenChange,
   trigger,
@@ -46,13 +46,13 @@ export function CfPopover({
   panelClassName = '',
   wrapperClassName = '',
   children,
-}: CfPopoverProps) {
+}: CfPopoverProps<T>) {
   const reactId = useId();
   const safeId = reactId.replace(/[^a-zA-Z0-9_-]/g, '');
   const anchorIdent = `--cf-anchor-${safeId}`;
   const panelId = `cf-popover-${safeId}`;
 
-  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const triggerRef = useRef<T | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const [panelStyle, setPanelStyle] = useState<AnchorCSSProperties>({
     positionAnchor: anchorIdent,

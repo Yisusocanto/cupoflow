@@ -71,3 +71,28 @@ export const workspaceChoiceSchema = z.object({
 });
 
 export type WorkspaceChoice = z.infer<typeof workspaceChoiceSchema>;
+
+export const forgotPasswordSchema = z.object({
+  email: z.string().trim().toLowerCase().email(),
+  tenantSlug: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(TENANT_SLUG_REGEX, 'Invalid tenant slug')
+    .optional(),
+});
+
+export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
+
+export const resetPasswordSchema = z.object({
+  token: z.string().trim().min(32).max(256),
+  password: z.string().min(8).max(128),
+});
+
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
+
+export const authMessageResponseSchema = z.object({
+  message: z.string(),
+});
+
+export type AuthMessageResponse = z.infer<typeof authMessageResponseSchema>;

@@ -12,6 +12,7 @@ import type {
 } from '@cupoflow/shared';
 import type { EnvConfig } from '../../config/env.schema';
 import { buildTelegramConnectUrl } from '../../infrastructure/notifications/telegram-link-token';
+import { DemoPolicyService } from '../../infrastructure/database/demo-policy.service';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
 import { AppointmentsService } from '../appointments/application/appointments.service';
 import { AvailabilityService } from '../availability/application/availability.service';
@@ -20,6 +21,7 @@ import { AvailabilityService } from '../availability/application/availability.se
 export class PublicBookingService {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly demoPolicy: DemoPolicyService,
     private readonly availabilityService: AvailabilityService,
     private readonly appointmentsService: AppointmentsService,
     private readonly configService: ConfigService<EnvConfig, true>,
@@ -178,7 +180,7 @@ export class PublicBookingService {
       preferredSpecialistName,
       telegramConnectUrl: customer.telegramChatId
         ? null
-        : this.buildCustomerTelegramUrl(customer.id),
+        : this.buildCustomerTelegramUrl(customer.id, tenant.slug),
     };
   }
 
@@ -234,11 +236,14 @@ export class PublicBookingService {
       },
       telegramConnectUrl: appointment.customer.telegramChatId
         ? null
-        : this.buildCustomerTelegramUrl(appointment.customer.id),
+        : this.buildCustomerTelegramUrl(appointment.customer.id, appointment.tenant.slug),
     };
   }
 
-  private buildCustomerTelegramUrl(customerId: string): string | null {
+  private buildCustomerTelegramUrl(customerId: string, tenantSlug: string): string | null {
+    if (this.demoPolicy.isDemoSlug(tenantSlug)) {
+      return null;
+    }
     const botUsername = this.configService.get('TELEGRAM_BOT_USERNAME', { infer: true });
     const secret = this.configService.get('JWT_ACCESS_SECRET', { infer: true });
     return buildTelegramConnectUrl(botUsername, customerId, secret);

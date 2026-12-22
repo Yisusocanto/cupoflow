@@ -9,6 +9,7 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import {
   availabilityQuerySchema,
   createPublicBookingSchema,
@@ -42,6 +43,7 @@ export class PublicBookingController {
   }
 
   @Post('tenants/:slug/bookings')
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
   @HttpCode(HttpStatus.CREATED)
   createBooking(
     @Param('slug') slug: string,
@@ -51,6 +53,7 @@ export class PublicBookingController {
   }
 
   @Post('tenants/:slug/waitlist')
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
   @HttpCode(HttpStatus.CREATED)
   joinWaitlist(
     @Param('slug') slug: string,

@@ -10,12 +10,18 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { Throttle } from '@nestjs/throttler';
 import {
+  forgotPasswordSchema,
   loginSchema,
   registerTenantSchema,
+  resetPasswordSchema,
+  type AuthMessageResponse,
   type AuthResponse,
+  type ForgotPasswordInput,
   type LoginInput,
   type RegisterTenantInput,
+  type ResetPasswordInput,
 } from '@cupoflow/shared';
 import type { Request, Response } from 'express';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
@@ -36,6 +42,7 @@ export class AuthController {
   ) {}
 
   @Post('register-tenant')
+  @Throttle({ default: { limit: 5, ttl: 300_000 } })
   @HttpCode(HttpStatus.CREATED)
   async registerTenant(
     @Body(new ZodValidationPipe(registerTenantSchema)) body: RegisterTenantInput,
@@ -47,6 +54,7 @@ export class AuthController {
   }
 
   @Post('login')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @HttpCode(HttpStatus.OK)
   async login(
     @Body(new ZodValidationPipe(loginSchema)) body: LoginInput,
@@ -55,6 +63,24 @@ export class AuthController {
     const issued = await this.authService.login(body);
     this.setRefreshCookie(response, issued.refreshToken, issued.refreshExpiresAt);
     return issued.response;
+  }
+
+  @Post('forgot-password')
+  @Throttle({ default: { limit: 5, ttl: 300_000 } })
+  @HttpCode(HttpStatus.OK)
+  forgotPassword(
+    @Body(new ZodValidationPipe(forgotPasswordSchema)) body: ForgotPasswordInput,
+  ): Promise<AuthMessageResponse> {
+    return this.authService.forgotPassword(body);
+  }
+
+  @Post('reset-password')
+  @Throttle({ default: { limit: 10, ttl: 300_000 } })
+  @HttpCode(HttpStatus.OK)
+  resetPassword(
+    @Body(new ZodValidationPipe(resetPasswordSchema)) body: ResetPasswordInput,
+  ): Promise<AuthMessageResponse> {
+    return this.authService.resetPassword(body);
   }
 
   @Post('refresh')

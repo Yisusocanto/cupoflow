@@ -10,13 +10,17 @@ import type {
   StaffUserItem,
   UpdateStaffUserInput,
 } from '@cupoflow/shared';
+import { DemoPolicyService } from '../../infrastructure/database/demo-policy.service';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
 import { hashPassword } from '../auth/password-hasher';
 import { isUniqueViolationError } from '../auth/prisma-auth.helpers';
 
 @Injectable()
 export class UsersService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly demoPolicy: DemoPolicyService,
+  ) {}
 
   async list(tenantId: string): Promise<StaffUserItem[]> {
     const users = await this.prisma.user.findMany({
@@ -41,6 +45,10 @@ export class UsersService {
   }
 
   async create(tenantId: string, input: CreateStaffUserInput): Promise<StaffUserItem> {
+    await this.demoPolicy.assertNotDemoTenant(
+      tenantId,
+      'La gestión de usuarios y credenciales está deshabilitada en el entorno demo.',
+    );
     const passwordHash = await hashPassword(input.password);
 
     try {
@@ -101,6 +109,10 @@ export class UsersService {
     targetUserId: string,
     input: UpdateStaffUserInput,
   ): Promise<StaffUserItem> {
+    await this.demoPolicy.assertNotDemoTenant(
+      tenantId,
+      'La gestión de usuarios y credenciales está deshabilitada en el entorno demo.',
+    );
     const existing = await this.prisma.user.findFirst({
       where: { id: targetUserId, tenantId },
     });

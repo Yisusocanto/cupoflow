@@ -1,11 +1,15 @@
 import {
+  authMessageResponseSchema,
   authResponseSchema,
   type AppointmentStatus,
+  type AuthMessageResponse,
   type AuthResponse,
   type AuthTenant,
   type AuthUser,
+  type ForgotPasswordInput,
   type LoginInput,
   type RegisterTenantInput,
+  type ResetPasswordInput,
   type ScheduleTemplateItem,
   type StaffUserItem,
   type WaitlistEntryStatus,
@@ -224,6 +228,48 @@ export async function logoutRequest(): Promise<void> {
     method: 'POST',
     credentials: 'include',
   });
+}
+
+export async function forgotPasswordRequest(
+  input: ForgotPasswordInput,
+): Promise<AuthMessageResponse> {
+  const response = await fetch(`${API_BASE_URL}/auth/forgot-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+
+  if (!response.ok) {
+    throw await parseStaffError(response);
+  }
+
+  const payload: unknown = await response.json();
+  const parsed = authMessageResponseSchema.safeParse(payload);
+  if (!parsed.success) {
+    throw new ApiError(502, 'Respuesta inesperada al solicitar recuperación.');
+  }
+  return parsed.data;
+}
+
+export async function resetPasswordRequest(
+  input: ResetPasswordInput,
+): Promise<AuthMessageResponse> {
+  const response = await fetch(`${API_BASE_URL}/auth/reset-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+
+  if (!response.ok) {
+    throw await parseStaffError(response);
+  }
+
+  const payload: unknown = await response.json();
+  const parsed = authMessageResponseSchema.safeParse(payload);
+  if (!parsed.success) {
+    throw new ApiError(502, 'Respuesta inesperada al actualizar contraseña.');
+  }
+  return parsed.data;
 }
 
 export async function staffFetchJson<T>(

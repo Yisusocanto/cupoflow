@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   UnauthorizedException,
@@ -6,12 +7,26 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import type { Tenant, User } from '@prisma/client';
-import type { AuthResponse, AuthTenant, AuthUser, LoginInput, RegisterTenantInput } from '@cupoflow/shared';
+import type {
+  AuthMessageResponse,
+  AuthResponse,
+  AuthTenant,
+  AuthUser,
+  ForgotPasswordInput,
+  LoginInput,
+  RegisterTenantInput,
+  ResetPasswordInput,
+} from '@cupoflow/shared';
 import { randomBytes } from 'node:crypto';
 import type { EnvConfig } from '../../config/env.schema';
+import { DemoPolicyService } from '../../infrastructure/database/demo-policy.service';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
+import { QueuesService } from '../../infrastructure/queues/queues.service';
 import { isUniqueViolationError } from './prisma-auth.helpers';
 import { hashOpaqueToken, hashPassword, verifyPassword } from './password-hasher';
+
+const FORGOT_PASSWORD_NEUTRAL_MESSAGE =
+  'Si existe una cuenta activa asociada a ese correo, enviamos instrucciones para restablecer tu contraseña.';
 
 export interface AuthIssueResult {
   response: AuthResponse;
@@ -32,6 +47,8 @@ export class AuthService {
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
     private readonly configService: ConfigService<EnvConfig, true>,
+    private readonly demoPolicy: DemoPolicyService,
+    private readonly queuesService: QueuesService,
   ) {}
 
   async registerTenant(input: RegisterTenantInput): Promise<AuthIssueResult> {
@@ -187,6 +204,141 @@ export class AuthService {
       },
       data: { revokedAt: new Date() },
     });
+  }
+
+  async forgotPassword(input: ForgotPasswordInput): Promise<AuthMessageResponse> {
+    const demoSlug = this.demoPolicy.getDemoTenantSlug();
+    if (input.tenantSlug && this.demoPolicy.isDemoSlug(input.tenantSlug)) {
+      return { message: FORGOT_PASSWORD_NEUTRAL_MESSAGE };
+    }
+
+    const users = await this.prisma.user.findMany({
+      where: {
+        email: input.email,
+        isActive: true,
+        tenant: {
+          isActive: true,
+          slug: input.tenantSlug ? input.tenantSlug : { not: demoSlug },
+        },
+      },
+      include: {
+        tenant: { select: { id: true, name: true, slug: true } },
+      },
+    });
+
+    if (users.length === 0) {
+      return { message: FORGOT_PASSWORD_NEUTRAL_MESSAGE };
+    }
+
+    const ttlMinutes = this.configService.get('PASSWORD_RESET_EXPIRES_MINUTES', { infer: true });
+    const webUrl = this.configService.get('WEB_URL', { infer: true }).replace(/\/+$/, '');
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + ttlMinutes * 60_000);
+
+    for (const user of users) {
+      if (this.demoPolicy.isDemoSlug(user.tenant.slug)) {
+        continue;
+      }
+
+      const rawToken = randomBytes(32).toString('hex');
+      const tokenHash = hashOpaqueToken(rawToken);
+
+      const record = await this.prisma.$transaction(async (tx) => {
+        await tx.passwordResetToken.updateMany({
+          where: { tenantId: user.tenantId, userId: user.id, usedAt: null },
+          data: { usedAt: now },
+        });
+        return tx.passwordResetToken.create({
+          data: {
+            tenantId: user.tenantId,
+            userId: user.id,
+            tokenHash,
+            expiresAt,
+          },
+          select: { id: true },
+        });
+      });
+
+      const resetUrl = `${webUrl}/reset-password/${rawToken}`;
+      const textBody = [
+        `Hola ${user.fullName},`,
+        '',
+        `Recibimos una solicitud para restablecer tu contraseña en ${user.tenant.name} (CupoFlow).`,
+        `Abre el siguiente enlace para crear una nueva contraseña (válido por ${ttlMinutes} minutos):`,
+        resetUrl,
+        '',
+        'Si no realizaste esta solicitud, puedes ignorar este correo.',
+      ].join('\n');
+
+      const htmlBody = [
+        `<p>Hola ${user.fullName},</p>`,
+        `<p>Recibimos una solicitud para restablecer tu contraseña en <strong>${user.tenant.name}</strong> (CupoFlow).</p>`,
+        `<p><a href="${resetUrl}">Restablecer contraseña</a></p>`,
+        `<p>Este enlace es válido por ${ttlMinutes} minutos y solo puede utilizarse una vez.</p>`,
+        '<p>Si no realizaste esta solicitud, puedes ignorar este correo.</p>',
+      ].join('');
+
+      await this.queuesService.enqueueNotification({
+        tenantId: user.tenantId,
+        channel: 'EMAIL',
+        recipient: user.email,
+        template: 'PASSWORD_RESET',
+        idempotencyKey: `password-reset:${record.id}`,
+        subject: `Restablece tu contraseña en ${user.tenant.name}`,
+        textBody,
+        htmlBody,
+        payload: { userId: user.id, tenantSlug: user.tenant.slug, expiresAt: expiresAt.toISOString() },
+      });
+    }
+
+    return { message: FORGOT_PASSWORD_NEUTRAL_MESSAGE };
+  }
+
+  async resetPassword(input: ResetPasswordInput): Promise<AuthMessageResponse> {
+    const tokenHash = hashOpaqueToken(input.token);
+    const existing = await this.prisma.passwordResetToken.findUnique({
+      where: { tokenHash },
+      include: {
+        user: { select: { id: true, isActive: true } },
+        tenant: { select: { id: true, slug: true, isActive: true } },
+      },
+    });
+
+    const now = new Date();
+    if (
+      !existing ||
+      existing.usedAt !== null ||
+      existing.expiresAt <= now ||
+      !existing.user.isActive ||
+      !existing.tenant.isActive ||
+      this.demoPolicy.isDemoSlug(existing.tenant.slug)
+    ) {
+      throw new BadRequestException('El enlace de recuperación es inválido o ha expirado.');
+    }
+
+    const passwordHash = await hashPassword(input.password);
+
+    await this.prisma.$transaction(async (tx) => {
+      const consumed = await tx.passwordResetToken.updateMany({
+        where: { id: existing.id, usedAt: null },
+        data: { usedAt: now },
+      });
+      if (consumed.count !== 1) {
+        throw new BadRequestException('El enlace de recuperación es inválido o ha expirado.');
+      }
+
+      await tx.user.update({
+        where: { id: existing.userId },
+        data: { passwordHash },
+      });
+
+      await tx.refreshToken.updateMany({
+        where: { tenantId: existing.tenantId, userId: existing.userId, revokedAt: null },
+        data: { revokedAt: now },
+      });
+    });
+
+    return { message: 'Tu contraseña se actualizó correctamente. Ya puedes iniciar sesión.' };
   }
 
   async getMe(userId: string, tenantId: string): Promise<AuthProfileResult> {

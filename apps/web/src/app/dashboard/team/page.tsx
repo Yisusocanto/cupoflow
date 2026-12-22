@@ -5,9 +5,11 @@ import Link from 'next/link';
 import { Lock, Pencil, Plus, ShieldCheck, X } from 'lucide-react';
 import { getRolePermissions, type StaffAssignableRole } from '@cupoflow/shared';
 import { useAuth } from '@/components/auth/auth-provider';
+import { ReadOnlyRoleBanner } from '@/components/dashboard/read-only-role-banner';
 import { CfSelect } from '@/components/ui/cf-select';
 import { SkeletonBox } from '@/components/ui/skeletons';
 import { ApiError } from '@/lib/api-client';
+import { DEMO_TENANT_SLUG } from '@/lib/onboarding';
 import type { StaffUserItem } from '@/lib/staff-api';
 
 const INPUT_CLASS =
@@ -44,8 +46,10 @@ const ROLE_META: Record<
 };
 
 export default function DashboardTeamPage() {
-  const { user, request } = useAuth();
+  const { user, tenant, request } = useAuth();
   const { canManageTeam: canManage } = getRolePermissions(user?.role);
+  const isDemoTenant = tenant?.slug === DEMO_TENANT_SLUG;
+  const canEditMembers = canManage && !isDemoTenant;
 
   const [members, setMembers] = useState<StaffUserItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -97,6 +101,9 @@ export default function DashboardTeamPage() {
   }, [members]);
 
   const openCreateModal = () => {
+    if (!canEditMembers) {
+      return;
+    }
     setNewName('');
     setNewEmail('');
     setNewPassword('');
@@ -106,7 +113,7 @@ export default function DashboardTeamPage() {
   };
 
   const openEditModal = (member: StaffUserItem) => {
-    if (member.role === 'OWNER' || member.role === 'SPECIALIST') {
+    if (!canEditMembers || member.role === 'OWNER' || member.role === 'SPECIALIST') {
       return;
     }
     setEditingMember(member);
@@ -120,6 +127,9 @@ export default function DashboardTeamPage() {
 
   const handleCreate = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!canEditMembers) {
+      return;
+    }
     setSaving(true);
     setError(null);
     setFeedback(null);
@@ -145,7 +155,7 @@ export default function DashboardTeamPage() {
 
   const handleUpdate = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!editingMember) {
+    if (!canEditMembers || !editingMember) {
       return;
     }
     setSaving(true);
@@ -206,15 +216,21 @@ export default function DashboardTeamPage() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={openCreateModal}
-          className="inline-flex items-center gap-1.5 rounded-full bg-[var(--cf-accent)] px-5 py-2.5 text-xs font-medium text-[var(--cf-accent-ink)] shadow-[var(--cf-shadow-rest)] transition hover:brightness-110"
-        >
-          <Plus className="h-4 w-4" />
-          <span>Agregar admin o recepción</span>
-        </button>
+        {canEditMembers ? (
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className="inline-flex items-center gap-1.5 rounded-full bg-[var(--cf-accent)] px-5 py-2.5 text-xs font-medium text-[var(--cf-accent-ink)] shadow-[var(--cf-shadow-rest)] transition hover:brightness-110"
+          >
+            <Plus className="h-4 w-4" />
+            <span>Agregar admin o recepción</span>
+          </button>
+        ) : null}
       </div>
+
+      {isDemoTenant ? (
+        <ReadOnlyRoleBanner message="Entorno demo protegido: la creación, edición y cambio de credenciales de usuarios están deshabilitados en Clínica Aura." />
+      ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="cf-card rounded-[20px] border border-[var(--cf-border)] p-4.5">
@@ -342,6 +358,11 @@ export default function DashboardTeamPage() {
                         >
                           Gestionar en Especialistas
                         </Link>
+                      ) : !canEditMembers ? (
+                        <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[var(--cf-ink-3)]">
+                          <Lock className="h-3 w-3" />
+                          Protegida
+                        </span>
                       ) : (
                         <button
                           type="button"
@@ -361,6 +382,8 @@ export default function DashboardTeamPage() {
         )}
       </div>
 
+      {canEditMembers ? (
+      <>
       <dialog
         ref={createDialogRef}
         closedby="any"
@@ -576,6 +599,8 @@ export default function DashboardTeamPage() {
           </form>
         ) : null}
       </dialog>
+      </>
+      ) : null}
     </div>
   );
 }

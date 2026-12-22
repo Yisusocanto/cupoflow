@@ -1,5 +1,6 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { DemoPolicyService } from '../database/demo-policy.service';
 import { PrismaService } from '../database/prisma.service';
 import { EmailNotificationAdapter } from './email-notification.adapter';
 import type { NotificationMessage } from './notification-transport.port';
@@ -7,8 +8,11 @@ import { TelegramNotificationAdapter } from './telegram-notification.adapter';
 
 @Injectable()
 export class NotificationDispatcherService {
+  private readonly logger = new Logger(NotificationDispatcherService.name);
+
   constructor(
     private readonly prisma: PrismaService,
+    private readonly demoPolicy: DemoPolicyService,
     private readonly emailAdapter: EmailNotificationAdapter,
     private readonly telegramAdapter: TelegramNotificationAdapter,
   ) {}
@@ -22,11 +26,11 @@ export class NotificationDispatcherService {
       return { skipped: true };
     }
 
-    const tenantExists = await this.prisma.tenant.findUnique({
+    const tenant = await this.prisma.tenant.findUnique({
       where: { id: message.tenantId },
-      select: { id: true },
+      select: { id: true, slug: true },
     });
-    if (!tenantExists) {
+    if (!tenant) {
       return { skipped: true };
     }
 
@@ -53,6 +57,21 @@ export class NotificationDispatcherService {
         data: {
           status: 'SENT',
           externalId: 'web-offer',
+          sentAt: new Date(),
+        },
+      });
+      return { skipped: false };
+    }
+
+    if (this.demoPolicy.isDemoSlug(tenant.slug)) {
+      this.logger.log(
+        `Suppressed outbound ${message.channel} notification for demo tenant "${tenant.slug}" (${message.template})`,
+      );
+      await this.prisma.notificationLog.update({
+        where: { id: logEntry.id },
+        data: {
+          status: 'SENT',
+          externalId: 'demo-suppressed',
           sentAt: new Date(),
         },
       });

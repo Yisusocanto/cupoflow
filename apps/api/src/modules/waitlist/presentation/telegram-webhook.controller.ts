@@ -9,10 +9,12 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { SkipThrottle } from '@nestjs/throttler';
 import { DateTime } from 'luxon';
 import { z } from 'zod';
 import { ZodValidationPipe } from '../../../common/pipes/zod-validation.pipe';
 import type { EnvConfig } from '../../../config/env.schema';
+import { DemoPolicyService } from '../../../infrastructure/database/demo-policy.service';
 import { PrismaService } from '../../../infrastructure/database/prisma.service';
 import { verifyTelegramLinkToken } from '../../../infrastructure/notifications/telegram-link-token';
 import { TelegramNotificationAdapter } from '../../../infrastructure/notifications/telegram-notification.adapter';
@@ -45,6 +47,7 @@ const telegramUpdateSchema = z.object({
 type TelegramUpdateInput = z.infer<typeof telegramUpdateSchema>;
 
 @Controller('webhooks/telegram')
+@SkipThrottle()
 export class TelegramWebhookController {
   private readonly logger = new Logger(TelegramWebhookController.name);
 
@@ -52,6 +55,7 @@ export class TelegramWebhookController {
     private readonly configService: ConfigService<EnvConfig, true>,
     private readonly waitlistEngine: WaitlistEngineService,
     private readonly prisma: PrismaService,
+    private readonly demoPolicy: DemoPolicyService,
     private readonly telegramAdapter: TelegramNotificationAdapter,
   ) {}
 
@@ -170,13 +174,20 @@ export class TelegramWebhookController {
 
     const customer = await this.prisma.customer.findUnique({
       where: { id: customerId },
-      include: { tenant: { select: { name: true } } },
+      include: { tenant: { select: { name: true, slug: true } } },
     });
     if (!customer) {
       this.logger.warn('Rejected Telegram /start link because customer was not found');
       await this.telegramAdapter.sendDirectText(
         chatId,
         'El enlace de vinculación no es válido o expiró. Abre uno nuevo desde tu reserva en CupoFlow.',
+      );
+      return;
+    }
+
+    if (this.demoPolicy.isDemoSlug(customer.tenant.slug)) {
+      this.logger.warn(
+        `Ignored Telegram /start link for demo tenant "${customer.tenant.slug}"`,
       );
       return;
     }

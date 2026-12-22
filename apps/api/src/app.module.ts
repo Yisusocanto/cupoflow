@@ -1,13 +1,15 @@
 import { Module } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { resolve } from 'node:path';
-import { validateEnv } from './config/env.schema';
+import { validateEnv, type EnvConfig } from './config/env.schema';
 import { DatabaseModule } from './infrastructure/database/database.module';
 import { NotificationsModule } from './infrastructure/notifications/notifications.module';
 import { QueuesModule } from './infrastructure/queues/queues.module';
 import { RedisModule } from './infrastructure/redis/redis.module';
-import { AppointmentsModule } from './modules/appointments/appointments.module';
 import { AnalyticsModule } from './modules/analytics/analytics.module';
+import { AppointmentsModule } from './modules/appointments/appointments.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { AvailabilityModule } from './modules/availability/availability.module';
 import { CatalogModule } from './modules/catalog/catalog.module';
@@ -27,6 +29,19 @@ import { WaitlistModule } from './modules/waitlist/waitlist.module';
       envFilePath: [resolve(process.cwd(), '../../.env'), resolve(process.cwd(), '.env')],
       validate: validateEnv,
     }),
+    ThrottlerModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (configService: ConfigService<EnvConfig, true>) => ({
+        throttlers: [
+          {
+            name: 'default',
+            ttl: 60_000,
+            limit: 120,
+          },
+        ],
+        skipIf: () => configService.get('NODE_ENV', { infer: true }) === 'test',
+      }),
+    }),
     DatabaseModule,
     RedisModule,
     QueuesModule,
@@ -44,6 +59,12 @@ import { WaitlistModule } from './modules/waitlist/waitlist.module';
     RemindersModule,
     DemoResetModule,
     HealthModule,
+  ],
+  providers: [
+    {
+      provide: APP_GUARD,
+      useClass: ThrottlerGuard,
+    },
   ],
 })
 export class AppModule {}

@@ -18,6 +18,7 @@ import { CfTimePicker } from '@/components/ui/cf-time-picker';
 import { SkeletonBox } from '@/components/ui/skeletons';
 import { ApiError } from '@/lib/api-client';
 import { formatCurrency } from '@/lib/format';
+import { DEMO_TENANT_SLUG } from '@/lib/onboarding';
 import type {
   ScheduleTemplateItem,
   StaffService,
@@ -80,8 +81,10 @@ const INPUT_CLASS =
   'mt-1.5 w-full rounded-xl border border-[var(--cf-border-strong)] bg-[var(--cf-surface)] px-3 py-2 text-sm text-[var(--cf-ink)] focus:border-[var(--cf-accent)] focus:outline-none disabled:cursor-not-allowed disabled:opacity-60';
 
 export default function DashboardSpecialistsPage() {
-  const { user, request } = useAuth();
+  const { user, tenant, request } = useAuth();
   const { canManageSpecialists } = getRolePermissions(user?.role);
+  const isDemoTenant = tenant?.slug === DEMO_TENANT_SLUG;
+  const canManageAccounts = canManageSpecialists && !isDemoTenant;
 
   const [section, setSection] = useState<PageSection>('specialists');
   const [specialists, setSpecialists] = useState<StaffSpecialist[]>([]);
@@ -118,7 +121,7 @@ export default function DashboardSpecialistsPage() {
   const [newSpecColor, setNewSpecColor] = useState('#1D5BF5');
   const [newSpecTemplateId, setNewSpecTemplateId] = useState('');
   const [newSpecServiceIds, setNewSpecServiceIds] = useState<string[]>([]);
-  const [newSpecCreateAccount, setNewSpecCreateAccount] = useState(true);
+  const [newSpecCreateAccount, setNewSpecCreateAccount] = useState(!isDemoTenant);
   const [newSpecEmail, setNewSpecEmail] = useState('');
   const [newSpecPassword, setNewSpecPassword] = useState('');
 
@@ -293,7 +296,7 @@ export default function DashboardSpecialistsPage() {
           colorHex: newSpecColor,
           ...(newSpecTemplateId ? { scheduleTemplateId: newSpecTemplateId } : {}),
           ...(newSpecServiceIds.length > 0 ? { serviceIds: newSpecServiceIds } : {}),
-          ...(newSpecCreateAccount
+          ...(canManageAccounts && newSpecCreateAccount
             ? {
                 account: {
                   email: newSpecEmail,
@@ -307,13 +310,13 @@ export default function DashboardSpecialistsPage() {
       setNewSpecTitle('');
       setNewSpecTemplateId('');
       setNewSpecServiceIds([]);
-      setNewSpecCreateAccount(true);
+      setNewSpecCreateAccount(!isDemoTenant);
       setNewSpecEmail('');
       setNewSpecPassword('');
       setSelectedId(created.id);
       createDialogRef.current?.close();
       setFeedback(
-        newSpecCreateAccount
+        canManageAccounts && newSpecCreateAccount
           ? 'Especialista y cuenta de acceso creados correctamente.'
           : 'Especialista creado correctamente.',
       );
@@ -327,7 +330,7 @@ export default function DashboardSpecialistsPage() {
 
   const handleSaveSpecialistAccount = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!selectedSpecialist || !canManageSpecialists) {
+    if (!selectedSpecialist || !canManageAccounts) {
       return;
     }
     setSaving(true);
@@ -1170,7 +1173,7 @@ export default function DashboardSpecialistsPage() {
                   ) : null}
                 </form>
 
-                {canManageSpecialists ? (
+                {canManageAccounts ? (
                   <form
                     onSubmit={handleSaveSpecialistAccount}
                     className="space-y-4 border-t border-dashed border-[var(--cf-border-strong)] pt-6"
@@ -1252,6 +1255,10 @@ export default function DashboardSpecialistsPage() {
                           : 'Crear cuenta para este especialista'}
                     </button>
                   </form>
+                ) : canManageSpecialists && isDemoTenant ? (
+                  <div className="border-t border-dashed border-[var(--cf-border-strong)] pt-6">
+                    <ReadOnlyRoleBanner message="Entorno demo protegido: la creación y modificación de credenciales de especialistas están deshabilitadas en Clínica Aura." />
+                  </div>
                 ) : null}
               </div>
             ) : null}
@@ -1609,6 +1616,10 @@ export default function DashboardSpecialistsPage() {
                       Aplica a todo el negocio
                     </label>
                   </form>
+                ) : canManageSpecialists && isDemoTenant ? (
+                  <div className="border-t border-dashed border-[var(--cf-border-strong)] pt-6">
+                    <ReadOnlyRoleBanner message="Entorno demo protegido: la creación y modificación de credenciales de especialistas están deshabilitadas en Clínica Aura." />
+                  </div>
                 ) : null}
 
                 <div className="space-y-2">
@@ -1747,6 +1758,7 @@ export default function DashboardSpecialistsPage() {
             </div>
           ) : null}
 
+          {canManageAccounts ? (
           <div className="space-y-3 rounded-xl border border-[var(--cf-border)] bg-[var(--cf-surface-2)]/60 p-3.5">
             <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-[var(--cf-ink)]">
               <input
@@ -1789,6 +1801,7 @@ export default function DashboardSpecialistsPage() {
               </div>
             ) : null}
           </div>
+          ) : null}
 
           <div className="flex items-center justify-between">
             <label htmlFor="new-spec-color" className="text-xs text-[var(--cf-ink-2)]">

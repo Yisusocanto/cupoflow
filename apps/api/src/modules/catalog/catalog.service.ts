@@ -14,13 +14,17 @@ import {
   type UpdateSpecialistInput,
   type UpsertSpecialistAccountInput,
 } from '@cupoflow/shared';
+import { DemoPolicyService } from '../../infrastructure/database/demo-policy.service';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
 import { hashPassword } from '../auth/password-hasher';
 import { isUniqueViolationError } from '../auth/prisma-auth.helpers';
 
 @Injectable()
 export class CatalogService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly demoPolicy: DemoPolicyService,
+  ) {}
 
   async listSpecialists(tenantId: string, scopedSpecialistId?: string | null) {
     if (scopedSpecialistId === null) {
@@ -45,6 +49,12 @@ export class CatalogService {
   }
 
   async createSpecialist(tenantId: string, input: CreateSpecialistInput) {
+    if (input.account) {
+      await this.demoPolicy.assertNotDemoTenant(
+        tenantId,
+        'No se pueden crear cuentas de acceso en el entorno demo.',
+      );
+    }
     const passwordHash = input.account ? await hashPassword(input.account.password) : undefined;
     const uniqueServiceIds = input.serviceIds ? [...new Set(input.serviceIds)] : [];
 
@@ -143,6 +153,10 @@ export class CatalogService {
     specialistId: string,
     input: UpsertSpecialistAccountInput,
   ) {
+    await this.demoPolicy.assertNotDemoTenant(
+      tenantId,
+      'No se pueden crear ni modificar credenciales en el entorno demo.',
+    );
     const specialist = await this.prisma.specialist.findFirst({
       where: { id: specialistId, tenantId },
       include: { user: true },

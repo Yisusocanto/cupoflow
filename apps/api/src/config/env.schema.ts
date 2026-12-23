@@ -6,6 +6,11 @@ const optionalNonEmptyString = z.preprocess(
   z.string().min(1).optional(),
 );
 
+const optionalNonEmptyUrl = z.preprocess(
+  (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+  z.string().url().optional(),
+);
+
 const webUrlListSchema = z
   .string()
   .min(1)
@@ -35,6 +40,7 @@ export const envSchema = z
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     PORT: z.coerce.number().int().positive().optional(),
     API_PORT: z.coerce.number().int().positive().default(3001),
+    API_PUBLIC_URL: optionalNonEmptyUrl,
     WEB_URL: webUrlListSchema,
     DATABASE_URL: z.string().min(1),
     REDIS_URL: optionalNonEmptyString,
@@ -58,6 +64,7 @@ export const envSchema = z
     TELEGRAM_BOT_TOKEN: optionalNonEmptyString,
     TELEGRAM_BOT_USERNAME: optionalNonEmptyString,
     TELEGRAM_WEBHOOK_SECRET: optionalNonEmptyString,
+    TELEGRAM_WEBHOOK_URL: optionalNonEmptyUrl,
     QUEUES_WORKERS_ENABLED: z.enum(['true', 'false']).default('true'),
     DEMO_RESET_ENABLED: z.enum(['true', 'false']).default('true'),
     DEMO_TENANT_SLUG: z.string().min(1).default('clinica-aura'),
@@ -126,6 +133,20 @@ export function resolveRedisUrl(configService: ConfigService<EnvConfig, true>): 
     throw new Error('Either REDIS_URL or REDIS_TLS_URL must be configured');
   }
   return resolved;
+}
+
+export function resolveTelegramWebhookUrl(
+  configService: ConfigService<EnvConfig, true>,
+): string | undefined {
+  const explicitUrl = configService.get('TELEGRAM_WEBHOOK_URL', { infer: true });
+  if (explicitUrl) {
+    return explicitUrl.replace(/\/+$/, '');
+  }
+  const apiPublicUrl = configService.get('API_PUBLIC_URL', { infer: true });
+  if (apiPublicUrl) {
+    return `${apiPublicUrl.replace(/\/+$/, '')}/api/v1/webhooks/telegram`;
+  }
+  return undefined;
 }
 
 export function validateEnv(config: Record<string, unknown>): EnvConfig {

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowRight } from 'lucide-react';
 import { BrandMark } from '@/components/ui/brand-mark';
+import { CfPasswordInput } from '@/components/ui/cf-password-input';
 import { CfSelect } from '@/components/ui/cf-select';
 import { AuthCardSkeleton } from '@/components/ui/skeletons';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
@@ -289,16 +290,14 @@ export default function RegisterPage() {
               >
                 Contraseña (mín. 8)
               </label>
-              <input
+              <CfPasswordInput
                 id="reg-password"
-                type="password"
                 required
                 minLength={8}
                 autoComplete="new-password"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 placeholder="••••••••"
-                className={INPUT_CLASS}
               />
             </div>
           </div>

@@ -473,7 +473,7 @@ export function StickyRecoveryStory() {
         </div>
 
         <div className="grid gap-10 lg:grid-cols-[minmax(0,0.88fr)_minmax(0,1.12fr)] lg:items-start lg:gap-12 xl:gap-16">
-          <div ref={railRef} className="cf-story-rail relative">
+          <div ref={railRef} className="cf-story-rail relative min-w-0">
             <div
               aria-hidden="true"
               className="pointer-events-none absolute top-6 bottom-6 left-[19px] hidden w-[2px] rounded-full bg-[var(--cf-border)] lg:block"
@@ -610,7 +610,7 @@ export function StickyRecoveryStory() {
             </ol>
           </div>
 
-          <div className="hidden lg:sticky lg:top-24 lg:block">
+          <div className="hidden min-w-0 lg:sticky lg:top-24 lg:block">
             <div className="mb-5">
               <div
                 className="grid grid-cols-4 gap-2"

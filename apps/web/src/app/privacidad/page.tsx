@@ -99,6 +99,11 @@ export default function PrivacyPage() {
             Almacenamiento local del navegador (<code className="font-mono text-xs text-[var(--cf-ink)]">localStorage</code>)
             para recordar tu preferencia de tema claro/oscuro y el progreso de la guía inicial.
           </li>
+          <li>
+            <strong className="text-[var(--cf-ink)]">Métricas agregadas (Vercel Web Analytics):</strong>{' '}
+            medimos visitas y rendimiento de páginas de forma agregada y sin utilizar cookies ni
+            identificar personalmente a los visitantes.
+          </li>
         </ul>
       </LegalSection>
 

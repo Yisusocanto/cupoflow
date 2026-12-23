@@ -16,7 +16,7 @@ export function PublicHeader({
 
   return (
     <header className="sticky top-0 z-40 border-b border-[var(--cf-border)] bg-[var(--cf-bg)]/85 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-8">
         <div className="flex min-w-0 items-center gap-3">
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--cf-border-strong)] bg-[var(--cf-surface)] font-display text-sm font-semibold text-[var(--cf-ink)] shadow-[var(--cf-shadow-rest)]">
             {initial}
@@ -31,7 +31,7 @@ export function PublicHeader({
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           {actionHref && actionLabel ? (
             <Link
               href={actionHref}

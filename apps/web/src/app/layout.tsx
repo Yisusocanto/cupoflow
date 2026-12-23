@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Analytics } from '@vercel/analytics/next';
 import { Geist, Geist_Mono, Schibsted_Grotesk } from 'next/font/google';
 import { SITE_URL } from '@/lib/legal';
 import './globals.css';
@@ -70,6 +71,7 @@ export default function RootLayout({
       </head>
       <body className="font-sans antialiased selection:bg-[var(--cf-accent)] selection:text-[var(--cf-accent-ink)]">
         {children}
+        <Analytics />
       </body>
     </html>
   );

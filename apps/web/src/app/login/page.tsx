@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { ArrowRight, Building2, KeyRound } from 'lucide-react';
 import type { WorkspaceChoice } from '@cupoflow/shared';
 import { BrandMark } from '@/components/ui/brand-mark';
+import { CfPasswordInput } from '@/components/ui/cf-password-input';
 import { AuthCardSkeleton } from '@/components/ui/skeletons';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { ApiError } from '@/lib/api-client';
@@ -166,15 +167,13 @@ export default function LoginPage() {
                 ¿Olvidaste tu contraseña?
               </Link>
             </div>
-            <input
+            <CfPasswordInput
               id="login-password"
-              type="password"
               required
               autoComplete="current-password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               placeholder="••••••••"
-              className={INPUT_CLASS}
             />
           </div>
 

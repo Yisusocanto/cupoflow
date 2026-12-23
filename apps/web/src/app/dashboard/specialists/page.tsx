@@ -13,6 +13,7 @@ import { getRolePermissions } from '@cupoflow/shared';
 import { useAuth } from '@/components/auth/auth-provider';
 import { ReadOnlyRoleBanner } from '@/components/dashboard/read-only-role-banner';
 import { CfDateTimePicker } from '@/components/ui/cf-date-time-picker';
+import { CfPasswordInput } from '@/components/ui/cf-password-input';
 import { CfSelect } from '@/components/ui/cf-select';
 import { CfTimePicker } from '@/components/ui/cf-time-picker';
 import { SkeletonBox } from '@/components/ui/skeletons';
@@ -1220,14 +1221,13 @@ export default function DashboardSpecialistsPage() {
                             ? 'Nueva contraseña (opcional)'
                             : 'Contraseña inicial (mín. 8)'}
                         </label>
-                        <input
-                          type="password"
+                        <CfPasswordInput
                           required={!selectedSpecialist.user}
                           minLength={8}
                           value={accountPassword}
                           onChange={(event) => setAccountPassword(event.target.value)}
                           placeholder="••••••••"
-                          className={INPUT_CLASS}
+                          className="w-full rounded-xl border border-[var(--cf-border-strong)] bg-[var(--cf-surface)] py-2 pl-3 text-sm text-[var(--cf-ink)] placeholder:text-[var(--cf-ink-3)] focus:border-[var(--cf-accent)] focus:outline-none"
                         />
                       </div>
                     </div>
@@ -1788,14 +1788,13 @@ export default function DashboardSpecialistsPage() {
                   <label className="block font-mono text-[10px] uppercase text-[var(--cf-ink-2)]">
                     Contraseña (mín. 8)
                   </label>
-                  <input
-                    type="password"
+                  <CfPasswordInput
                     required={newSpecCreateAccount}
                     minLength={8}
                     value={newSpecPassword}
                     onChange={(event) => setNewSpecPassword(event.target.value)}
                     placeholder="••••••••"
-                    className={INPUT_CLASS}
+                    className="w-full rounded-xl border border-[var(--cf-border-strong)] bg-[var(--cf-surface)] py-2 pl-3 text-sm text-[var(--cf-ink)] placeholder:text-[var(--cf-ink-3)] focus:border-[var(--cf-accent)] focus:outline-none"
                   />
                 </div>
               </div>

@@ -25,6 +25,7 @@ import {
   type TourTargetKey,
 } from '@/components/dashboard/onboarding-tour';
 import { BrandMark } from '@/components/ui/brand-mark';
+import { PwaInstallButton } from '@/components/pwa/pwa-client';
 import { DashboardPageSkeleton } from '@/components/ui/skeletons';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
 import {
@@ -227,6 +228,8 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             </div>
 
             {tourEligible ? <TourReplayButton /> : null}
+
+            <PwaInstallButton />
 
             <button
               type="button"

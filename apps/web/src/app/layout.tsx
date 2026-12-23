@@ -1,5 +1,6 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Geist, Geist_Mono, Schibsted_Grotesk } from 'next/font/google';
+import { PwaRegister } from '@/components/pwa/pwa-client';
 import { SITE_URL } from '@/lib/legal';
 import './globals.css';
 
@@ -27,8 +28,21 @@ const THEME_INIT_SCRIPT =
 const SITE_DESCRIPTION =
   'Convierte cancelaciones de última hora en citas confirmadas automáticamente. Reservas 24/7, control de especialistas y lista de espera inteligente para clínicas, barberías y estudios.';
 
+export const viewport: Viewport = {
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#eceae5' },
+    { media: '(prefers-color-scheme: dark)', color: '#141311' },
+  ],
+};
+
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
+  applicationName: 'CupoFlow',
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'default',
+    title: 'CupoFlow',
+  },
   title: {
     default: 'CupoFlow — Agenda online y recuperación automática de turnos',
     template: '%s | CupoFlow',
@@ -69,6 +83,7 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body className="font-sans antialiased selection:bg-[var(--cf-accent)] selection:text-[var(--cf-accent-ink)]">
+        <PwaRegister />
         {children}
       </body>
     </html>

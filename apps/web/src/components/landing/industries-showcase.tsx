@@ -1,13 +1,18 @@
 'use client';
 
 import { useState } from 'react';
-import { BellRing, CalendarRange, Clock, ShieldCheck } from 'lucide-react';
+import Link from 'next/link';
+import { ArrowRight, BellRing, CalendarRange, Clock, ShieldCheck } from 'lucide-react';
 
 interface IndustryProfile {
   id: string;
   label: string;
   headline: string;
   summary: string;
+  guideHref: string;
+  guideLabel: string;
+  secondaryGuideHref?: string;
+  secondaryGuideLabel?: string;
   services: Array<{
     name: string;
     duration: string;
@@ -23,6 +28,10 @@ const INDUSTRIES: IndustryProfile[] = [
     headline: 'Esterilización entre pacientes y turnos de alto valor cubiertos',
     summary:
       'Modela tiempos de preparación entre limpiezas o procedimientos estéticos y llena cancelaciones de último momento con pacientes en espera.',
+    guideHref: '/para/clinicas-dentales',
+    guideLabel: 'Ver guía para clínicas dentales',
+    secondaryGuideHref: '/para/centros-esteticos',
+    secondaryGuideLabel: 'Centros estéticos',
     services: [
       { name: 'Limpieza Dental Profunda', duration: '45 min', prep: '+15 min est.', price: '$65' },
       { name: 'Blanqueamiento LED', duration: '60 min', prep: '+15 min prep.', price: '$180' },
@@ -35,6 +44,8 @@ const INDUSTRIES: IndustryProfile[] = [
     headline: 'Sillones siempre ocupados en horas pico y fines de semana',
     summary:
       'Cuando alguien falla un viernes en la tarde, la lista de espera avisa al instante a tus clientes frecuentes sin saturar tu WhatsApp.',
+    guideHref: '/para/barberias',
+    guideLabel: 'Ver guía para barberías y salones',
     services: [
       { name: 'Corte + Ritual de Barba', duration: '45 min', prep: '+10 min orden', price: '$25' },
       { name: 'Colorimetría y Balayage', duration: '120 min', prep: '+20 min lav.', price: '$110' },
@@ -47,6 +58,8 @@ const INDUSTRIES: IndustryProfile[] = [
     headline: 'Seguimiento de asistencia y cero sesiones perdidas por olvido',
     summary:
       'Recordatorios 24 horas y 3 horas antes con confirmación en un toque e historial de puntualidad para priorizar pacientes comprometidos.',
+    guideHref: '/para/fisioterapia',
+    guideLabel: 'Ver guía para fisioterapia',
     services: [
       { name: 'Evaluación Biomecánica', duration: '50 min', prep: '+10 min cam.', price: '$55' },
       { name: 'Sesión Rehabilitación', duration: '45 min', prep: '+15 min eq.', price: '$45' },
@@ -59,6 +72,8 @@ const INDUSTRIES: IndustryProfile[] = [
     headline: 'Cabinas y sesiones privadas optimizadas durante todo el día',
     summary:
       'Publica tu enlace de reservas en Instagram y deja que cada cliente elija horario, especialista o se apunte si el día está lleno.',
+    guideHref: '/para/centros-esteticos',
+    guideLabel: 'Ver guía para estudios y estética',
     services: [
       { name: 'Sesión Privada Pilates', duration: '55 min', prep: '+10 min mat.', price: '$40' },
       { name: 'Masaje Descontracturante', duration: '60 min', prep: '+15 min cab.', price: '$70' },
@@ -120,6 +135,23 @@ export function IndustriesShowcase() {
               <p className="text-sm leading-relaxed text-[var(--cf-ink-2)] sm:text-base">
                 {current.summary}
               </p>
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <Link
+                  href={current.guideHref}
+                  className="inline-flex items-center gap-1.5 font-mono text-xs font-medium text-[var(--cf-accent)] transition hover:underline"
+                >
+                  <span>{current.guideLabel}</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+                {current.secondaryGuideHref && current.secondaryGuideLabel ? (
+                  <Link
+                    href={current.secondaryGuideHref}
+                    className="font-mono text-xs text-[var(--cf-ink-2)] underline decoration-[var(--cf-border-strong)] underline-offset-4 transition hover:text-[var(--cf-ink)]"
+                  >
+                    {current.secondaryGuideLabel}
+                  </Link>
+                ) : null}
+              </div>
             </div>
 
             <div className="space-y-2.5">

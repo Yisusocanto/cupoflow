@@ -11,6 +11,7 @@ import { NotificationsWorker } from './notifications.worker';
 import { ResendEmailAdapter } from './resend-email.adapter';
 import { SmtpEmailAdapter } from './smtp-email.adapter';
 import { TelegramNotificationAdapter } from './telegram-notification.adapter';
+import { TelegramWebhookBootstrap } from './telegram-webhook.bootstrap';
 
 @Global()
 @Module({
@@ -39,6 +40,7 @@ import { TelegramNotificationAdapter } from './telegram-notification.adapter';
     },
     NotificationDispatcherService,
     NotificationsWorker,
+    TelegramWebhookBootstrap,
   ],
   exports: [NotificationDispatcherService, TelegramNotificationAdapter],
 })

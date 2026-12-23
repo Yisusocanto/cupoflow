@@ -5,12 +5,10 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { ArrowRight, CheckCircle2 } from 'lucide-react';
 import { BrandMark } from '@/components/ui/brand-mark';
+import { CfPasswordInput } from '@/components/ui/cf-password-input';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { ApiError } from '@/lib/api-client';
 import { resetPasswordRequest } from '@/lib/staff-api';
-
-const INPUT_CLASS =
-  'mt-1.5 w-full rounded-xl border border-[var(--cf-border-strong)] bg-[var(--cf-surface)] px-3.5 py-2.5 text-sm text-[var(--cf-ink)] placeholder:text-[var(--cf-ink-3)] focus:border-[var(--cf-accent)] focus:outline-none';
 
 export default function ResetPasswordPage() {
   const params = useParams<{ token: string }>();
@@ -100,16 +98,14 @@ export default function ResetPasswordPage() {
               >
                 Nueva contraseña (mín. 8)
               </label>
-              <input
+              <CfPasswordInput
                 id="reset-password"
-                type="password"
                 required
                 minLength={8}
                 autoComplete="new-password"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 placeholder="••••••••"
-                className={INPUT_CLASS}
               />
             </div>
 
@@ -120,16 +116,14 @@ export default function ResetPasswordPage() {
               >
                 Confirmar contraseña
               </label>
-              <input
+              <CfPasswordInput
                 id="reset-password-confirm"
-                type="password"
                 required
                 minLength={8}
                 autoComplete="new-password"
                 value={confirmPassword}
                 onChange={(event) => setConfirmPassword(event.target.value)}
                 placeholder="••••••••"
-                className={INPUT_CLASS}
               />
             </div>
 

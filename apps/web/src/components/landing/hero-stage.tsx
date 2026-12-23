@@ -212,7 +212,7 @@ export function HeroStage() {
   const recoveredUsd = activeAct === 3 ? 65 : 0;
 
   return (
-    <section className="relative pt-28 pb-16 sm:pt-36 sm:pb-24">
+    <section className="relative overflow-x-clip pt-28 pb-16 sm:pt-36 sm:pb-24">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-0 h-[780px] overflow-hidden"
@@ -233,7 +233,7 @@ export function HeroStage() {
 
       <div className="relative mx-auto max-w-7xl px-5 sm:px-8">
         <div className="grid items-end gap-8 lg:grid-cols-[1.35fr_1fr] lg:gap-14">
-          <div className="space-y-5">
+          <div className="min-w-0 space-y-5">
             <div className="flex flex-wrap items-center gap-3">
               <span className="inline-flex items-center gap-2 rounded-full border border-[var(--cf-emerald)]/35 bg-[var(--cf-emerald-soft)] px-3 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-[var(--cf-emerald)]">
                 <span className="h-1.5 w-1.5 rounded-full bg-[var(--cf-emerald)]" />
@@ -248,12 +248,12 @@ export function HeroStage() {
             >
               <HeroLogoReveal key={logoReplayKey} />
             </button>
-            <h1 className="font-display text-[clamp(2.4rem,5.2vw,4.65rem)] leading-[0.98] font-semibold tracking-[-0.042em] text-balance text-[var(--cf-ink)]">
+            <h1 className="break-words font-display text-[clamp(2rem,7vw,4.65rem)] leading-[0.98] font-semibold tracking-[-0.042em] text-balance text-[var(--cf-ink)]">
               Llena tu agenda automáticamente cuando un cliente cancela.
             </h1>
           </div>
 
-          <div className="space-y-5">
+          <div className="min-w-0 space-y-5">
             <p className="max-w-md text-base leading-relaxed text-[var(--cf-ink-2)] text-pretty">
               Gestiona reservas online 24/7, organiza a tus especialistas con tiempos de
               preparación entre citas y recupera cancelaciones de última hora en 15 minutos sin
@@ -300,7 +300,7 @@ export function HeroStage() {
           </div>
         </div>
 
-        <div className="cf-plate relative mt-12 rounded-[22px] border border-[var(--cf-border)] p-4 sm:mt-16 sm:p-6">
+        <div className="cf-plate relative mt-12 min-w-0 max-w-full overflow-hidden rounded-[22px] border border-[var(--cf-border)] p-4 sm:mt-16 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--cf-border)] pb-4">
             <div className="flex items-center gap-2">
               <Sparkles className="h-4 w-4 text-[var(--cf-accent)]" />
@@ -467,14 +467,14 @@ export function HeroStage() {
             </div>
           </div>
 
-          <div className="mt-5 rounded-xl border border-[var(--cf-border)] bg-[var(--cf-surface-2)]/85 p-4">
+          <div className="mt-5 overflow-hidden rounded-xl border border-[var(--cf-border)] bg-[var(--cf-surface-2)]/85 p-4">
             <div className="relative pt-7">
               <div
-                style={{ left: `clamp(72px, ${cursorPercent}%, calc(100% - 72px))` }}
+                style={{ left: `clamp(96px, ${cursorPercent}%, calc(100% - 96px))` }}
                 className="pointer-events-none absolute top-0 -translate-x-1/2"
               >
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--cf-ink)] px-3 py-1 font-mono text-[10px] font-medium tracking-[0.06em] uppercase text-[var(--cf-surface)] shadow-[var(--cf-shadow-rest)]">
-                  <MoveHorizontal className="h-3 w-3" />
+                <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--cf-ink)] px-3 py-1 font-mono text-[10px] font-medium tracking-[0.06em] uppercase text-[var(--cf-surface)] shadow-[var(--cf-shadow-rest)]">
+                  <MoveHorizontal className="h-3 w-3 shrink-0" />
                   Arrastra la hora · {formatMinutesLabel(cursorMinute)}
                 </span>
               </div>

@@ -112,4 +112,30 @@ export class TelegramNotificationAdapter implements NotificationTransport {
       );
     }
   }
+
+  async setWebhook(url: string, secretToken?: string): Promise<void> {
+    if (!this.botToken) {
+      throw new Error('TELEGRAM_BOT_TOKEN is not configured');
+    }
+
+    const response = await fetch(`https://api.telegram.org/bot${this.botToken}/setWebhook`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        url,
+        allowed_updates: ['message', 'callback_query'],
+        ...(secretToken ? { secret_token: secretToken } : {}),
+      }),
+    });
+
+    const body = (await response.json().catch(() => ({}))) as {
+      ok?: boolean;
+      description?: string;
+    };
+
+    if (!response.ok || body.ok !== true) {
+      const description = body.description ? `: ${body.description}` : '';
+      throw new Error(`Telegram setWebhook failed (${response.status})${description}`);
+    }
+  }
 }

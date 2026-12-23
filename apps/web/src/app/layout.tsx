@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { Analytics } from '@vercel/analytics/next';
 import { Geist, Geist_Mono, Schibsted_Grotesk } from 'next/font/google';
 import { PwaRegister } from '@/components/pwa/pwa-client';
 import { SITE_URL } from '@/lib/legal';
@@ -85,6 +86,7 @@ export default function RootLayout({
       <body className="font-sans antialiased selection:bg-[var(--cf-accent)] selection:text-[var(--cf-accent-ink)]">
         <PwaRegister />
         {children}
+        <Analytics />
       </body>
     </html>
   );

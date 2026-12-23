@@ -48,7 +48,7 @@ export function BrandMark({ compact = false, subtitle }: BrandMarkProps) {
 
 export function HeroLogoReveal() {
   return (
-    <span className="inline-flex items-center gap-3.5 text-left">
+    <span className="inline-flex min-w-0 max-w-full items-center gap-3.5 text-left">
       <span
         aria-hidden="true"
         className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[var(--cf-border-strong)] bg-[var(--cf-surface)] shadow-[var(--cf-shadow-rest)]"
@@ -75,7 +75,7 @@ export function HeroLogoReveal() {
           </g>
         </svg>
       </span>
-      <span className="overflow-hidden py-0.5 pr-1">
+      <span className="min-w-0 overflow-hidden py-0.5 pr-1">
         <span className="cf-hero-logo-wordmark block leading-none">
           <span className="block font-display text-[1.65rem] font-bold tracking-[-0.035em] text-[var(--cf-ink)] sm:text-[1.85rem]">
             Cupo<span className="text-[var(--cf-accent)]">Flow</span>

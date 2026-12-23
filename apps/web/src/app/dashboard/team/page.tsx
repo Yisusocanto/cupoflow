@@ -6,6 +6,7 @@ import { Lock, Pencil, Plus, ShieldCheck, X } from 'lucide-react';
 import { getRolePermissions, type StaffAssignableRole } from '@cupoflow/shared';
 import { useAuth } from '@/components/auth/auth-provider';
 import { ReadOnlyRoleBanner } from '@/components/dashboard/read-only-role-banner';
+import { CfPasswordInput } from '@/components/ui/cf-password-input';
 import { CfSelect } from '@/components/ui/cf-select';
 import { SkeletonBox } from '@/components/ui/skeletons';
 import { ApiError } from '@/lib/api-client';
@@ -436,14 +437,13 @@ export default function DashboardTeamPage() {
             <label className="block font-mono text-[11px] uppercase text-[var(--cf-ink-2)]">
               Contraseña temporal (mín. 8)
             </label>
-            <input
-              type="password"
+            <CfPasswordInput
               required
               minLength={8}
               value={newPassword}
               onChange={(event) => setNewPassword(event.target.value)}
               placeholder="••••••••"
-              className={INPUT_CLASS}
+              className="w-full rounded-xl border border-[var(--cf-border-strong)] bg-[var(--cf-surface)] py-2 pl-3 text-sm text-[var(--cf-ink)] placeholder:text-[var(--cf-ink-3)] focus:border-[var(--cf-accent)] focus:outline-none"
             />
           </div>
           <div>
@@ -561,13 +561,12 @@ export default function DashboardTeamPage() {
               <label className="block font-mono text-[11px] uppercase text-[var(--cf-ink-2)]">
                 Nueva contraseña (dejar vacío para mantener)
               </label>
-              <input
-                type="password"
+              <CfPasswordInput
                 minLength={8}
                 value={editPassword}
                 onChange={(event) => setEditPassword(event.target.value)}
                 placeholder="••••••••"
-                className={INPUT_CLASS}
+                className="w-full rounded-xl border border-[var(--cf-border-strong)] bg-[var(--cf-surface)] py-2 pl-3 text-sm text-[var(--cf-ink)] placeholder:text-[var(--cf-ink-3)] focus:border-[var(--cf-accent)] focus:outline-none"
               />
             </div>
 

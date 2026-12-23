@@ -227,6 +227,7 @@
 html {
   accent-color: var(--cf-accent);
   scroll-behavior: smooth;
+  overflow-x: clip;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -238,6 +239,7 @@ html {
 body {
   background-color: var(--cf-bg);
   color: var(--cf-ink);
+  overflow-x: clip;
 }
 
 .cf-theme-icon-sun {

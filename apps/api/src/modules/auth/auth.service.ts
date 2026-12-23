@@ -21,6 +21,7 @@ import { randomBytes } from 'node:crypto';
 import { getPrimaryWebUrl, type EnvConfig } from '../../config/env.schema';
 import { DemoPolicyService } from '../../infrastructure/database/demo-policy.service';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
+import { renderPasswordResetEmail } from '../../infrastructure/notifications/email-templates';
 import { QueuesService } from '../../infrastructure/queues/queues.service';
 import { isUniqueViolationError } from './prisma-auth.helpers';
 import { hashOpaqueToken, hashPassword, verifyPassword } from './password-hasher';
@@ -270,13 +271,12 @@ export class AuthService {
         'Si no realizaste esta solicitud, puedes ignorar este correo.',
       ].join('\n');
 
-      const htmlBody = [
-        `<p>Hola ${user.fullName},</p>`,
-        `<p>Recibimos una solicitud para restablecer tu contraseña en <strong>${user.tenant.name}</strong> (CupoFlow).</p>`,
-        `<p><a href="${resetUrl}">Restablecer contraseña</a></p>`,
-        `<p>Este enlace es válido por ${ttlMinutes} minutos y solo puede utilizarse una vez.</p>`,
-        '<p>Si no realizaste esta solicitud, puedes ignorar este correo.</p>',
-      ].join('');
+      const htmlBody = renderPasswordResetEmail({
+        fullName: user.fullName,
+        tenantName: user.tenant.name,
+        resetUrl,
+        ttlMinutes,
+      });
 
       await this.queuesService.enqueueNotification({
         tenantId: user.tenantId,

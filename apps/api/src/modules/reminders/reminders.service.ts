@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { DateTime } from 'luxon';
 import { getPrimaryWebUrl, type EnvConfig } from '../../config/env.schema';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
+import { renderAppointmentReminderEmail } from '../../infrastructure/notifications/email-templates';
 import type { ReminderStage } from '../../infrastructure/queues/queue.constants';
 import { QueuesService } from '../../infrastructure/queues/queues.service';
 
@@ -53,7 +54,15 @@ export class RemindersService {
         idempotencyKey: `reminder:${appointment.id}:${stage}:EMAIL`,
         subject: `Recordatorio de cita (${stage}) — ${appointment.tenant.name}`,
         textBody,
-        htmlBody: `<p>Hola <strong>${appointment.customer.fullName}</strong>,</p><p>Te recordamos tu cita de <strong>${appointment.service.name}</strong> con <strong>${appointment.specialist.name}</strong> el <strong>${localTime}</strong>.</p><p><a href="${manageUrl}">Confirmar o gestionar cita</a></p>`,
+        htmlBody: renderAppointmentReminderEmail({
+          customerName: appointment.customer.fullName,
+          tenantName: appointment.tenant.name,
+          serviceName: appointment.service.name,
+          specialistName: appointment.specialist.name,
+          localTime,
+          stage,
+          manageUrl,
+        }),
         payload: {
           appointmentId: appointment.id,
           stage,

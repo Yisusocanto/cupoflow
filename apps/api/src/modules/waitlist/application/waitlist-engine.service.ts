@@ -16,6 +16,7 @@ import { DateTime } from 'luxon';
 import { isExclusionViolationError } from '../../../common/filters/prisma-exception.filter';
 import { getPrimaryWebUrl, type EnvConfig } from '../../../config/env.schema';
 import { PrismaService } from '../../../infrastructure/database/prisma.service';
+import { renderWaitlistOfferEmail } from '../../../infrastructure/notifications/email-templates';
 import { QueuesService } from '../../../infrastructure/queues/queues.service';
 import {
   findContiguousFreeWindow,
@@ -648,7 +649,15 @@ export class WaitlistEngineService {
         idempotencyKey: `offer:${params.offerId}:EMAIL`,
         subject: `Cupo liberado en ${params.tenantName} (${localTime})`,
         textBody,
-        htmlBody: `<p>Hola <strong>${params.customerName}</strong>,</p><p>Se liberó un espacio para <strong>${params.serviceName}</strong> con <strong>${params.specialistName}</strong> el <strong>${localTime}</strong>.</p><p>Tienes ${params.ttlMinutes} minutos de reserva exclusiva:</p><p><a href="${claimUrl}">Reclamar turno ahora</a></p>`,
+        htmlBody: renderWaitlistOfferEmail({
+          customerName: params.customerName,
+          tenantName: params.tenantName,
+          serviceName: params.serviceName,
+          specialistName: params.specialistName,
+          localTime,
+          ttlMinutes: params.ttlMinutes,
+          claimUrl,
+        }),
         payload: {
           offerId: params.offerId,
           claimUrl,

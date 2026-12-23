@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { BrandMark } from '@/components/ui/brand-mark';
 import { SUPPORT_EMAIL } from '@/lib/legal';
+import { COMPARISON_PAGES, VERTICAL_PAGES } from '@/lib/seo-pages';
 
 export function CurtainFooter() {
   return (
@@ -64,12 +65,12 @@ export function CurtainFooter() {
                 </a>
               </li>
               <li>
-                <a
-                  href="#calculadora"
+                <Link
+                  href="/calculadora-cancelaciones"
                   className="text-[var(--cf-ink)] transition hover:text-[var(--cf-accent)]"
                 >
-                  Calculadora de ingresos
-                </a>
+                  Calculadora de cancelaciones
+                </Link>
               </li>
               <li>
                 <a
@@ -183,6 +184,37 @@ export function CurtainFooter() {
                 </a>
               </li>
             </ul>
+          </div>
+        </div>
+
+        <div className="grid gap-6 border-t border-dashed border-[var(--cf-border)] py-6 text-xs sm:grid-cols-2">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--cf-ink-3)]">
+              Por sector
+            </span>
+            {VERTICAL_PAGES.map((vertical) => (
+              <Link
+                key={vertical.slug}
+                href={`/para/${vertical.slug}`}
+                className="text-[var(--cf-ink-2)] transition hover:text-[var(--cf-accent)]"
+              >
+                {vertical.shortLabel}
+              </Link>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 sm:justify-end">
+            <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--cf-ink-3)]">
+              Comparativas
+            </span>
+            {COMPARISON_PAGES.map((comparison) => (
+              <Link
+                key={comparison.slug}
+                href={`/comparar/${comparison.slug}`}
+                className="text-[var(--cf-ink-2)] transition hover:text-[var(--cf-accent)]"
+              >
+                {comparison.shortLabel}
+              </Link>
+            ))}
           </div>
         </div>
 

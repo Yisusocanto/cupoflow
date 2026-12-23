@@ -80,6 +80,14 @@ export function CurtainFooter() {
                 </a>
               </li>
               <li>
+                <a
+                  href="#preguntas"
+                  className="text-[var(--cf-ink)] transition hover:text-[var(--cf-accent)]"
+                >
+                  Preguntas frecuentes
+                </a>
+              </li>
+              <li>
                 <Link
                   href="/demo"
                   className="inline-flex items-center gap-1.5 text-[var(--cf-ink)] transition hover:text-[var(--cf-accent)]"

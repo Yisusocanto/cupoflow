@@ -57,3 +57,8 @@ cupoflow/
 - **Testing per Phase:**
   - Unit tests for pure domain rules (availability calculation, state transitions, reliability scoring).
   - Integration tests against PostgreSQL and Redis for concurrency (`23P01`), multi-tenant isolation, and waitlist expiration cascades.
+
+## Git Workflow & Repository Privacy
+
+- **Branch & Pull Request Only (Never Work on `main`):** Never make edits, commits, or direct pushes on `main`. Always create a dedicated branch from an up-to-date `main` using conventional prefixes (`feat/<name>`, `fix/<name>`, `chore/<name>`), commit changes on that branch, and integrate into `main` exclusively through a Pull Request.
+- **Public Repository Privacy:** This repository is public. Never create or commit private business or marketing strategy documents, growth plans, outreach scripts, prospect lists, or internal-only notes inside the repository (including under `docs/` or `.agents/`). Keep all private strategy and campaign files strictly outside the repository.

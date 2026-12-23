@@ -28,6 +28,7 @@ import type {
 import { CfDatePicker } from '@/components/ui/cf-date-picker';
 import { CfTimePicker } from '@/components/ui/cf-time-picker';
 import { PublicHeader } from '@/components/ui/public-header';
+import { PoweredByFooter } from '@/components/booking/powered-by-footer';
 import {
   ApiError,
   createPublicBooking,
@@ -928,17 +929,7 @@ export function BookingFlow({ profile }: { profile: PublicTenantProfile }) {
           </aside>
         </div>
 
-        <footer className="mt-12 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-t border-dashed border-[var(--cf-border-strong)] pt-6 text-center font-mono text-[11px] text-[var(--cf-ink-3)]">
-          <span>Reservas en línea impulsadas por CupoFlow</span>
-          <span aria-hidden="true">·</span>
-          <Link href="/privacidad" className="hover:text-[var(--cf-ink)]">
-            Privacidad
-          </Link>
-          <span aria-hidden="true">·</span>
-          <Link href="/terminos" className="hover:text-[var(--cf-ink)]">
-            Términos
-          </Link>
-        </footer>
+        <PoweredByFooter source="booking_page" tenantSlug={tenant.slug} />
       </main>
     </div>
   );

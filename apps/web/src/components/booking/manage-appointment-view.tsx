@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { AlertTriangle, CalendarCheck2, Clock, MapPin, Send } from 'lucide-react';
 import type { PublicAppointmentView } from '@cupoflow/shared';
 import { PublicHeader } from '@/components/ui/public-header';
+import { PoweredByFooter } from '@/components/booking/powered-by-footer';
 import {
   ApiError,
   cancelPublicAppointment,
@@ -238,6 +239,7 @@ export function ManageAppointmentView({
             </div>
           ) : null}
         </div>
+        <PoweredByFooter source="manage_appointment" tenantSlug={appointment.tenant.slug} />
       </main>
     </div>
   );

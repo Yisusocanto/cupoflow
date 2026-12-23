@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { CalendarCheck2, CheckCircle2, XCircle } from 'lucide-react';
 import type { PublicOfferView, WaitlistOfferStatus } from '@cupoflow/shared';
 import { PublicHeader } from '@/components/ui/public-header';
+import { PoweredByFooter } from '@/components/booking/powered-by-footer';
 import { ApiError, claimPublicOffer, declinePublicOffer } from '@/lib/api-client';
 import { formatCurrency, formatDateInZone, formatTimeInZone } from '@/lib/format';
 
@@ -286,6 +287,7 @@ export function ClaimOfferView({ initialOffer }: { initialOffer: PublicOfferView
             </Link>
           </div>
         </div>
+        <PoweredByFooter source="claim_offer" tenantSlug={offer.tenant.slug} />
       </main>
     </div>
   );

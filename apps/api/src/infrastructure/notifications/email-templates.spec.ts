@@ -83,5 +83,11 @@ describe('email-templates', () => {
     expect(html).toContain('15 minutos');
     expect(html).toContain('Hidratación Facial');
     expect(html).toContain('https://cupoflow.tech/claim/tok-3');
+    expect(html).toContain(
+      'https://cupoflow.tech/?utm_source=transactional_email&amp;utm_medium=powered_by',
+    );
+    expect(html).toContain(
+      'https://cupoflow.tech/register?utm_source=transactional_email&amp;utm_medium=powered_by',
+    );
   });
 });

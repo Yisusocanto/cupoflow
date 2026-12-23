@@ -106,7 +106,7 @@ function renderEmailShell(params: EmailShellParams): string {
           </tr>
           <tr>
             <td style="padding:16px 28px;background-color:#F4F2EC;border-top:1px solid #E2DFD8;font-family:'Courier New',Courier,monospace;font-size:11px;color:#857E74;">
-              Enviado a través de CupoFlow · <a href="https://cupoflow.tech" style="color:#59534B;text-decoration:none;">cupoflow.tech</a>
+              Enviado a través de CupoFlow · <a href="https://cupoflow.tech/?utm_source=transactional_email&amp;utm_medium=powered_by" style="color:#59534B;text-decoration:none;">cupoflow.tech</a> · <a href="https://cupoflow.tech/register?utm_source=transactional_email&amp;utm_medium=powered_by" style="color:#1D5BF5;text-decoration:none;">¿Gestionas citas? Crea tu agenda gratis</a>
             </td>
           </tr>
         </table>

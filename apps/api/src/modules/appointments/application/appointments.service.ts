@@ -1,4 +1,5 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import {
   canTransitionAppointmentStatus,
   computeNextReliabilityScore,
@@ -9,7 +10,9 @@ import {
   type UpdateAppointmentStatusInput,
 } from '@cupoflow/shared';
 import { DateTime } from 'luxon';
+import { getPrimaryWebUrl, type EnvConfig } from '../../../config/env.schema';
 import { PrismaService } from '../../../infrastructure/database/prisma.service';
+import { renderBookingConfirmationEmail } from '../../../infrastructure/notifications/email-templates';
 import { QueuesService } from '../../../infrastructure/queues/queues.service';
 import {
   getDayOfWeekInTimezone,
@@ -22,6 +25,7 @@ export class AppointmentsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly queuesService: QueuesService,
+    private readonly configService: ConfigService<EnvConfig, true>,
   ) {}
 
   async create(tenantId: string, input: CreateAppointmentInput) {
@@ -143,6 +147,39 @@ export class AppointmentsService {
     });
 
     await this.queuesService.scheduleAppointmentReminders(tenantId, created.id, created.startsAt);
+
+    if (customer.email) {
+      const webUrl = getPrimaryWebUrl(this.configService.get('WEB_URL', { infer: true }));
+      const manageUrl = `${webUrl}/manage/${created.publicToken}`;
+      const localTime = localStart.toFormat('dd/MM/yyyy HH:mm');
+      const priceLabel = `${(priceCentsSnapshot / 100).toFixed(2)} ${service.currency}`;
+      const textBody = `Hola ${customer.fullName}, tu cita en ${tenant.name} para ${service.name} con ${specialist.name} quedó registrada el ${localTime} (${durationMinutes} min, ${priceLabel}). Gestiona o confirma tu asistencia aquí: ${manageUrl}`;
+
+      await this.queuesService.enqueueNotification({
+        tenantId,
+        channel: 'EMAIL',
+        recipient: customer.email,
+        template: 'booking_confirmed',
+        idempotencyKey: `booking-created:${created.id}:EMAIL`,
+        subject: `Reserva registrada en ${tenant.name} (${localTime})`,
+        textBody,
+        htmlBody: renderBookingConfirmationEmail({
+          customerName: customer.fullName,
+          tenantName: tenant.name,
+          serviceName: service.name,
+          specialistName: specialist.name,
+          localTime,
+          durationMinutes,
+          priceLabel,
+          manageUrl,
+        }),
+        payload: {
+          appointmentId: created.id,
+          manageUrl,
+        },
+      });
+    }
+
     return created;
   }
 

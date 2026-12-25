@@ -1,9 +1,14 @@
+import { resolveAppLocale } from '@cupoflow/shared';
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { DateTime } from 'luxon';
 import { getPrimaryWebUrl, type EnvConfig } from '../../config/env.schema';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
 import { renderAppointmentReminderEmail } from '../../infrastructure/notifications/email-templates';
+import {
+  buildLocalizedWebUrl,
+  formatNotificationDateTime,
+  getAppointmentReminderMessages,
+} from '../../infrastructure/notifications/i18n/notification-messages';
 import type { ReminderStage } from '../../infrastructure/queues/queue.constants';
 import { QueuesService } from '../../infrastructure/queues/queues.service';
 
@@ -37,13 +42,24 @@ export class RemindersService {
       return;
     }
 
+    const locale = resolveAppLocale(appointment.tenant.locale);
     const webUrl = getPrimaryWebUrl(this.configService.get('WEB_URL', { infer: true }));
-    const manageUrl = `${webUrl}/manage/${appointment.publicToken}`;
-    const localTime = DateTime.fromJSDate(appointment.startsAt, {
-      zone: appointment.tenant.timezone,
-    }).toFormat('dd/MM/yyyy HH:mm');
+    const manageUrl = buildLocalizedWebUrl(webUrl, locale, `/manage/${appointment.publicToken}`);
+    const localTime = formatNotificationDateTime(
+      appointment.startsAt,
+      appointment.tenant.timezone,
+      locale,
+    );
 
-    const textBody = `Recordatorio (${stage}): tienes una cita de ${appointment.service.name} con ${appointment.specialist.name} en ${appointment.tenant.name} el ${localTime}. Gestiona o confirma tu asistencia aquí: ${manageUrl}`;
+    const msg = getAppointmentReminderMessages(locale, {
+      customerName: appointment.customer.fullName,
+      tenantName: appointment.tenant.name,
+      serviceName: appointment.service.name,
+      specialistName: appointment.specialist.name,
+      localTime,
+      stage,
+      manageUrl,
+    });
 
     if (appointment.customer.email) {
       await this.queuesService.enqueueNotification({
@@ -52,9 +68,10 @@ export class RemindersService {
         recipient: appointment.customer.email,
         template: `appointment_reminder_${stage}`,
         idempotencyKey: `reminder:${appointment.id}:${stage}:EMAIL`,
-        subject: `Recordatorio de cita (${stage}) — ${appointment.tenant.name}`,
-        textBody,
+        subject: msg.subject,
+        textBody: msg.textBody,
         htmlBody: renderAppointmentReminderEmail({
+          locale,
           customerName: appointment.customer.fullName,
           tenantName: appointment.tenant.name,
           serviceName: appointment.service.name,
@@ -79,14 +96,14 @@ export class RemindersService {
         recipient: appointment.customer.telegramChatId,
         template: `appointment_reminder_${stage}`,
         idempotencyKey: `reminder:${appointment.id}:${stage}:TELEGRAM`,
-        subject: `Recordatorio de cita (${stage})`,
-        textBody,
+        subject: msg.telegramSubject,
+        textBody: msg.textBody,
         payload: {
           appointmentId: appointment.id,
           stage,
           manageUrl,
         },
-        ...(hasHttpsUrl ? { actions: [{ text: 'Gestionar cita', url: manageUrl }] } : {}),
+        ...(hasHttpsUrl ? { actions: [{ text: msg.manageButtonLabel, url: manageUrl }] } : {}),
       });
     }
   }

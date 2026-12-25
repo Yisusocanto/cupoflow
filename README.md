@@ -9,7 +9,8 @@
 
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?style=flat-square&logo=typescript&logoColor=white)
 ![NestJS](https://img.shields.io/badge/NestJS-11-E0234E?style=flat-square&logo=nestjs&logoColor=white)
-![Next.js](https://img.shields.io/badge/Next.js-15-000000?style=flat-square&logo=nextdotjs&logoColor=white)
+![Next.js](https://img.shields.io/badge/Next.js-16-000000?style=flat-square&logo=nextdotjs&logoColor=white)
+![next-intl](https://img.shields.io/badge/next--intl-4-2563EB?style=flat-square)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16%20(btree__gist)-4169E1?style=flat-square&logo=postgresql&logoColor=white)
 ![Redis](https://img.shields.io/badge/Redis%207-BullMQ-DC382D?style=flat-square&logo=redis&logoColor=white)
 ![Prisma](https://img.shields.io/badge/Prisma-6-2D3748?style=flat-square&logo=prisma&logoColor=white)
@@ -30,7 +31,7 @@
 CupoFlow is a full-stack multi-tenant scheduling platform designed as an active **gap-filling engine** rather than a passive calendar. When an appointment is cancelled, CupoFlow locks the freed interval in PostgreSQL, notifies prioritized waitlist candidates via BullMQ, and converts idle slots into confirmed revenue automatically.
 
 > [!TIP]
-> The repository ships with a seeded 30-day demo tenant (**Clínica Aura Dental & Estética**, `clinica-aura`). After starting locally, visit `/book/clinica-aura` for the customer booking flow, sign in at `/login` with `owner@clinica-aura.test` / `AuraDemo2026!`, or read [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) for system diagrams and database invariants.
+> The repository ships with two seeded 30-day demo tenants: **Aura Dental & Aesthetics** (`aura-dental-clinic`, English default at `/demo` and `/book/aura-dental-clinic`, login `owner@aura-dental-clinic.test` / `AuraDemo2026!`) and **Clínica Aura Dental & Estética** (`clinica-aura`, Spanish at `/es/demo` and `/es/book/clinica-aura`, login `owner@clinica-aura.test` / `AuraDemo2026!`). Read [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) for system diagrams and database invariants.
 
 ## Overview
 
@@ -39,11 +40,12 @@ Traditional booking calendars wait passively for someone to notice an opening. C
 - **Industry-agnostic domain core:** Models generic `Specialists`, `Services` (client-facing duration + preparation buffer), `WorkingHours`, `ScheduleTemplates`, `TimeOffBlocks`, `Customers`, `Appointments`, `WaitlistEntries`, and `WaitlistOffers`—adaptable to dental and aesthetic clinics, barbershops, physiotherapy studios, wellness centers, or workshops.
 - **Physical overlap prevention:** PostgreSQL `EXCLUDE USING gist` (`btree_gist`) enforces non-overlapping `[starts_at, blocked_ends_at)` intervals across `HOLD`, `PENDING`, `CONFIRMED`, and `IN_PROGRESS` appointments, ensuring waitlist holds compete under the exact same constraint as public bookings.
 - **Automated recovery cascades:** Cancellations enqueue delayed BullMQ jobs that issue exclusive time-boxed `HOLD` offers (15 minutes by default), dispatch one-click claim links by email or Telegram, and advance to the next candidate on expiration or decline.
-- **Reference demo dataset:** Seeded with 30 days of operational history for **Clínica Aura Dental & Estética** (`America/Caracas`, `USD`).
+- **Bilingual i18n (`en` default + `es`):** Powered by `next-intl` v4 with English at `/`, Spanish at `/es`, localized SEO slugs with permanent `308` redirects from legacy Spanish paths, per-tenant `locale` outbound notifications, and automated CI key-parity validation (`pnpm i18n:check`).
+- **Dual reference demo datasets:** Seeded with 30 days of operational history for both **Aura Dental & Aesthetics** (`aura-dental-clinic`, `en`, `America/New_York`, `USD`) and **Clínica Aura Dental & Estética** (`clinica-aura`, `es`, `America/Caracas`, `USD`).
 
 ## Product Tour
 
-All screenshots below are captured directly from the live application running the seeded **Clínica Aura Dental & Estética** dataset.
+All screenshots below are captured from the running application using the seeded **Aura Dental & Aesthetics** (`aura-dental-clinic`) demo dataset.
 
 ### Daily Operations Timeline (`/dashboard`)
 
@@ -104,13 +106,18 @@ CupoFlow is a `pnpm` + `Turborepo` monorepo combining a modular monolith backend
 cupoflow/
 ├── apps/
 │   ├── api/            # NestJS 11, Prisma 6, PostgreSQL 16 (btree_gist), Redis 7, BullMQ
-│   └── web/            # Next.js 15 (App Router), React 19, Tailwind CSS v4
+│   └── web/            # Next.js 16 (App Router), React 19, next-intl v4, Tailwind CSS v4
+│       ├── messages/   # Paired EN/ES JSON translation namespaces (8 files per locale)
+│       └── src/        # [locale] route tree, proxy.ts, components, lib
 ├── packages/
-│   └── shared/         # Zod schemas, domain enums, state transitions, phone & scoring helpers
+│   └── shared/         # Zod schemas, domain enums, locale contracts, state transitions, phone & scoring helpers
+├── scripts/
+│   └── check-i18n.mjs  # Automated EN/ES message & placeholder parity validator
 ├── docs/
-│   ├── ARCHITECTURE.md # Architecture decisions, SQL constraints, queues & Mermaid diagrams
+│   ├── ARCHITECTURE.md # Architecture decisions, i18n, SQL constraints, queues & Mermaid diagrams
 │   ├── logo.svg        # Vector brand mark
 │   └── screenshots/    # 1440x900 product tour captures
+├── CONTRIBUTING.md     # Local setup, PR workflow, i18n rules & verification guide
 ├── docker-compose.yml       # Local development infrastructure (PostgreSQL, Redis, Mailpit)
 └── docker-compose.prod.yml  # Production container stack (PostgreSQL, Redis, API, Web)
 ```
@@ -158,13 +165,16 @@ For Mermaid diagrams (state machine, waitlist cascade sequence, 14-table ERD, co
 
 | Resource | URL / Value |
 | :--- | :--- |
-| Landing page & ROI calculator | `http://localhost:3000` |
+| Landing page & ROI calculator | `http://localhost:3000` (EN) · `http://localhost:3000/es` (ES) |
+| Interactive demo chooser | `http://localhost:3000/demo` (EN) · `http://localhost:3000/es/demo` (ES) |
 | Business onboarding | `http://localhost:3000/register` |
 | Staff login | `http://localhost:3000/login` |
-| Public booking (demo) | `http://localhost:3000/book/clinica-aura` |
+| Public booking (EN demo) | `http://localhost:3000/book/aura-dental-clinic` |
+| Public booking (ES demo) | `http://localhost:3000/es/book/clinica-aura` |
 | API healthcheck | `http://localhost:3001/api/v1/health` |
 | Mailpit webmail (dev only) | `http://localhost:8025` |
-| Demo `OWNER` login | `owner@clinica-aura.test` / `AuraDemo2026!` |
+| EN demo `OWNER` login | `owner@aura-dental-clinic.test` / `AuraDemo2026!` |
+| ES demo `OWNER` login | `owner@clinica-aura.test` / `AuraDemo2026!` |
 
 > [!NOTE]
 > Email delivery works out of the box locally via Mailpit. To enable interactive Telegram notifications and one-tap `/start <token>` customer pairing, set `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`, and `TELEGRAM_WEBHOOK_SECRET` in `.env`.
@@ -185,7 +195,7 @@ JWT_ACCESS_SECRET="replace-with-a-32-plus-character-production-secret" \
 | `NEXT_PUBLIC_API_URL` | Public API base URL consumed by browser clients |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` | Outbound production email transport settings |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`, `TELEGRAM_WEBHOOK_SECRET` | Optional Telegram Bot API offers, confirmations, and webhook verification |
-| `DEMO_RESET_ENABLED`, `DEMO_TENANT_SLUG`, `DEMO_RESET_CRON`, `DEMO_RESET_TIMEZONE` | Automatic 24-hour BullMQ reset for the demo tenant (defaults: `true`, `clinica-aura`, `0 4 * * *`, `America/Caracas`) |
+| `DEMO_RESET_ENABLED`, `DEMO_TENANT_SLUG`, `DEMO_TENANT_SLUG_EN`, `DEMO_RESET_CRON`, `DEMO_RESET_TIMEZONE` | Automatic 24-hour BullMQ reset for both demo tenants (defaults: `true`, `clinica-aura`, `aura-dental-clinic`, `0 4 * * *`, `America/Caracas`) |
 
 > [!IMPORTANT]
 > When deploying frontend and backend separately (for example, Vercel + a PaaS host), serve `/api/v1` under the same site origin (via a reverse proxy / Next.js rewrite) or share a parent domain with `Secure` cookies so browsers send the `HttpOnly` `SameSite=Lax` refresh cookie cleanly.
@@ -198,17 +208,22 @@ JWT_ACCESS_SECRET="replace-with-a-32-plus-character-production-secret" \
 | `pnpm infra:down` | Stops local development infrastructure containers |
 | `pnpm dev` | Runs API and Web concurrently in watch mode via Turborepo |
 | `pnpm build` | Builds `@cupoflow/shared`, `@cupoflow/api`, and `@cupoflow/web` |
+| `pnpm i18n:check` | Validates EN/ES message file parity, non-empty strings, and ICU placeholders |
 | `pnpm typecheck` | Runs strict TypeScript checks across all workspace packages |
-| `pnpm lint` | Runs ESLint across the monorepo |
+| `pnpm lint` | Runs ESLint across the monorepo (`eslint .` on Next.js 16) |
 | `pnpm test` | Runs unit tests in `shared` (Vitest) and `api` (Jest) |
-| `pnpm test:integration` | Runs all 7 integration suites (13 tests) against real PostgreSQL and Redis |
+| `pnpm test:integration` | Runs all 8 integration suites against real PostgreSQL and Redis |
 | `pnpm prisma:generate` | Generates the Prisma client |
 | `pnpm prisma:migrate` | Applies development database migrations |
-| `pnpm prisma:seed` | Seeds 30-day data for `Clínica Aura Dental & Estética` |
-| `pnpm demo:reset` | Atomically resets and re-seeds the demo tenant (`--reset`) |
+| `pnpm prisma:seed` | Seeds 30-day data for `aura-dental-clinic` (`en`) and `clinica-aura` (`es`) |
+| `pnpm demo:reset` | Atomically resets and re-seeds both demo tenants (`--reset`) |
 | `pnpm format` | Formats source files with Prettier |
 
-Unit tests cover availability rules, appointment state transitions, phone normalization, and reliability scoring. Integration tests verify physical GiST overlap enforcement (`23P01`), strict `tenant_id` isolation, multi-workspace login, past-slot rejection, unified specialist onboarding and isolation, public booking flows, refresh token rotation, financial analytics, and BullMQ waitlist expiration cascades.
+Unit tests cover availability rules, appointment state transitions, phone normalization, email template localization, demo policy isolation, and reliability scoring. Integration tests verify physical GiST overlap enforcement (`23P01`), strict `tenant_id` isolation, multi-workspace login, past-slot rejection, unified specialist onboarding and isolation, public booking flows, refresh token rotation, financial analytics, demo reset isolation, and BullMQ waitlist expiration cascades.
+
+## Contributing
+
+Contributions are welcome. Please read [CONTRIBUTING.md](./CONTRIBUTING.md) for local setup, branch/PR workflow, i18n parity rules, and pre-PR verification commands.
 
 ## License
 

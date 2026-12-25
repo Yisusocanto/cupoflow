@@ -1,0 +1,56 @@
+{
+  "meta": {
+    "title": "Demo interactivo — Clínica Aura",
+    "description": "Recorre en un clic el panel operativo real de Clínica Aura Dental & Estética con 30 días de datos simulados, métricas de ingresos recuperados y reserva pública sin registro."
+  },
+  "backHome": "Volver al inicio",
+  "createAccount": "Crear mi cuenta",
+  "kicker": "Demo interactivo · Clínica Aura Dental & Estética",
+  "title": "Elige cómo quieres recorrer CupoFlow",
+  "subtitle": "Explora el panel real con 30 días de citas, métricas de ingresos recuperados y lista de espera activa, o prueba el enlace que reciben tus clientes para reservar sin registro.",
+  "otherSessionNotice": "Tienes sesión activa en {currentTenant}. Al entrar al panel demo se cambiará tu sesión a {demoTenant}.",
+  "backToMyDashboard": "Volver a mi panel",
+  "demoTenantName": "Clínica Aura",
+  "dashboardCard": {
+    "badge": "Recomendado · Vista del negocio",
+    "hint": "Acceso en 1 clic",
+    "title": "Panel operativo completo",
+    "body": "La experiencia real que usan dueños y recepcionistas cada día para gestionar turnos, recuperar cancelaciones y medir el impacto en facturación.",
+    "f1Title": "Agenda diaria por especialista",
+    "f1Body": "Buffers de preparación, alertas y cierre en 1 clic.",
+    "f2Title": "Analíticas e ingresos recuperados",
+    "f2Body": "30 días reales en USD y ocupación por capacidad.",
+    "f3Title": "Lista de espera y ofertas",
+    "f3Body": "Cascada automática ante cancelaciones con TTL.",
+    "f4Title": "Especialistas, equipo y CRM",
+    "f4Body": "Horarios reutilizables, roles y confiabilidad.",
+    "enterOwner": "Entrar al panel como Dueña",
+    "openingOwner": "Abriendo panel...",
+    "enterReception": "Probar como Recepción",
+    "openingReception": "Abriendo...",
+    "disclaimer": "Sin contraseñas ni formularios · Los datos se reinician cada 24 horas y el envío de correos/Telegram está desactivado. No ingreses teléfonos ni correos reales.",
+    "errorFallback": "No fue posible abrir el panel demo. Verifica que la API y los datos de prueba estén activos."
+  },
+  "bookingCard": {
+    "badge": "Vista del cliente final",
+    "title": "Agenda pública de reservas",
+    "body": "Así reservan tus clientes desde tu enlace de Instagram, WhatsApp o página web, sin tener que crear cuentas ni contraseñas.",
+    "b1": "Horarios libres calculados en vivo (bloquea horas pasadas y buffers).",
+    "b2": "Selección por servicio y especialista o \"cualquier disponible\".",
+    "b3": "Inscripción directa a lista de espera si el día está lleno.",
+    "b4": "Enlace de autogestión y conexión opcional con Telegram en 1 clic.",
+    "openButton": "Abrir agenda pública"
+  },
+  "tour": {
+    "kicker": "Recorrido sugerido en 2 minutos",
+    "s1Tag": "01 · Panel",
+    "s1Title": "Revisa Agenda y Analíticas",
+    "s1Body": "Mira los bloques de tiempo con preparación y los ingresos recuperados de los últimos 30 días.",
+    "s2Tag": "02 · Cliente",
+    "s2Title": "Agenda desde la vista pública",
+    "s2Body": "Abre la reserva pública, elige un turno libre y comprueba el enlace de autogestión inmediata.",
+    "s3Tag": "03 · Recuperación",
+    "s3Title": "Cancela y observa la lista de espera",
+    "s3Body": "Cancela una cita compatible desde el panel y revisa cómo se gestiona la oferta automática."
+  }
+}

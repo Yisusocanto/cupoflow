@@ -167,16 +167,23 @@ export class QueuesService implements OnModuleDestroy {
     tenantSlug: string,
     cronPattern: string,
     timezone: string,
+    schedulerIdSuffix?: string,
   ): Promise<void> {
+    const schedulerId = schedulerIdSuffix
+      ? `${DEMO_RESET_SCHEDULER_ID}-${schedulerIdSuffix}`
+      : DEMO_RESET_SCHEDULER_ID;
     await this.demoResetQueue.upsertJobScheduler(
-      DEMO_RESET_SCHEDULER_ID,
+      schedulerId,
       { pattern: cronPattern, tz: timezone },
       { name: DEMO_RESET_JOB_RUN, data: { tenantSlug } },
     );
   }
 
-  async removeDemoResetSchedule(): Promise<boolean> {
-    return this.demoResetQueue.removeJobScheduler(DEMO_RESET_SCHEDULER_ID);
+  async removeDemoResetSchedule(schedulerIdSuffix?: string): Promise<boolean> {
+    const schedulerId = schedulerIdSuffix
+      ? `${DEMO_RESET_SCHEDULER_ID}-${schedulerIdSuffix}`
+      : DEMO_RESET_SCHEDULER_ID;
+    return this.demoResetQueue.removeJobScheduler(schedulerId);
   }
 
   async getDemoResetSchedulers() {

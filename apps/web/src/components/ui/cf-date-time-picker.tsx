@@ -1,5 +1,6 @@
 'use client';
 
+import { useLocale } from 'next-intl';
 import { CfDatePicker } from './cf-date-picker';
 import { CfTimePicker } from './cf-time-picker';
 
@@ -32,6 +33,7 @@ export function CfDateTimePicker({
   todayIso,
   className = '',
 }: CfDateTimePickerProps) {
+  const isEn = useLocale() === 'en';
   const [datePart = '', timePart = ''] = value.split('T');
   const normalizedTime = timePart.slice(0, 5);
 
@@ -45,20 +47,25 @@ export function CfDateTimePicker({
     onChange(`${fallbackDate}T${nextTime}`);
   };
 
+  const dateLabel = isEn ? 'date' : 'fecha';
+  const timeLabel = isEn ? 'time' : 'hora';
+  const defaultDateLabel = isEn ? 'Date' : 'Fecha';
+  const defaultTimeLabel = isEn ? 'Time' : 'Hora';
+
   return (
     <div className={`grid grid-cols-[minmax(0,1fr)_104px] gap-2 ${className}`}>
       <CfDatePicker
         id={id}
-        ariaLabel={ariaLabel ? `${ariaLabel} (fecha)` : 'Fecha'}
+        ariaLabel={ariaLabel ? `${ariaLabel} (${dateLabel})` : defaultDateLabel}
         value={datePart}
         onChange={handleDateChange}
         disabled={disabled}
         todayIso={todayIso}
         compactDisplay
-        placeholder="Fecha"
+        placeholder={defaultDateLabel}
       />
       <CfTimePicker
-        ariaLabel={ariaLabel ? `${ariaLabel} (hora)` : 'Hora'}
+        ariaLabel={ariaLabel ? `${ariaLabel} (${timeLabel})` : defaultTimeLabel}
         value={normalizedTime}
         onChange={handleTimeChange}
         disabled={disabled}

@@ -1,90 +1,36 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
 import { ArrowRight, BellRing, CalendarRange, Clock, ShieldCheck } from 'lucide-react';
+import { useLocale, useTranslations } from 'next-intl';
+import type { AppLocale } from '@cupoflow/shared';
+import { Link } from '@/i18n/navigation';
+import { translateVerticalSlug } from '@/lib/seo-pages';
 
-interface IndustryProfile {
-  id: string;
-  label: string;
-  headline: string;
-  summary: string;
-  guideHref: string;
-  guideLabel: string;
-  secondaryGuideHref?: string;
-  secondaryGuideLabel?: string;
-  services: Array<{
-    name: string;
-    duration: string;
-    prep: string;
-    price: string;
-  }>;
-}
+type IndustryKey = 'clinic' | 'barber' | 'physio' | 'studio';
 
-const INDUSTRIES: IndustryProfile[] = [
-  {
-    id: 'clinic',
-    label: 'Odontología y Estética',
-    headline: 'Esterilización entre pacientes y turnos de alto valor cubiertos',
-    summary:
-      'Modela tiempos de preparación entre limpiezas o procedimientos estéticos y llena cancelaciones de último momento con pacientes en espera.',
-    guideHref: '/para/clinicas-dentales',
-    guideLabel: 'Ver guía para clínicas dentales',
-    secondaryGuideHref: '/para/centros-esteticos',
-    secondaryGuideLabel: 'Centros estéticos',
-    services: [
-      { name: 'Limpieza Dental Profunda', duration: '45 min', prep: '+15 min est.', price: '$65' },
-      { name: 'Blanqueamiento LED', duration: '60 min', prep: '+15 min prep.', price: '$180' },
-      { name: 'Hidratación Facial Clínica', duration: '50 min', prep: '+15 min cab.', price: '$120' },
-    ],
-  },
-  {
-    id: 'barber',
-    label: 'Barberías y Salones',
-    headline: 'Sillones siempre ocupados en horas pico y fines de semana',
-    summary:
-      'Cuando alguien falla un viernes en la tarde, la lista de espera avisa al instante a tus clientes frecuentes sin saturar tu WhatsApp.',
-    guideHref: '/para/barberias',
-    guideLabel: 'Ver guía para barberías y salones',
-    services: [
-      { name: 'Corte + Ritual de Barba', duration: '45 min', prep: '+10 min orden', price: '$25' },
-      { name: 'Colorimetría y Balayage', duration: '120 min', prep: '+20 min lav.', price: '$110' },
-      { name: 'Diseño y Perfilado', duration: '30 min', prep: '+5 min prep.', price: '$18' },
-    ],
-  },
-  {
-    id: 'physio',
-    label: 'Fisioterapia y Consultorios',
-    headline: 'Seguimiento de asistencia y cero sesiones perdidas por olvido',
-    summary:
-      'Recordatorios 24 horas y 3 horas antes con confirmación en un toque e historial de puntualidad para priorizar pacientes comprometidos.',
-    guideHref: '/para/fisioterapia',
-    guideLabel: 'Ver guía para fisioterapia',
-    services: [
-      { name: 'Evaluación Biomecánica', duration: '50 min', prep: '+10 min cam.', price: '$55' },
-      { name: 'Sesión Rehabilitación', duration: '45 min', prep: '+15 min eq.', price: '$45' },
-      { name: 'Terapia Manual Profunda', duration: '60 min', prep: '+10 min prep.', price: '$60' },
-    ],
-  },
-  {
-    id: 'studio',
-    label: 'Estudios de Bienestar',
-    headline: 'Cabinas y sesiones privadas optimizadas durante todo el día',
-    summary:
-      'Publica tu enlace de reservas en Instagram y deja que cada cliente elija horario, especialista o se apunte si el día está lleno.',
-    guideHref: '/para/centros-esteticos',
-    guideLabel: 'Ver guía para estudios y estética',
-    services: [
-      { name: 'Sesión Privada Pilates', duration: '55 min', prep: '+10 min mat.', price: '$40' },
-      { name: 'Masaje Descontracturante', duration: '60 min', prep: '+15 min cab.', price: '$70' },
-      { name: 'Drenaje Linfático', duration: '50 min', prep: '+15 min cab.', price: '$65' },
-    ],
-  },
+const INDUSTRY_CONFIG: ReadonlyArray<{
+  id: IndustryKey;
+  guideSlugEn: string;
+  secondaryGuideSlugEn?: string;
+}> = [
+  { id: 'clinic', guideSlugEn: 'dental-clinics', secondaryGuideSlugEn: 'aesthetic-clinics' },
+  { id: 'barber', guideSlugEn: 'barbershops' },
+  { id: 'physio', guideSlugEn: 'physiotherapy' },
+  { id: 'studio', guideSlugEn: 'aesthetic-clinics' },
 ];
 
+const SERVICE_KEYS = ['0', '1', '2'] as const;
+
 export function IndustriesShowcase() {
-  const [selectedId, setSelectedId] = useState<string>(INDUSTRIES[0]!.id);
-  const current = INDUSTRIES.find((item) => item.id === selectedId) ?? INDUSTRIES[0]!;
+  const locale = useLocale() as AppLocale;
+  const t = useTranslations('landing.industries');
+  const [selectedId, setSelectedId] = useState<IndustryKey>('clinic');
+  const current = INDUSTRY_CONFIG.find((item) => item.id === selectedId) ?? INDUSTRY_CONFIG[0]!;
+  const guideSlug = translateVerticalSlug(current.guideSlugEn, locale);
+  const secondarySlug = current.secondaryGuideSlugEn
+    ? translateVerticalSlug(current.secondaryGuideSlugEn, locale)
+    : undefined;
 
   return (
     <section
@@ -94,14 +40,14 @@ export function IndustriesShowcase() {
       <div className="mx-auto max-w-7xl space-y-12 px-5 sm:px-8">
         <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
           <div className="max-w-2xl">
-            <span className="cf-kicker">Para negocios que venden tiempo</span>
+            <span className="cf-kicker">{t('kicker')}</span>
             <h2 className="mt-3 font-display text-[clamp(1.85rem,3.6vw,3rem)] leading-[1.06] font-semibold tracking-[-0.032em] text-balance text-[var(--cf-ink)]">
-              Configurado para tu ritmo de atención, no al revés.
+              {t('title')}
             </h2>
           </div>
 
-          <div className="flex flex-wrap gap-2" role="tablist" aria-label="Rubros compatibles">
-            {INDUSTRIES.map((industry) => {
+          <div className="flex flex-wrap gap-2" role="tablist" aria-label={t('tablistAria')}>
+            {INDUSTRY_CONFIG.map((industry) => {
               const active = industry.id === selectedId;
               return (
                 <button
@@ -116,7 +62,7 @@ export function IndustriesShowcase() {
                       : 'border border-[var(--cf-border)] bg-[var(--cf-surface)] text-[var(--cf-ink-2)] hover:text-[var(--cf-ink)]'
                   }`}
                 >
-                  {industry.label}
+                  {t(`items.${industry.id}.label`)}
                 </button>
               );
             })}
@@ -127,50 +73,55 @@ export function IndustriesShowcase() {
           <div className="grid gap-8 lg:grid-cols-[0.95fr_1.15fr] lg:items-center">
             <div className="space-y-4">
               <span className="font-mono text-xs uppercase tracking-wider text-[var(--cf-accent)]">
-                {current.label}
+                {t(`items.${current.id}.label`)}
               </span>
               <h3 className="font-display text-2xl font-semibold tracking-tight text-[var(--cf-ink)]">
-                {current.headline}
+                {t(`items.${current.id}.headline`)}
               </h3>
               <p className="text-sm leading-relaxed text-[var(--cf-ink-2)] sm:text-base">
-                {current.summary}
+                {t(`items.${current.id}.summary`)}
               </p>
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <Link
-                  href={current.guideHref}
+                  href={{ pathname: '/for/[slug]', params: { slug: guideSlug } }}
                   className="inline-flex items-center gap-1.5 font-mono text-xs font-medium text-[var(--cf-accent)] transition hover:underline"
                 >
-                  <span>{current.guideLabel}</span>
+                  <span>{t(`items.${current.id}.guideLabel`)}</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
-                {current.secondaryGuideHref && current.secondaryGuideLabel ? (
+                {secondarySlug && current.id === 'clinic' ? (
                   <Link
-                    href={current.secondaryGuideHref}
+                    href={{ pathname: '/for/[slug]', params: { slug: secondarySlug } }}
                     className="font-mono text-xs text-[var(--cf-ink-2)] underline decoration-[var(--cf-border-strong)] underline-offset-4 transition hover:text-[var(--cf-ink)]"
                   >
-                    {current.secondaryGuideLabel}
+                    {t('items.clinic.secondaryGuideLabel')}
                   </Link>
                 ) : null}
               </div>
             </div>
 
             <div className="space-y-2.5">
-              {current.services.map((service) => (
+              {SERVICE_KEYS.map((key) => (
                 <div
-                  key={service.name}
+                  key={key}
                   className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--cf-border)] bg-[var(--cf-surface-2)]/75 px-4 py-3.5"
                 >
                   <div>
-                    <p className="text-sm font-semibold text-[var(--cf-ink)]">{service.name}</p>
+                    <p className="text-sm font-semibold text-[var(--cf-ink)]">
+                      {t(`items.${current.id}.services.${key}.name`)}
+                    </p>
                     <p className="mt-0.5 flex items-center gap-2 font-mono text-[11px] text-[var(--cf-ink-3)]">
                       <Clock className="h-3 w-3" />
                       <span>
-                        {service.duration} atención · {service.prep}
+                        {t('serviceMeta', {
+                          duration: t(`items.${current.id}.services.${key}.duration`),
+                          prep: t(`items.${current.id}.services.${key}.prep`),
+                        })}
                       </span>
                     </p>
                   </div>
                   <span className="rounded-full border border-[var(--cf-border-strong)] bg-[var(--cf-surface)] px-3 py-1 font-mono text-xs font-semibold text-[var(--cf-ink)] tabular-nums">
-                    {service.price} USD
+                    {t(`items.${current.id}.services.${key}.price`)} USD
                   </span>
                 </div>
               ))}
@@ -184,11 +135,10 @@ export function IndustriesShowcase() {
               <CalendarRange className="h-5 w-5" />
             </div>
             <h3 className="mt-4 font-display text-lg font-semibold text-[var(--cf-ink)]">
-              Reservas online sin contraseñas
+              {t('pillars.booking.title')}
             </h3>
             <p className="mt-2 text-sm leading-relaxed text-[var(--cf-ink-2)]">
-              Comparte tu enlace directo en Instagram o WhatsApp. Tus clientes eligen servicio,
-              especialista y hora en 30 segundos, sin descargar aplicaciones.
+              {t('pillars.booking.body')}
             </p>
           </article>
 
@@ -197,11 +147,10 @@ export function IndustriesShowcase() {
               <BellRing className="h-5 w-5" />
             </div>
             <h3 className="mt-4 font-display text-lg font-semibold text-[var(--cf-ink)]">
-              Recordatorios y score anti-ausencias
+              {t('pillars.reminders.title')}
             </h3>
             <p className="mt-2 text-sm leading-relaxed text-[var(--cf-ink-2)]">
-              Confirmación en dos pasos 24h y 3h antes. CupoFlow puntúa la confiabilidad de cada
-              cliente para detectar inasistencias repetidas a tiempo.
+              {t('pillars.reminders.body')}
             </p>
           </article>
 
@@ -210,11 +159,10 @@ export function IndustriesShowcase() {
               <ShieldCheck className="h-5 w-5" />
             </div>
             <h3 className="mt-4 font-display text-lg font-semibold text-[var(--cf-ink)]">
-              Métricas claras de dinero recuperado
+              {t('pillars.metrics.title')}
             </h3>
             <p className="mt-2 text-sm leading-relaxed text-[var(--cf-ink-2)]">
-              Visualiza tu tasa de ocupación por especialista, las horas perdidas y exactamente
-              cuánto dinero rescató la lista de espera este mes.
+              {t('pillars.metrics.body')}
             </p>
           </article>
         </div>

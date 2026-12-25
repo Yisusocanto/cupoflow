@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Moon, Sun } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 
 type ThemeScheme = 'light' | 'dark';
 
@@ -29,6 +30,7 @@ function syncMetaTag(value: ThemeScheme | null) {
 }
 
 export function ThemeToggle({ className = '' }: { className?: string }) {
+  const t = useTranslations('common.theme');
   const [renderedScheme, setRenderedScheme] = useState<ThemeScheme>('light');
 
   useEffect(() => {
@@ -40,7 +42,7 @@ export function ThemeToggle({ className = '' }: { className?: string }) {
       setRenderedScheme(stored ?? (media.matches ? 'dark' : 'light'));
     };
 
-    syncState();
+    const rafId = window.requestAnimationFrame(syncState);
 
     const handleMediaChange = () => {
       const stored = getStoredOverride();
@@ -57,6 +59,7 @@ export function ThemeToggle({ className = '' }: { className?: string }) {
     window.addEventListener('storage', handleStorage);
 
     return () => {
+      window.cancelAnimationFrame(rafId);
       media.removeEventListener('change', handleMediaChange);
       window.removeEventListener('storage', handleStorage);
     };
@@ -82,8 +85,7 @@ export function ThemeToggle({ className = '' }: { className?: string }) {
     setRenderedScheme(targetScheme);
   };
 
-  const label =
-    renderedScheme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro';
+  const label = renderedScheme === 'dark' ? t('switchToLight') : t('switchToDark');
 
   return (
     <button

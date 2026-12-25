@@ -34,13 +34,19 @@ export class DemoResetWorker implements OnModuleInit, OnModuleDestroy {
       return;
     }
 
+    const esSlug = this.configService.get('DEMO_TENANT_SLUG', { infer: true });
+    const enSlug = this.configService.get('DEMO_TENANT_SLUG_EN', { infer: true });
+    const targets = Array.from(new Set([esSlug, enSlug]));
+
     if (this.configService.get('DEMO_RESET_ENABLED', { infer: true }) !== 'true') {
-      await this.queuesService.removeDemoResetSchedule();
+      await Promise.all([
+        this.queuesService.removeDemoResetSchedule(),
+        ...targets.map((slug) => this.queuesService.removeDemoResetSchedule(slug)),
+      ]);
       this.logger.log('Demo reset scheduler disabled; removed any persisted schedule');
       return;
     }
 
-    const tenantSlug = this.configService.get('DEMO_TENANT_SLUG', { infer: true });
     const cronPattern = this.configService.get('DEMO_RESET_CRON', { infer: true });
     const timezone = this.configService.get('DEMO_RESET_TIMEZONE', { infer: true });
 
@@ -63,16 +69,23 @@ export class DemoResetWorker implements OnModuleInit, OnModuleDestroy {
       this.logger.error(`Demo reset job ${job?.id ?? 'unknown'} failed: ${error.message}`);
     });
 
-    await this.queuesService.upsertDemoResetSchedule(tenantSlug, cronPattern, timezone);
-    this.logger.log(
-      `Scheduled daily demo reset for tenant "${tenantSlug}" (${cronPattern} ${timezone})`,
-    );
+    for (const tenantSlug of targets) {
+      await this.queuesService.upsertDemoResetSchedule(
+        tenantSlug,
+        cronPattern,
+        timezone,
+        tenantSlug,
+      );
+      this.logger.log(
+        `Scheduled daily demo reset for tenant "${tenantSlug}" (${cronPattern} ${timezone})`,
+      );
 
-    try {
-      await this.demoResetService.ensureDemoTenantSeeded(tenantSlug);
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      this.logger.error(`Failed to ensure initial demo seed for "${tenantSlug}": ${message}`);
+      try {
+        await this.demoResetService.ensureDemoTenantSeeded(tenantSlug);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        this.logger.error(`Failed to ensure initial demo seed for "${tenantSlug}": ${message}`);
+      }
     }
   }
 

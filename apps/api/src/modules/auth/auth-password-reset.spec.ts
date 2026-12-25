@@ -26,7 +26,12 @@ describe('AuthService password recovery & demo lockdown', () => {
 
     const demoPolicy = {
       getDemoTenantSlug: jest.fn(() => 'clinica-aura'),
-      isDemoSlug: jest.fn((slug: string | null | undefined) => slug === 'clinica-aura'),
+      getEnglishDemoTenantSlug: jest.fn(() => 'aura-dental-clinic'),
+      getDemoTenantSlugs: jest.fn(() => ['clinica-aura', 'aura-dental-clinic']),
+      isDemoSlug: jest.fn(
+        (slug: string | null | undefined) =>
+          slug === 'clinica-aura' || slug === 'aura-dental-clinic',
+      ),
     } as unknown as DemoPolicyService;
 
     const queuesService = {
@@ -64,7 +69,7 @@ describe('AuthService password recovery & demo lockdown', () => {
             tenantId: 'tenant-real',
             email: 'dueña@real.com',
             fullName: 'Dra. Real',
-            tenant: { id: 'tenant-real', name: 'Clínica Real', slug: 'clinica-real' },
+            tenant: { id: 'tenant-real', name: 'Clínica Real', slug: 'clinica-real', locale: 'en' },
           },
         ]),
       },
@@ -85,6 +90,7 @@ describe('AuthService password recovery & demo lockdown', () => {
         recipient: 'dueña@real.com',
         template: 'PASSWORD_RESET',
         idempotencyKey: 'password-reset:prt-1',
+        subject: 'Reset your password for Clínica Real',
       }),
     );
   });

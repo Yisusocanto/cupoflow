@@ -59,6 +59,7 @@ model Tenant {
   industry                String   @default("clinic")
   timezone                String   @default("America/Bogota")
   currency                String   @default("USD")
+  locale                  String   @default("es")
   slotGranularityMinutes  Int      @default(15) @map("slot_granularity_minutes")
   waitlistOfferTtlMinutes Int      @default(15) @map("waitlist_offer_ttl_minutes")
   lateCancelHours         Int      @default(6) @map("late_cancel_hours")

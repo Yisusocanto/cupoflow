@@ -1,0 +1,286 @@
+{
+  "nav": {
+    "ariaLabel": "Primary navigation",
+    "howItWorks": "How it works",
+    "calculator": "Calculator",
+    "industries": "For your business",
+    "login": "Sign in",
+    "demo": "View demo",
+    "register": "Create account"
+  },
+  "hero": {
+    "betaBadge": "Public Beta · Early Access",
+    "logoAria": "CupoFlow — replay logo animation",
+    "headline": "Fill your calendar automatically when a client cancels.",
+    "subheadline": "Run 24/7 online booking, manage specialists with automatic prep buffers between appointments, and recover last-minute cancellations in 15 minutes without making phone calls.",
+    "pillBooking": "24/7 online booking",
+    "pillRecovery": "15-min slot recovery",
+    "pillAntiNoShow": "Anti-no-show",
+    "ctaRegister": "Create free account",
+    "ctaDemo": "Try live demo",
+    "pauseCanvas": "Pause background",
+    "resumeCanvas": "Resume background",
+    "boardTitle": "AURA DENTAL · A TYPICAL DAY RUNNING ON CUPOFLOW",
+    "actsAria": "Recovered appointment stages",
+    "specialistHeader": "Specialist",
+    "bufferTitle": "Prep time between appointments",
+    "dragTimeLabel": "Drag timeline · {time}",
+    "sliderAria": "Select time on daily timeline",
+    "selectedTime": "Selected time",
+    "playDay": "Play day",
+    "pauseDay": "Pause",
+    "specialistsBusy": "Specialists in session",
+    "inPrepSuffix": "· in prep",
+    "dayRevenue": "Day revenue",
+    "recoveredRevenue": "Revenue recovered",
+    "openGap": "$110 slot open",
+    "inviteActive": "15m invite ($110)",
+    "scheduleCovered": "Schedule covered",
+    "acts": {
+      "0": "Daily agenda",
+      "1": "Cancellation",
+      "2": "15m invite",
+      "3": "Slot recovered"
+    },
+    "patientFree": "Open",
+    "patientHold": "On hold",
+    "demoClinic": {
+      "sp1Name": "Dr. Hannah Mercer",
+      "sp1Spec": "Cosmetic Dentistry",
+      "sp2Name": "Dr. Ethan Brooks",
+      "sp2Spec": "Clinical Orthodontics",
+      "sp3Name": "Dr. Claire Bennett",
+      "sp3Spec": "Facial Aesthetics",
+      "svcWhitening": "LED Whitening",
+      "svcCleaning": "Deep Cleaning",
+      "svcOrtho": "Ortho Check-up",
+      "svcSmile": "Smile Design",
+      "svcFacial": "Facial Hydration"
+    }
+  },
+  "manifesto": {
+    "kicker": "From passive calendar to revenue engine",
+    "text": "Traditional booking calendars only log appointments and wait. When someone cancels two hours ahead, the room sits empty and that revenue is gone forever. CupoFlow acts immediately: it notifies clients waiting for that exact slot, holds the spot exclusively for fifteen minutes, and refills the appointment before it is lost."
+  },
+  "story": {
+    "kicker": "How it works step by step",
+    "title": "From sudden cancellation to confirmed booking in four steps.",
+    "subtitle": "Scroll the timeline to follow a real 4:00 PM recovery: from the moment the slot opens to the new client confirming automatically.",
+    "stepsAria": "Automatic recovery steps",
+    "stepProgressLabel": "Step {code}/04",
+    "afternoonHeader": "AFTERNOON SCHEDULE · DR. HANNAH MERCER",
+    "afternoonSubtitle": "Aura Dental · Shifts 14:00 – 18:00",
+    "previousAppointment": "Smile Design · Olivia Carter",
+    "previousAppointmentMeta": "14:30 – 15:15 · Confirmed",
+    "prepBuffer": "+15m prep",
+    "serviceWindowLabel": "16:00 – 16:45 (client-facing)",
+    "configurableWindow": "Configurable response window",
+    "automated247": "Automated 24/7",
+    "occupancyToday": "Occupancy today",
+    "waitlistCount": "On waitlist",
+    "waitlistValue": "3 clients",
+    "matchingSlot": "Compatible with 16:00",
+    "reminderNote": "Every appointment schedules automated 24h and 3h reminders to prevent forgotten visits.",
+    "inviteQuote": "\"A slot just opened today at 4:00 PM\"",
+    "inviteBody": "Dr. Hannah Mercer · Deep Cleaning ($110 USD). You have 15 min to confirm it.",
+    "inviteFooter": "Sent via Telegram and email with a one-tap confirmation button.",
+    "recoveredTitle": "Emma Hayes confirmed her appointment",
+    "recoveredMeta": "Accepted in 3m 24s · +$110 USD recovered",
+    "stateLabel": "Status",
+    "stateConfirmed": "Confirmed",
+    "lostHoursLabel": "Lost hours",
+    "tryPublicBooking": "Try the live public booking page",
+    "chapters": {
+      "0": {
+        "tabLabel": "Balanced schedule",
+        "statusBadge": "Confirmed",
+        "title": "Every specialist runs on real hours and real prep buffers.",
+        "caption": "Clients see a 45-minute cleaning, while your team automatically gets 15 minutes afterward to sanitize and reset the room.",
+        "agendaTitle": "Deep Cleaning · Lucas Parker",
+        "agendaFootnote": "Intervals protected physically against overlaps and double bookings.",
+        "panelTitle": "Appointment summary"
+      },
+      "1": {
+        "tabLabel": "Cancellation",
+        "statusBadge": "Finding match",
+        "title": "When a client cancels late, CupoFlow finds who wants that spot.",
+        "caption": "Instead of digging through chat threads or calling one by one, the engine instantly ranks matching waitlist entries for that service and window.",
+        "agendaTitle": "Slot opened · Deep Cleaning",
+        "agendaFootnote": "CupoFlow detects the 13:42 cancellation and prioritizes compatible clients.",
+        "panelTitle": "Compatible clients"
+      },
+      "2": {
+        "tabLabel": "15m invite",
+        "statusBadge": "15-min HOLD",
+        "title": "The top candidate gets an exclusive 15-minute pass.",
+        "caption": "While the clock ticks, nobody else can steal that slot. If they decline or do not respond in time, the offer cascades automatically to the next client.",
+        "agendaTitle": "Held for Emma H. (15 min)",
+        "agendaFootnote": "The 16:00 slot is exclusively locked during the 15-minute claim window.",
+        "panelTitle": "Message sent to client"
+      },
+      "3": {
+        "tabLabel": "Slot recovered",
+        "statusBadge": "Recovered +$110",
+        "title": "One tap confirms the visit and saves the day's revenue.",
+        "caption": "Zero manual work for reception: the client lands directly on your confirmed calendar and your analytics record the recovered revenue.",
+        "agendaTitle": "Deep Cleaning · Emma Hayes",
+        "agendaFootnote": "Booking assigned and confirmed automatically; zero idle minutes in the chair.",
+        "panelTitle": "Recovered revenue"
+      }
+    },
+    "candidates": {
+      "0": { "name": "Emma Hayes", "score": "100 pts · Very reliable", "window": "Available 14:00–18:00", "channel": "Telegram + Email" },
+      "1": { "name": "Liam Anderson", "score": "95 pts · Reliable", "window": "Available 15:00–18:00", "channel": "Telegram" },
+      "2": { "name": "Sophia Turner", "score": "90 pts · Reliable", "window": "Available 15:30–17:30", "channel": "Email" }
+    }
+  },
+  "calculator": {
+    "kicker": "Revenue impact calculator",
+    "title": "How much money slips through empty slots today?",
+    "subtitle": "Adjust the numbers for your business to estimate how much you can recover each month with an automated waitlist.",
+    "ticketLabel": "Average ticket per appointment",
+    "cancelsLabel": "Cancellations or no-shows per week",
+    "cancelsValue": "{count} visits / week",
+    "cancelsMin": "1 / wk",
+    "cancelsMax": "25 / wk",
+    "rateLabel": "Slots filled by waitlist",
+    "rateMin": "50% conservative",
+    "rateMax": "85% high demand",
+    "note": "Even recovering just {rate}% of late cancellations keeps specialists booked and protects your daily revenue.",
+    "atRiskLabel": "Monthly revenue at risk",
+    "recoveredLabel": "Estimated monthly recovery",
+    "perMonth": "USD / mo",
+    "yearlyLabel": "Annual projection",
+    "rescuedVisitsLabel": "Rescued visits / mo",
+    "rescuedVisitsValue": "~{count} slots",
+    "cta": "Start free with my business"
+  },
+  "industries": {
+    "kicker": "For businesses that sell time",
+    "title": "Built around how your team actually operates.",
+    "tablistAria": "Supported industries",
+    "serviceMeta": "{duration} service · {prep}",
+    "items": {
+      "clinic": {
+        "label": "Dental & Aesthetics",
+        "headline": "Sterilization buffers and high-value slots kept full",
+        "summary": "Separate client-facing treatment times from room sterilization buffers and automatically refill late cancellations from your waitlist.",
+        "guideLabel": "View guide for dental clinics",
+        "secondaryGuideLabel": "Aesthetic clinics",
+        "services": {
+          "0": { "name": "Deep Dental Cleaning", "duration": "45 min", "prep": "+15 min ster.", "price": "$110" },
+          "1": { "name": "LED Teeth Whitening", "duration": "60 min", "prep": "+15 min prep", "price": "$240" },
+          "2": { "name": "Clinical Facial Hydration", "duration": "50 min", "prep": "+15 min room", "price": "$160" }
+        }
+      },
+      "barber": {
+        "label": "Barbershops & Salons",
+        "headline": "Chairs stay booked during peak hours and weekends",
+        "summary": "When someone cancels on Friday afternoon, your waitlist immediately alerts regular clients without flooding your WhatsApp.",
+        "guideLabel": "View guide for barbershops & salons",
+        "services": {
+          "0": { "name": "Haircut + Beard Ritual", "duration": "45 min", "prep": "+10 min reset", "price": "$45" },
+          "1": { "name": "Color & Balayage", "duration": "120 min", "prep": "+20 min wash", "price": "$150" },
+          "2": { "name": "Line-up & Styling", "duration": "30 min", "prep": "+5 min prep", "price": "$30" }
+        }
+      },
+      "physio": {
+        "label": "Physiotherapy & Clinics",
+        "headline": "Attendance tracking and fewer forgotten sessions",
+        "summary": "Automated 24h and 3h reminders with one-tap confirmation plus reliability scores that highlight repeat no-shows early.",
+        "guideLabel": "View guide for physiotherapy",
+        "services": {
+          "0": { "name": "Biomechanical Assessment", "duration": "50 min", "prep": "+10 min room", "price": "$85" },
+          "1": { "name": "Rehab Session", "duration": "45 min", "prep": "+15 min equip.", "price": "$70" },
+          "2": { "name": "Deep Manual Therapy", "duration": "60 min", "prep": "+10 min prep", "price": "$95" }
+        }
+      },
+      "studio": {
+        "label": "Wellness Studios",
+        "headline": "Private rooms and sessions optimized all day long",
+        "summary": "Put your booking link on Instagram so clients pick a service, choose a specialist, or join the waitlist when a day is full.",
+        "guideLabel": "View guide for studios & aesthetics",
+        "services": {
+          "0": { "name": "Private Pilates Session", "duration": "55 min", "prep": "+10 min reset", "price": "$65" },
+          "1": { "name": "Deep Tissue Massage", "duration": "60 min", "prep": "+15 min room", "price": "$110" },
+          "2": { "name": "Lymphatic Drainage", "duration": "50 min", "prep": "+15 min room", "price": "$95" }
+        }
+      }
+    },
+    "pillars": {
+      "booking": {
+        "title": "Passwordless online booking",
+        "body": "Share one link on Instagram or WhatsApp. Clients pick a service, specialist, and slot in 30 seconds without downloading an app."
+      },
+      "reminders": {
+        "title": "Reminders & reliability score",
+        "body": "Two-step confirmation 24h and 3h before each visit. CupoFlow tracks reliability per client so repeat no-shows never catch you off guard."
+      },
+      "metrics": {
+        "title": "Clear recovered revenue metrics",
+        "body": "Track occupancy by specialist, lost hours, and the exact dollar amount your automated waitlist brought back this month."
+      }
+    }
+  },
+  "faq": {
+    "kicker": "Frequently asked questions",
+    "title": "Clear answers before putting CupoFlow on your calendar.",
+    "subtitle": "Everything you need to know about online booking, automated waitlists, and daily setup.",
+    "items": {
+      "0": {
+        "question": "Do my patients or clients have to download an app or create a password?",
+        "answer": "No. Every business gets a public link like cupoflow.tech/book/your-business that works in any mobile or desktop browser. Clients pick a service, specialist, and time in seconds without signing up or remembering passwords."
+      },
+      "1": {
+        "question": "How does CupoFlow prevent double bookings or conflicts with the waitlist?",
+        "answer": "Intervals are enforced physically at the PostgreSQL database level using exclusion constraints. When a slot opens from a cancellation, the waitlist places an exclusive 15-minute HOLD on that exact slot while the top candidate decides whether to claim it."
+      },
+      "2": {
+        "question": "Can I add sterilization or cleanup time between appointments without showing it to clients?",
+        "answer": "Yes. Each service separates client-facing duration from internal preparation or cleanup buffer. For instance, clients book a 45-minute cleaning while CupoFlow silently blocks an extra 15 minutes afterward before the next visit."
+      },
+      "3": {
+        "question": "How does CupoFlow reduce no-shows?",
+        "answer": "CupoFlow schedules automated reminders 24 hours and 3 hours before each appointment via email or optional Telegram, with one-tap confirm or cancel links. It also maintains a reliability score per client (starts at 100, +5 on completion, -15 late cancel, -35 no-show)."
+      },
+      "4": {
+        "question": "How does it work alongside WhatsApp and Instagram?",
+        "answer": "Put your direct link in your Instagram bio and WhatsApp Business auto-reply. Clients check live availability 24/7 and join the waitlist when a day is full, saving your team from answering scheduling messages by hand."
+      },
+      "5": {
+        "question": "How much does CupoFlow cost during Public Beta?",
+        "answer": "During Public Beta you can create your business workspace and operate at no cost with no credit card required. To explore before signing up, open the Aura Dental interactive demo in one click."
+      }
+    }
+  },
+  "footer": {
+    "kicker": "Get started today",
+    "ctaTitle": "Stop losing revenue to last-minute cancellations.",
+    "ctaBody": "Set up your business workspace in one minute or explore the live Aura Dental demo.",
+    "ctaRegister": "Create account",
+    "ctaDemo": "Explore demo",
+    "description": "Online scheduling, specialist management, and smart waitlist automation for clinics, barbershops, and professional studios.",
+    "demoAccessLabel": "Quick demo access · Aura Dental",
+    "demoEmail": "owner@aura-dental-clinic.test",
+    "productHeading": "Explore product",
+    "howItWorks": "How recovery works",
+    "calculator": "Cancellation calculator",
+    "industries": "Supported industries",
+    "faq": "FAQ",
+    "demoHub": "Interactive demo hub",
+    "publicBooking": "Public booking (Aura Dental)",
+    "systemHeading": "Platform access",
+    "registerBusiness": "Register new business",
+    "loginPanel": "Sign in to dashboard",
+    "agenda": "Operations calendar",
+    "analytics": "Recovered revenue report",
+    "legalHeading": "Legal & support",
+    "terms": "Terms of service",
+    "privacy": "Privacy policy",
+    "support": "Support",
+    "byIndustry": "By industry",
+    "comparisons": "Comparisons",
+    "metaLeft": "CupoFlow · Public Beta · GNU AGPL-3.0",
+    "metaRight": "America/New_York · USD"
+  }
+}

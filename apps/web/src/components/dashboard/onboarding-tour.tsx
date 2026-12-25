@@ -13,8 +13,9 @@ import {
   type CSSProperties,
   type ReactNode,
 } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
+import { useLocale } from 'next-intl';
 import { ArrowLeft, ArrowRight, Sparkles, X } from 'lucide-react';
+import { usePathname, useRouter } from '@/i18n/navigation';
 import {
   consumeJustRegistered,
   isTourCompleted,
@@ -37,49 +38,94 @@ interface TourStep {
   actionLabel?: string;
 }
 
-const TOUR_STEPS: readonly TourStep[] = [
-  {
-    target: 'agenda',
-    anchorIdent: '--cf-tour-agenda',
-    kicker: 'Vista principal',
-    title: 'Tu agenda diaria en vivo',
-    description:
-      'Visualiza cada turno por especialista, tiempos de preparación, alertas por cerrar y resuelve citas en un solo clic.',
-  },
-  {
-    target: 'services',
-    anchorIdent: '--cf-tour-services',
-    kicker: 'Paso 1 de puesta en marcha',
-    title: 'Configura tus servicios y tarifas',
-    description:
-      'Define duración visible para el cliente, pausa de preparación interna y precio base de cada atención.',
-  },
-  {
-    target: 'specialists',
-    anchorIdent: '--cf-tour-specialists',
-    kicker: 'Paso 2 de puesta en marcha',
-    title: 'Agrega especialistas y horarios',
-    description:
-      'Crea a tu equipo, asigna qué servicios atienden y guarda plantillas semanales reutilizables en segundos.',
-  },
-  {
-    target: 'waitlist',
-    anchorIdent: '--cf-tour-waitlist',
-    kicker: 'Recuperación automática',
-    title: 'Convierte cancelaciones en citas',
-    description:
-      'Cuando alguien cancela, CupoFlow reserva el hueco temporalmente y envía ofertas automáticas a tu lista de espera.',
-  },
-  {
-    target: 'public-link',
-    anchorIdent: '--cf-tour-public-link',
-    kicker: 'Paso 3 de puesta en marcha',
-    title: 'Comparte tu enlace público',
-    description:
-      'Publica tu enlace de reservas en Instagram o WhatsApp. Tus clientes agendan 24/7 sin crear cuentas ni contraseñas.',
-    actionLabel: 'Empezar configuración',
-  },
-];
+const TOUR_STEPS_BY_LOCALE: Record<'en' | 'es', readonly TourStep[]> = {
+  en: [
+    {
+      target: 'agenda',
+      anchorIdent: '--cf-tour-agenda',
+      kicker: 'Main view',
+      title: 'Your live daily calendar',
+      description:
+        'See every visit by specialist, prep buffers, unclosed alerts, and resolve appointments in one click.',
+    },
+    {
+      target: 'services',
+      anchorIdent: '--cf-tour-services',
+      kicker: 'Setup step 1',
+      title: 'Configure services & pricing',
+      description:
+        'Set client-facing duration, internal prep buffer, and base price for every service.',
+    },
+    {
+      target: 'specialists',
+      anchorIdent: '--cf-tour-specialists',
+      kicker: 'Setup step 2',
+      title: 'Add specialists & schedules',
+      description:
+        'Build your team, assign services, and save reusable weekly shift templates in seconds.',
+    },
+    {
+      target: 'waitlist',
+      anchorIdent: '--cf-tour-waitlist',
+      kicker: 'Automatic recovery',
+      title: 'Turn cancellations into bookings',
+      description:
+        'When a client cancels, CupoFlow temporarily locks the slot and sends exclusive offers to waiting clients.',
+    },
+    {
+      target: 'public-link',
+      anchorIdent: '--cf-tour-public-link',
+      kicker: 'Setup step 3',
+      title: 'Share your public booking link',
+      description:
+        'Add your booking link to Instagram or WhatsApp. Clients schedule 24/7 with no password required.',
+      actionLabel: 'Start setup',
+    },
+  ],
+  es: [
+    {
+      target: 'agenda',
+      anchorIdent: '--cf-tour-agenda',
+      kicker: 'Vista principal',
+      title: 'Tu agenda diaria en vivo',
+      description:
+        'Visualiza cada turno por especialista, tiempos de preparación, alertas por cerrar y resuelve citas en un solo clic.',
+    },
+    {
+      target: 'services',
+      anchorIdent: '--cf-tour-services',
+      kicker: 'Paso 1 de puesta en marcha',
+      title: 'Configura tus servicios y tarifas',
+      description:
+        'Define duración visible para el cliente, pausa de preparación interna y precio base de cada atención.',
+    },
+    {
+      target: 'specialists',
+      anchorIdent: '--cf-tour-specialists',
+      kicker: 'Paso 2 de puesta en marcha',
+      title: 'Agrega especialistas y horarios',
+      description:
+        'Crea a tu equipo, asigna qué servicios atienden y guarda plantillas semanales reutilizables en segundos.',
+    },
+    {
+      target: 'waitlist',
+      anchorIdent: '--cf-tour-waitlist',
+      kicker: 'Recuperación automática',
+      title: 'Convierte cancelaciones en citas',
+      description:
+        'Cuando alguien cancela, CupoFlow reserva el hueco temporalmente y envía ofertas automáticas a tu lista de espera.',
+    },
+    {
+      target: 'public-link',
+      anchorIdent: '--cf-tour-public-link',
+      kicker: 'Paso 3 de puesta en marcha',
+      title: 'Comparte tu enlace público',
+      description:
+        'Publica tu enlace de reservas en Instagram o WhatsApp. Tus clientes agendan 24/7 sin crear cuentas ni contraseñas.',
+      actionLabel: 'Empezar configuración',
+    },
+  ],
+};
 
 type AnchorCSSProperties = CSSProperties & {
   positionAnchor?: string;
@@ -110,6 +156,8 @@ export function OnboardingTourProvider({
   eligible,
   children,
 }: OnboardingTourProviderProps) {
+  const isEn = useLocale() === 'en';
+  const TOUR_STEPS = TOUR_STEPS_BY_LOCALE[isEn ? 'en' : 'es'];
   const titleId = useId();
   const pathname = usePathname();
   const router = useRouter();
@@ -262,7 +310,6 @@ export function OnboardingTourProvider({
       }
     }
 
-    updatePopoverPlacement();
     const rafId = window.requestAnimationFrame(() => {
       updatePopoverPlacement();
       primaryButtonRef.current?.focus({ preventScroll: true });
@@ -287,6 +334,7 @@ export function OnboardingTourProvider({
         targetEl.classList.remove('cf-tour-target-active');
       }
     };
+    return undefined;
   }, [activeStep, finishTour, isTourOpen, updatePopoverPlacement]);
 
   const contextValue = useMemo<OnboardingTourContextValue>(
@@ -323,7 +371,7 @@ export function OnboardingTourProvider({
               </div>
               <button
                 type="button"
-                aria-label="Cerrar guía rápida"
+                aria-label={isEn ? 'Close quick tour' : 'Cerrar guía rápida'}
                 onClick={() => finishTour(false)}
                 className="shrink-0 rounded-full p-1 text-[var(--cf-ink-3)] transition hover:bg-[var(--cf-surface-2)] hover:text-[var(--cf-ink)]"
               >
@@ -336,7 +384,14 @@ export function OnboardingTourProvider({
             </p>
 
             <div className="flex items-center justify-between gap-2 border-t border-dashed border-[var(--cf-border)] pt-3.5">
-              <div className="flex items-center gap-1.5" aria-label={`Paso ${stepIndex + 1} de ${TOUR_STEPS.length}`}>
+              <div
+                className="flex items-center gap-1.5"
+                aria-label={
+                  isEn
+                    ? `Step ${stepIndex + 1} of ${TOUR_STEPS.length}`
+                    : `Paso ${stepIndex + 1} de ${TOUR_STEPS.length}`
+                }
+              >
                 {TOUR_STEPS.map((step, idx) => (
                   <span
                     key={step.target}
@@ -355,7 +410,7 @@ export function OnboardingTourProvider({
                 {stepIndex > 0 ? (
                   <button
                     type="button"
-                    aria-label="Paso anterior"
+                    aria-label={isEn ? 'Previous step' : 'Paso anterior'}
                     onClick={() => setStepIndex((prev) => Math.max(0, prev - 1))}
                     className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--cf-border-strong)] bg-[var(--cf-surface-2)] text-[var(--cf-ink-2)] transition hover:text-[var(--cf-ink)]"
                   >
@@ -367,7 +422,7 @@ export function OnboardingTourProvider({
                     onClick={() => finishTour(false)}
                     className="rounded-full px-2.5 py-1.5 text-[11px] font-medium text-[var(--cf-ink-3)] transition hover:text-[var(--cf-ink)]"
                   >
-                    Omitir
+                    {isEn ? 'Skip' : 'Omitir'}
                   </button>
                 )}
 
@@ -383,7 +438,13 @@ export function OnboardingTourProvider({
                   }}
                   className="inline-flex items-center gap-1.5 rounded-full bg-[var(--cf-accent)] px-3.5 py-1.5 text-xs font-medium text-[var(--cf-accent-ink)] shadow-[var(--cf-shadow-rest)] transition hover:brightness-110"
                 >
-                  <span>{isLastStep ? (activeStep.actionLabel ?? 'Finalizar') : 'Siguiente'}</span>
+                  <span>
+                    {isLastStep
+                      ? (activeStep.actionLabel ?? (isEn ? 'Finish' : 'Finalizar'))
+                      : isEn
+                        ? 'Next'
+                        : 'Siguiente'}
+                  </span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </button>
               </div>

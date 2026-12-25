@@ -2,37 +2,10 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useLocale, useTranslations } from 'next-intl';
+import type { AppLocale } from '@cupoflow/shared';
+import { toIntlLocale } from '@/lib/format';
 import { CfPopover } from './cf-popover';
-
-const WEEKDAY_LABELS = ['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá', 'Do'] as const;
-
-const MONTH_FORMATTER = new Intl.DateTimeFormat('es-VE', {
-  month: 'long',
-  year: 'numeric',
-  timeZone: 'UTC',
-});
-
-const DISPLAY_FORMATTER = new Intl.DateTimeFormat('es-VE', {
-  weekday: 'short',
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-  timeZone: 'UTC',
-});
-
-const SHORT_DISPLAY_FORMATTER = new Intl.DateTimeFormat('es-VE', {
-  weekday: 'short',
-  day: 'numeric',
-  month: 'short',
-  timeZone: 'UTC',
-});
-
-const COMPACT_DISPLAY_FORMATTER = new Intl.DateTimeFormat('es-VE', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-  timeZone: 'UTC',
-});
 
 interface ParsedDate {
   year: number;
@@ -92,6 +65,7 @@ interface CfDatePickerProps {
   value: string;
   onChange: (isoDate: string) => void;
   min?: string;
+  minDate?: string;
   max?: string;
   disabled?: boolean;
   placeholder?: string;
@@ -109,9 +83,10 @@ export function CfDatePicker({
   value,
   onChange,
   min,
+  minDate,
   max,
   disabled = false,
-  placeholder = 'Elegir fecha',
+  placeholder,
   variant = 'default',
   compactDisplay = false,
   showQuickActions = true,
@@ -119,6 +94,46 @@ export function CfDatePicker({
   className = '',
   align = 'start',
 }: CfDatePickerProps) {
+  const locale = useLocale() as AppLocale;
+  const t = useTranslations('common.pickers');
+  const intlLocale = toIntlLocale(locale);
+  const resolvedMin = min ?? minDate;
+  const resolvedPlaceholder = placeholder ?? t('selectDate');
+
+  const weekdayLabels = useMemo(() => {
+    const fmt = new Intl.DateTimeFormat(intlLocale, { weekday: 'short', timeZone: 'UTC' });
+    return [0, 1, 2, 3, 4, 5, 6].map((offset) => {
+      const dt = new Date(Date.UTC(2024, 0, 1 + offset, 12));
+      return fmt.format(dt).slice(0, 2);
+    });
+  }, [intlLocale]);
+
+  const formatters = useMemo(
+    () => ({
+      month: new Intl.DateTimeFormat(intlLocale, { month: 'long', year: 'numeric', timeZone: 'UTC' }),
+      display: new Intl.DateTimeFormat(intlLocale, {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        timeZone: 'UTC',
+      }),
+      short: new Intl.DateTimeFormat(intlLocale, {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+        timeZone: 'UTC',
+      }),
+      compact: new Intl.DateTimeFormat(intlLocale, {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        timeZone: 'UTC',
+      }),
+    }),
+    [intlLocale],
+  );
+
   const resolvedToday = todayIso ?? getLocalTodayIso();
   const tomorrowIso = useMemo(() => shiftIsoDate(resolvedToday, 1), [resolvedToday]);
   const [open, setOpen] = useState(false);
@@ -135,17 +150,22 @@ export function CfDatePicker({
     if (!open) {
       return;
     }
-    const target = parseIsoDate(value) ?? parseIsoDate(min ?? '') ?? parseIsoDate(resolvedToday);
-    if (target) {
+    const target =
+      parseIsoDate(value) ?? parseIsoDate(resolvedMin ?? '') ?? parseIsoDate(resolvedToday);
+    if (!target) {
+      return;
+    }
+    const rafId = window.requestAnimationFrame(() => {
       setViewYear(target.year);
       setViewMonth(target.month);
-    }
-  }, [min, open, resolvedToday, value]);
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, [open, resolvedMin, resolvedToday, value]);
 
   const monthLabel = useMemo(() => {
     const dt = new Date(Date.UTC(viewYear, viewMonth - 1, 1, 12));
-    return capitalize(MONTH_FORMATTER.format(dt));
-  }, [viewMonth, viewYear]);
+    return capitalize(formatters.month.format(dt));
+  }, [formatters, viewMonth, viewYear]);
 
   const calendarCells = useMemo(() => {
     const firstDayUtc = new Date(Date.UTC(viewYear, viewMonth - 1, 1, 12));
@@ -158,7 +178,7 @@ export function CfDatePicker({
       const iso = toIsoDate(viewYear, viewMonth, dayNumber);
       const cellDate = parseIsoDate(iso);
       const inCurrentMonth = cellDate?.month === viewMonth;
-      const isDisabled = Boolean((min && iso < min) || (max && iso > max));
+      const isDisabled = Boolean((resolvedMin && iso < resolvedMin) || (max && iso > max));
       return {
         iso,
         day: cellDate?.day ?? 1,
@@ -168,7 +188,7 @@ export function CfDatePicker({
         isSelected: iso === value,
       };
     });
-  }, [max, min, resolvedToday, value, viewMonth, viewYear]);
+  }, [max, resolvedMin, resolvedToday, value, viewMonth, viewYear]);
 
   const formattedValue = useMemo(() => {
     const parsed = parseIsoDate(value);
@@ -178,12 +198,12 @@ export function CfDatePicker({
     const dt = new Date(Date.UTC(parsed.year, parsed.month - 1, parsed.day, 12));
     const raw =
       variant === 'inline'
-        ? SHORT_DISPLAY_FORMATTER.format(dt)
+        ? formatters.short.format(dt)
         : compactDisplay
-          ? COMPACT_DISPLAY_FORMATTER.format(dt)
-          : DISPLAY_FORMATTER.format(dt);
+          ? formatters.compact.format(dt)
+          : formatters.display.format(dt);
     return capitalize(raw);
-  }, [compactDisplay, value, variant]);
+  }, [compactDisplay, formatters, value, variant]);
 
   const shiftMonth = (delta: number) => {
     const next = new Date(Date.UTC(viewYear, viewMonth - 1 + delta, 1, 12));
@@ -191,8 +211,12 @@ export function CfDatePicker({
     setViewMonth(next.getUTCMonth() + 1);
   };
 
-  const todayDisabled = Boolean((min && resolvedToday < min) || (max && resolvedToday > max));
-  const tomorrowDisabled = Boolean((min && tomorrowIso < min) || (max && tomorrowIso > max));
+  const todayDisabled = Boolean(
+    (resolvedMin && resolvedToday < resolvedMin) || (max && resolvedToday > max),
+  );
+  const tomorrowDisabled = Boolean(
+    (resolvedMin && tomorrowIso < resolvedMin) || (max && tomorrowIso > max),
+  );
 
   const triggerClass =
     variant === 'inline'
@@ -235,7 +259,7 @@ export function CfDatePicker({
                 formattedValue ? 'text-[var(--cf-ink)]' : 'text-[var(--cf-ink-3)]'
               }`}
             >
-              {formattedValue ?? placeholder}
+              {formattedValue ?? resolvedPlaceholder}
             </span>
           </span>
           {variant === 'default' && !compactDisplay && value ? (
@@ -250,7 +274,7 @@ export function CfDatePicker({
         <div className="flex items-center justify-between gap-2">
           <button
             type="button"
-            aria-label="Mes anterior"
+            aria-label={t('prevMonth')}
             onClick={() => shiftMonth(-1)}
             className="flex h-7 w-7 items-center justify-center rounded-full border border-[var(--cf-border)] bg-[var(--cf-surface-2)] text-[var(--cf-ink-2)] transition hover:text-[var(--cf-ink)]"
           >
@@ -261,7 +285,7 @@ export function CfDatePicker({
           </span>
           <button
             type="button"
-            aria-label="Mes siguiente"
+            aria-label={t('nextMonth')}
             onClick={() => shiftMonth(1)}
             className="flex h-7 w-7 items-center justify-center rounded-full border border-[var(--cf-border)] bg-[var(--cf-surface-2)] text-[var(--cf-ink-2)] transition hover:text-[var(--cf-ink)]"
           >
@@ -270,7 +294,7 @@ export function CfDatePicker({
         </div>
 
         <div className="grid grid-cols-7 gap-1 text-center font-mono text-[10px] font-medium uppercase text-[var(--cf-ink-3)]">
-          {WEEKDAY_LABELS.map((label) => (
+          {weekdayLabels.map((label) => (
             <span key={label} className="py-0.5">
               {label}
             </span>
@@ -320,7 +344,7 @@ export function CfDatePicker({
                 }}
                 className="rounded-full border border-[var(--cf-border)] bg-[var(--cf-surface-2)] px-2.5 py-1 font-mono text-[10px] font-medium text-[var(--cf-ink)] transition hover:border-[var(--cf-accent)] disabled:opacity-40"
               >
-                Hoy
+                {t('today')}
               </button>
               <button
                 type="button"
@@ -331,7 +355,7 @@ export function CfDatePicker({
                 }}
                 className="rounded-full border border-[var(--cf-border)] bg-[var(--cf-surface-2)] px-2.5 py-1 font-mono text-[10px] font-medium text-[var(--cf-ink)] transition hover:border-[var(--cf-accent)] disabled:opacity-40"
               >
-                Mañana
+                {locale === 'es' ? 'Mañana' : 'Tomorrow'}
               </button>
             </div>
             <span className="font-mono text-[10px] text-[var(--cf-ink-3)] tabular-nums">

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { appLocaleSchema } from '../i18n/locales';
 
 export const tenantSettingsResponseSchema = z.object({
   id: z.string().uuid(),
@@ -7,6 +8,7 @@ export const tenantSettingsResponseSchema = z.object({
   industry: z.string(),
   timezone: z.string(),
   currency: z.string(),
+  locale: appLocaleSchema,
   slotGranularityMinutes: z.number().int(),
   waitlistOfferTtlMinutes: z.number().int(),
   lateCancelHours: z.number().int(),
@@ -21,6 +23,7 @@ export const updateTenantSettingsSchema = z
     industry: z.string().trim().min(2).max(40).optional(),
     timezone: z.string().trim().min(1).max(64).optional(),
     currency: z.string().trim().toUpperCase().length(3).optional(),
+    locale: appLocaleSchema.optional(),
     slotGranularityMinutes: z
       .number()
       .int()

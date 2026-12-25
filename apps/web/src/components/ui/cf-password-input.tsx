@@ -2,6 +2,7 @@
 
 import { useState, type InputHTMLAttributes } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 
 export interface CfPasswordInputProps
   extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> {
@@ -17,6 +18,7 @@ export function CfPasswordInput({
   disabled,
   ...rest
 }: CfPasswordInputProps) {
+  const t = useTranslations('common.pickers');
   const [visible, setVisible] = useState(false);
   const inputClassName = className ? `${className} pr-11` : DEFAULT_INPUT_CLASS;
 
@@ -32,7 +34,7 @@ export function CfPasswordInput({
         type="button"
         disabled={disabled}
         onClick={() => setVisible((prev) => !prev)}
-        aria-label={visible ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+        aria-label={visible ? t('hidePassword') : t('showPassword')}
         aria-pressed={visible}
         className="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-r-xl text-[var(--cf-ink-3)] transition hover:text-[var(--cf-ink)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--cf-accent)] disabled:pointer-events-none disabled:opacity-50"
       >

@@ -324,7 +324,7 @@ describe('OperationsManagement (integration)', () => {
       expect(bareStartRes.body).toEqual({ ok: true });
       expect(sendDirectSpy).toHaveBeenCalledWith(
         '998877665',
-        expect.stringContaining('enlace de Telegram'),
+        expect.stringContaining('Telegram link'),
       );
 
       const expiredCallbackReq = request(app.getHttpServer()).post('/api/v1/webhooks/telegram');
@@ -343,11 +343,11 @@ describe('OperationsManagement (integration)', () => {
       expect(expiredCallbackRes.body).toEqual({ ok: true });
       expect(answerCallbackSpy).toHaveBeenCalledWith(
         'cb-expired-test',
-        'Esta oferta ya no está disponible',
+        'This offer is no longer available',
       );
       expect(sendDirectSpy).toHaveBeenCalledWith(
         '998877665',
-        expect.stringContaining('ya venció'),
+        expect.stringContaining('has expired'),
       );
     } finally {
       sendSpy.mockRestore();

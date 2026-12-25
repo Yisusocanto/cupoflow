@@ -1,9 +1,19 @@
+import type { AppLocale } from '@cupoflow/shared';
+import {
+  getAppointmentReminderMessages,
+  getBookingConfirmationMessages,
+  getEmailShellStrings,
+  getPasswordResetMessages,
+  getWaitlistOfferMessages,
+} from './i18n/notification-messages';
+
 export interface EmailDetailRow {
   label: string;
   value: string;
 }
 
 interface EmailShellParams {
+  locale: AppLocale;
   preheader: string;
   accentColor: string;
   badgeLabel: string;
@@ -40,6 +50,7 @@ function renderDetailsRows(details: EmailDetailRow[]): string {
 }
 
 function renderEmailShell(params: EmailShellParams): string {
+  const shell = getEmailShellStrings(params.locale);
   const safePreheader = escapeHtml(params.preheader);
   const safeTenantName = escapeHtml(params.tenantName);
   const safeBadge = escapeHtml(params.badgeLabel);
@@ -60,7 +71,7 @@ function renderEmailShell(params: EmailShellParams): string {
     : '';
 
   return `<!DOCTYPE html>
-<html lang="es">
+<html lang="${params.locale}">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
@@ -100,13 +111,13 @@ function renderEmailShell(params: EmailShellParams): string {
                   </td>
                 </tr>
               </table>
-              <p style="margin:20px 0 0 0;padding-top:16px;border-top:1px dashed #D5D1C8;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:1.5;color:#857E74;">Si el botón no funciona, copia y pega este enlace en tu navegador:<br /><a href="${safeCtaUrl}" style="color:${params.accentColor};word-break:break-all;text-decoration:underline;">${safeCtaUrl}</a></p>
+              <p style="margin:20px 0 0 0;padding-top:16px;border-top:1px dashed #D5D1C8;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:1.5;color:#857E74;">${escapeHtml(shell.fallbackInstructions)}<br /><a href="${safeCtaUrl}" style="color:${params.accentColor};word-break:break-all;text-decoration:underline;">${safeCtaUrl}</a></p>
               ${footnoteHtml}
             </td>
           </tr>
           <tr>
             <td style="padding:16px 28px;background-color:#F4F2EC;border-top:1px solid #E2DFD8;font-family:'Courier New',Courier,monospace;font-size:11px;color:#857E74;">
-              Enviado a través de CupoFlow · <a href="https://cupoflow.tech/?utm_source=transactional_email&amp;utm_medium=powered_by" style="color:#59534B;text-decoration:none;">cupoflow.tech</a> · <a href="https://cupoflow.tech/register?utm_source=transactional_email&amp;utm_medium=powered_by" style="color:#1D5BF5;text-decoration:none;">¿Gestionas citas? Crea tu agenda gratis</a>
+              ${escapeHtml(shell.sentVia)} · <a href="${shell.homeUrl}" style="color:#59534B;text-decoration:none;">cupoflow.tech</a> · <a href="${shell.registerUrl}" style="color:#1D5BF5;text-decoration:none;">${escapeHtml(shell.ctaPromo)}</a>
             </td>
           </tr>
         </table>
@@ -118,30 +129,31 @@ function renderEmailShell(params: EmailShellParams): string {
 }
 
 export function renderPasswordResetEmail(params: {
+  locale?: AppLocale;
   fullName: string;
   tenantName: string;
   resetUrl: string;
   ttlMinutes: number;
 }): string {
+  const locale = params.locale ?? 'es';
+  const msg = getPasswordResetMessages(locale, params);
   return renderEmailShell({
-    preheader: `Enlace para restablecer tu contraseña en ${params.tenantName} (válido por ${params.ttlMinutes} minutos).`,
+    locale,
+    preheader: msg.preheader,
     accentColor: '#1D5BF5',
-    badgeLabel: 'SEGURIDAD DE CUENTA',
+    badgeLabel: msg.badgeLabel,
     tenantName: params.tenantName,
-    heading: 'Restablece tu contraseña',
-    greeting: `Hola ${params.fullName},`,
-    paragraphs: [
-      `Recibimos una solicitud para restablecer la contraseña de tu cuenta en ${params.tenantName}.`,
-      `Haz clic en el botón de abajo para elegir una nueva contraseña. El enlace es válido por ${params.ttlMinutes} minutos y solo puede utilizarse una vez.`,
-    ],
-    ctaLabel: 'Restablecer contraseña',
+    heading: msg.heading,
+    greeting: msg.greeting,
+    paragraphs: msg.paragraphs,
+    ctaLabel: msg.ctaLabel,
     ctaUrl: params.resetUrl,
-    footnote:
-      'Si no solicitaste este cambio, puedes ignorar este correo de forma segura. Tu contraseña actual no será modificada.',
+    footnote: msg.footnote,
   });
 }
 
 export function renderBookingConfirmationEmail(params: {
+  locale?: AppLocale;
   customerName: string;
   tenantName: string;
   serviceName: string;
@@ -151,31 +163,26 @@ export function renderBookingConfirmationEmail(params: {
   priceLabel: string;
   manageUrl: string;
 }): string {
+  const locale = params.locale ?? 'es';
+  const msg = getBookingConfirmationMessages(locale, params);
   return renderEmailShell({
-    preheader: `Tu reserva de ${params.serviceName} en ${params.tenantName} el ${params.localTime} quedó registrada.`,
+    locale,
+    preheader: msg.preheader,
     accentColor: '#0D8A62',
-    badgeLabel: 'RESERVA REGISTRADA',
+    badgeLabel: msg.badgeLabel,
     tenantName: params.tenantName,
-    heading: 'Tu cita quedó registrada',
-    greeting: `Hola ${params.customerName},`,
-    paragraphs: [
-      `Gracias por agendar con ${params.tenantName}. Aquí tienes el resumen de tu reserva para que la tengas siempre a mano:`,
-    ],
-    details: [
-      { label: 'Servicio', value: params.serviceName },
-      { label: 'Especialista', value: params.specialistName },
-      { label: 'Fecha y hora', value: params.localTime },
-      { label: 'Duración', value: `${params.durationMinutes} min` },
-      { label: 'Tarifa', value: params.priceLabel },
-    ],
-    ctaLabel: 'Ver o gestionar mi cita',
+    heading: msg.heading,
+    greeting: msg.greeting,
+    paragraphs: msg.paragraphs,
+    details: msg.details,
+    ctaLabel: msg.ctaLabel,
     ctaUrl: params.manageUrl,
-    footnote:
-      'Desde el enlace podrás confirmar tu asistencia o cancelar con anticipación si surge un imprevisto.',
+    footnote: msg.footnote,
   });
 }
 
 export function renderAppointmentReminderEmail(params: {
+  locale?: AppLocale;
   customerName: string;
   tenantName: string;
   serviceName: string;
@@ -184,29 +191,25 @@ export function renderAppointmentReminderEmail(params: {
   stage: '24h' | '3h';
   manageUrl: string;
 }): string {
-  const stageLabel = params.stage === '24h' ? 'mañana' : 'en unas horas';
+  const locale = params.locale ?? 'es';
+  const msg = getAppointmentReminderMessages(locale, params);
   return renderEmailShell({
-    preheader: `Recordatorio de tu cita ${stageLabel} en ${params.tenantName} (${params.localTime}).`,
+    locale,
+    preheader: msg.preheader,
     accentColor: '#1D5BF5',
-    badgeLabel: `RECORDATORIO ${params.stage.toUpperCase()}`,
+    badgeLabel: msg.badgeLabel,
     tenantName: params.tenantName,
-    heading: `Tu cita es ${stageLabel}`,
-    greeting: `Hola ${params.customerName},`,
-    paragraphs: [
-      `Te recordamos los detalles de tu próxima cita en ${params.tenantName}. Por favor confirma tu asistencia o avísanos si necesitas reprogramar.`,
-    ],
-    details: [
-      { label: 'Servicio', value: params.serviceName },
-      { label: 'Especialista', value: params.specialistName },
-      { label: 'Fecha y hora', value: params.localTime },
-      { label: 'Negocio', value: params.tenantName },
-    ],
-    ctaLabel: 'Confirmar o gestionar cita',
+    heading: msg.heading,
+    greeting: msg.greeting,
+    paragraphs: msg.paragraphs,
+    details: msg.details,
+    ctaLabel: msg.ctaLabel,
     ctaUrl: params.manageUrl,
   });
 }
 
 export function renderWaitlistOfferEmail(params: {
+  locale?: AppLocale;
   customerName: string;
   tenantName: string;
   serviceName: string;
@@ -215,26 +218,20 @@ export function renderWaitlistOfferEmail(params: {
   ttlMinutes: number;
   claimUrl: string;
 }): string {
+  const locale = params.locale ?? 'es';
+  const msg = getWaitlistOfferMessages(locale, params);
   return renderEmailShell({
-    preheader: `Se liberó un cupo en ${params.tenantName} el ${params.localTime}. Tienes ${params.ttlMinutes} min para reclamarlo.`,
+    locale,
+    preheader: msg.preheader,
     accentColor: '#E85D1F',
-    badgeLabel: `CUPO LIBERADO · ${params.ttlMinutes} MIN`,
+    badgeLabel: msg.badgeLabel,
     tenantName: params.tenantName,
-    heading: 'Se liberó un espacio para ti',
-    greeting: `Hola ${params.customerName},`,
-    paragraphs: [
-      `Acaba de cancelarse un turno compatible con tu solicitud en la lista de espera de ${params.tenantName}.`,
-      `Hemos reservado este horario exclusivamente para ti durante ${params.ttlMinutes} minutos. Confírmalo cuanto antes para asegurarlo.`,
-    ],
-    details: [
-      { label: 'Servicio', value: params.serviceName },
-      { label: 'Especialista', value: params.specialistName },
-      { label: 'Horario disponible', value: params.localTime },
-      { label: 'Exclusividad', value: `${params.ttlMinutes} minutos` },
-    ],
-    ctaLabel: 'Reclamar turno ahora',
+    heading: msg.heading,
+    greeting: msg.greeting,
+    paragraphs: msg.paragraphs,
+    details: msg.details,
+    ctaLabel: msg.ctaLabel,
     ctaUrl: params.claimUrl,
-    footnote:
-      'Si no reclamas el turno antes de que termine el plazo, el espacio se ofrecerá automáticamente al siguiente cliente en espera.',
+    footnote: msg.footnote,
   });
 }

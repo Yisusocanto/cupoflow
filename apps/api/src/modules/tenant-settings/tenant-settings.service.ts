@@ -1,5 +1,9 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import type { TenantSettingsResponse, UpdateTenantSettingsInput } from '@cupoflow/shared';
+import {
+  resolveAppLocale,
+  type TenantSettingsResponse,
+  type UpdateTenantSettingsInput,
+} from '@cupoflow/shared';
 import { DateTime } from 'luxon';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
 
@@ -10,6 +14,7 @@ const SETTINGS_SELECT = {
   industry: true,
   timezone: true,
   currency: true,
+  locale: true,
   slotGranularityMinutes: true,
   waitlistOfferTtlMinutes: true,
   lateCancelHours: true,
@@ -28,7 +33,7 @@ export class TenantSettingsService {
     if (!tenant) {
       throw new NotFoundException('Tenant not found');
     }
-    return tenant;
+    return { ...tenant, locale: resolveAppLocale(tenant.locale) };
   }
 
   async updateSettings(
@@ -44,13 +49,14 @@ export class TenantSettingsService {
       }
     }
 
-    return this.prisma.tenant.update({
+    const updated = await this.prisma.tenant.update({
       where: { id: tenantId },
       data: {
         ...(input.name !== undefined ? { name: input.name } : {}),
         ...(input.industry !== undefined ? { industry: input.industry } : {}),
         ...(input.timezone !== undefined ? { timezone: input.timezone } : {}),
         ...(input.currency !== undefined ? { currency: input.currency } : {}),
+        ...(input.locale !== undefined ? { locale: input.locale } : {}),
         ...(input.slotGranularityMinutes !== undefined
           ? { slotGranularityMinutes: input.slotGranularityMinutes }
           : {}),
@@ -64,5 +70,6 @@ export class TenantSettingsService {
       },
       select: SETTINGS_SELECT,
     });
+    return { ...updated, locale: resolveAppLocale(updated.locale) };
   }
 }

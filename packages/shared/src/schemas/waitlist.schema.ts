@@ -4,6 +4,7 @@ import {
   waitlistEntryStatusSchema,
   waitlistOfferStatusSchema,
 } from '../enums/domain.enums';
+import { appLocaleSchema } from '../i18n/locales';
 
 export const publicOfferViewSchema = z.object({
   id: z.string().uuid(),
@@ -20,6 +21,7 @@ export const publicOfferViewSchema = z.object({
     slug: z.string(),
     name: z.string(),
     timezone: z.string(),
+    locale: appLocaleSchema,
   }),
   service: z.object({
     id: z.string().uuid(),

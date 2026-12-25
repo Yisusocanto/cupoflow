@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import Link from 'next/link';
 import {
   ArrowRight,
   CalendarCheck2,
@@ -10,107 +9,29 @@ import {
   MessageSquare,
   Sparkles,
 } from 'lucide-react';
+import { useLocale, useTranslations } from 'next-intl';
+import { Link } from '@/i18n/navigation';
 
 type StepIndex = 0 | 1 | 2 | 3;
 type StepTone = 'accent' | 'solar' | 'emerald';
 
-interface StoryChapter {
+interface StoryChapterMeta {
   index: StepIndex;
   code: string;
   timeLabel: string;
-  tabLabel: string;
-  statusBadge: string;
   tone: StepTone;
-  title: string;
-  caption: string;
-  agendaTitle: string;
-  agendaFootnote: string;
-  panelTitle: string;
 }
 
 type CssVarStyle = CSSProperties & Record<string, string | number>;
 
-const CHAPTERS: readonly StoryChapter[] = [
-  {
-    index: 0,
-    code: '01',
-    timeLabel: '13:40',
-    tabLabel: 'Agenda ordenada',
-    statusBadge: 'Confirmada',
-    tone: 'accent',
-    title: 'Cada especialista trabaja con sus horarios y pausas reales.',
-    caption:
-      'Tu cliente ve que su limpieza dura 45 minutos, mientras tu equipo tiene 15 minutos automáticos entre citas para desinfectar y preparar la consulta.',
-    agendaTitle: 'Limpieza Dental · Luis Herrera',
-    agendaFootnote: 'Horarios protegidos sin cruces ni doble reserva entre pacientes.',
-    panelTitle: 'Resumen de la consulta',
-  },
-  {
-    index: 1,
-    code: '02',
-    timeLabel: '13:42',
-    tabLabel: 'Cancelación',
-    statusBadge: 'Buscando reemplazo',
-    tone: 'solar',
-    title: 'Al cancelar a última hora, CupoFlow busca quién quiere ese cupo.',
-    caption:
-      'En lugar de revisar chats o llamar uno por uno, el sistema identifica al instante qué pacientes de la lista de espera coinciden con el horario y el servicio.',
-    agendaTitle: 'Espacio liberado · Limpieza Dental',
-    agendaFootnote:
-      'CupoFlow detecta la cancelación de las 13:42 y prioriza a los clientes compatibles.',
-    panelTitle: 'Clientes compatibles',
-  },
-  {
-    index: 2,
-    code: '03',
-    timeLabel: '13:43',
-    tabLabel: 'Invitación 15m',
-    statusBadge: 'Bloqueo 15 min',
-    tone: 'solar',
-    title: 'El primer candidato recibe un pase exclusivo por 15 minutos.',
-    caption:
-      'Mientras corre el reloj, ese espacio queda apartado solo para esa persona. Si no responde o rechaza la invitación, el sistema pasa automáticamente al siguiente.',
-    agendaTitle: 'Reservado para Mariana M. (15 min)',
-    agendaFootnote:
-      'Nadie más puede tomar las 16:00 mientras corre la ventana exclusiva de 15 minutos.',
-    panelTitle: 'Mensaje enviado al cliente',
-  },
-  {
-    index: 3,
-    code: '04',
-    timeLabel: '13:46',
-    tabLabel: 'Turno recuperado',
-    statusBadge: 'Recuperado +$65',
-    tone: 'emerald',
-    title: 'Un toque confirma la cita y rescata el ingreso del día.',
-    caption:
-      'Sin intervención manual de recepción: el paciente entra directo a tu agenda confirmada y tus métricas registran el monto recuperado.',
-    agendaTitle: 'Limpieza Dental · Mariana Mendoza',
-    agendaFootnote: 'Cita asignada y confirmada automáticamente; 0 minutos muertos en consulta.',
-    panelTitle: 'Ingreso rescatado',
-  },
+const CHAPTER_META: readonly StoryChapterMeta[] = [
+  { index: 0, code: '01', timeLabel: '13:40', tone: 'accent' },
+  { index: 1, code: '02', timeLabel: '13:42', tone: 'solar' },
+  { index: 2, code: '03', timeLabel: '13:43', tone: 'solar' },
+  { index: 3, code: '04', timeLabel: '13:46', tone: 'emerald' },
 ];
 
-const CANDIDATES = [
-  {
-    name: 'Mariana Mendoza',
-    score: '100 pts · Muy puntual',
-    window: 'Disponible 14:00–18:00',
-    channel: 'Telegram + Correo',
-  },
-  {
-    name: 'Carlos Briceño',
-    score: '95 pts · Puntual',
-    window: 'Disponible 15:00–18:00',
-    channel: 'Telegram',
-  },
-  {
-    name: 'Daniela León',
-    score: '90 pts · Puntual',
-    window: 'Disponible 15:30–17:30',
-    channel: 'Correo',
-  },
-] as const;
+const CANDIDATE_KEYS = ['0', '1', '2'] as const;
 
 const RING_RADIUS = 26;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
@@ -187,12 +108,18 @@ function ChapterDetailContent({
   isActive: boolean;
   focusable: boolean;
 }) {
+  const locale = useLocale();
+  const t = useTranslations('landing.story');
+  const demoSlug = locale === 'en' ? 'aura-dental-clinic' : 'clinica-aura';
+
   if (index === 0) {
     return (
       <div className="space-y-3">
         <div className="grid grid-cols-2 gap-2.5">
           <div className="rounded-xl border border-[var(--cf-border)] bg-[var(--cf-surface-2)] p-3">
-            <p className="font-mono text-[10px] uppercase text-[var(--cf-ink-3)]">Ocupación hoy</p>
+            <p className="font-mono text-[10px] uppercase text-[var(--cf-ink-3)]">
+              {t('occupancyToday')}
+            </p>
             <p className="mt-1 font-display text-lg font-semibold tabular-nums text-[var(--cf-ink)]">
               92%
             </p>
@@ -205,20 +132,17 @@ function ChapterDetailContent({
           </div>
           <div className="rounded-xl border border-[var(--cf-border)] bg-[var(--cf-surface-2)] p-3">
             <p className="font-mono text-[10px] uppercase text-[var(--cf-ink-3)]">
-              En lista de espera
+              {t('waitlistCount')}
             </p>
             <p className="mt-1 font-display text-lg font-semibold tabular-nums text-[var(--cf-accent)]">
-              3 clientes
+              {t('waitlistValue')}
             </p>
             <p className="mt-2 font-mono text-[10px] text-[var(--cf-ink-3)]">
-              Compatibles con 16:00
+              {t('matchingSlot')}
             </p>
           </div>
         </div>
-        <p className="text-xs leading-relaxed text-[var(--cf-ink-2)]">
-          Cada cita incluye recordatorios automáticos 24h y 3h antes para evitar ausencias por
-          olvido.
-        </p>
+        <p className="text-xs leading-relaxed text-[var(--cf-ink-2)]">{t('reminderNote')}</p>
       </div>
     );
   }
@@ -227,9 +151,9 @@ function ChapterDetailContent({
     const delays = ['delay-0', 'delay-75', 'delay-150'] as const;
     return (
       <div className="space-y-2.5">
-        {CANDIDATES.map((candidate, idx) => (
+        {CANDIDATE_KEYS.map((key, idx) => (
           <div
-            key={candidate.name}
+            key={key}
             className={`cf-story-candidate flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 ${
               delays[idx] ?? 'delay-0'
             } ${
@@ -240,14 +164,14 @@ function ChapterDetailContent({
           >
             <div className="min-w-0">
               <p className="truncate text-xs font-semibold text-[var(--cf-ink)]">
-                #{idx + 1} · {candidate.name}
+                #{idx + 1} · {t(`candidates.${key}.name`)}
               </p>
               <p className="truncate font-mono text-[10px] text-[var(--cf-ink-2)]">
-                {candidate.window} · {candidate.channel}
+                {t(`candidates.${key}.window`)} · {t(`candidates.${key}.channel`)}
               </p>
             </div>
             <span className="shrink-0 font-mono text-[10px] font-semibold text-[var(--cf-ink)]">
-              {candidate.score}
+              {t(`candidates.${key}.score`)}
             </span>
           </div>
         ))}
@@ -288,18 +212,16 @@ function ChapterDetailContent({
           </div>
 
           <div className="min-w-0">
-            <p className="text-xs font-semibold text-[var(--cf-ink)]">
-              &ldquo;Se liberó un cupo hoy a las 4:00 PM&rdquo;
-            </p>
+            <p className="text-xs font-semibold text-[var(--cf-ink)]">{t('inviteQuote')}</p>
             <p className="mt-0.5 text-[11px] leading-snug text-[var(--cf-ink-2)]">
-              Dra. Sofía Morales · Limpieza Dental ($65 USD). Tienes 15 min para confirmarlo.
+              {t('inviteBody')}
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-2 rounded-lg border border-[var(--cf-border)] bg-[var(--cf-surface-2)] px-3 py-2 text-xs text-[var(--cf-ink-2)]">
           <MessageSquare className="h-3.5 w-3.5 shrink-0 text-[var(--cf-accent)]" />
-          <span>Enviado por Telegram y correo con botón directo de confirmación.</span>
+          <span>{t('inviteFooter')}</span>
         </div>
       </div>
     );
@@ -310,32 +232,28 @@ function ChapterDetailContent({
       <div className="flex items-center gap-3 rounded-xl border border-[var(--cf-emerald)]/40 bg-[var(--cf-emerald-soft)] p-3.5">
         <CheckCircle2 className="h-6 w-6 shrink-0 text-[var(--cf-emerald)]" />
         <div>
-          <p className="text-xs font-semibold text-[var(--cf-ink)]">
-            Mariana Mendoza confirmó su cita
-          </p>
-          <p className="font-mono text-[11px] text-[var(--cf-ink-2)]">
-            Aceptó en 3m 24s · +$65 USD recuperados
-          </p>
+          <p className="text-xs font-semibold text-[var(--cf-ink)]">{t('recoveredTitle')}</p>
+          <p className="font-mono text-[11px] text-[var(--cf-ink-2)]">{t('recoveredMeta')}</p>
         </div>
       </div>
 
       <div className="grid grid-cols-2 gap-2.5 font-mono text-xs">
         <div className="rounded-xl border border-[var(--cf-border)] bg-[var(--cf-surface-2)] p-3">
-          <p className="text-[10px] uppercase text-[var(--cf-ink-3)]">Estado</p>
-          <p className="mt-1 font-semibold text-[var(--cf-emerald)]">Confirmada</p>
+          <p className="text-[10px] uppercase text-[var(--cf-ink-3)]">{t('stateLabel')}</p>
+          <p className="mt-1 font-semibold text-[var(--cf-emerald)]">{t('stateConfirmed')}</p>
         </div>
         <div className="rounded-xl border border-[var(--cf-border)] bg-[var(--cf-surface-2)] p-3">
-          <p className="text-[10px] uppercase text-[var(--cf-ink-3)]">Horas perdidas</p>
+          <p className="text-[10px] uppercase text-[var(--cf-ink-3)]">{t('lostHoursLabel')}</p>
           <p className="mt-1 font-semibold text-[var(--cf-ink)]">0.0 h</p>
         </div>
       </div>
 
       <Link
-        href="/book/clinica-aura"
+        href={{ pathname: '/book/[slug]', params: { slug: demoSlug } }}
         tabIndex={focusable ? undefined : -1}
         className="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-[var(--cf-ink)] px-4 py-2.5 text-xs font-medium text-[var(--cf-surface)] transition hover:opacity-90"
       >
-        <span>Probar la agenda pública real</span>
+        <span>{t('tryPublicBooking')}</span>
         <ArrowRight className="h-3.5 w-3.5" />
       </Link>
     </div>
@@ -343,6 +261,8 @@ function ChapterDetailContent({
 }
 
 export function StickyRecoveryStory() {
+  const locale = useLocale();
+  const t = useTranslations('landing.story');
   const railRef = useRef<HTMLDivElement | null>(null);
   const railFillRef = useRef<HTMLDivElement | null>(null);
   const stageFillRef = useRef<HTMLDivElement | null>(null);
@@ -374,7 +294,7 @@ export function StickyRecoveryStory() {
       let closestIndex: StepIndex = activeIndexRef.current;
       let closestDistance = Number.POSITIVE_INFINITY;
 
-      for (const chapter of CHAPTERS) {
+      for (const chapter of CHAPTER_META) {
         const element = stepRefs.current[chapter.index];
         if (!element) {
           continue;
@@ -451,8 +371,10 @@ export function StickyRecoveryStory() {
     });
   };
 
-  const currentChapter = CHAPTERS[activeIndex] ?? CHAPTERS[0]!;
+  const currentChapter = CHAPTER_META[activeIndex] ?? CHAPTER_META[0]!;
   const scopeStyle: CssVarStyle = { '--cf-active-step': activeIndex };
+  const samplePrice = locale === 'en' ? '$110 USD' : '$65 USD';
+  const prevPrice = locale === 'en' ? '$120 USD' : '$90 USD';
 
   return (
     <section
@@ -462,13 +384,12 @@ export function StickyRecoveryStory() {
     >
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
         <div className="mb-12 max-w-3xl lg:mb-16">
-          <span className="cf-kicker">Cómo funciona paso a paso</span>
+          <span className="cf-kicker">{t('kicker')}</span>
           <h2 className="mt-3 font-display text-[clamp(1.95rem,3.8vw,3.2rem)] leading-[1.05] font-semibold tracking-[-0.034em] text-balance text-[var(--cf-ink)]">
-            De cancelación imprevista a turno recuperado en cuatro pasos.
+            {t('title')}
           </h2>
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[var(--cf-ink-2)] sm:text-base">
-            Desplázate por la línea de tiempo para seguir un rescate real de las 16:00: desde que se
-            libera el espacio hasta que entra el nuevo paciente confirmado.
+            {t('subtitle')}
           </p>
         </div>
 
@@ -482,7 +403,7 @@ export function StickyRecoveryStory() {
             </div>
 
             <ol className="relative space-y-6 lg:space-y-8">
-              {CHAPTERS.map((chapter) => {
+              {CHAPTER_META.map((chapter) => {
                 const isActive = chapter.index === activeIndex;
                 const isPast = chapter.index < activeIndex;
                 const toneStyle = TONE_STYLES[chapter.tone];
@@ -539,20 +460,20 @@ export function StickyRecoveryStory() {
                               {chapter.timeLabel}
                             </span>
                             <span aria-hidden="true">·</span>
-                            <span>{chapter.tabLabel}</span>
+                            <span>{t(`chapters.${chapter.index}.tabLabel`)}</span>
                           </div>
                           <span
                             className={`rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wide ${toneStyle.chip}`}
                           >
-                            {chapter.statusBadge}
+                            {t(`chapters.${chapter.index}.statusBadge`)}
                           </span>
                         </div>
 
                         <h3 className="mt-3 font-display text-lg leading-snug font-semibold tracking-[-0.02em] text-[var(--cf-ink)] sm:text-xl">
-                          {chapter.title}
+                          {t(`chapters.${chapter.index}.title`)}
                         </h3>
                         <p className="mt-2 text-sm leading-relaxed text-[var(--cf-ink-2)]">
-                          {chapter.caption}
+                          {t(`chapters.${chapter.index}.caption`)}
                         </p>
 
                         <div
@@ -575,10 +496,10 @@ export function StickyRecoveryStory() {
                         >
                           <div className="flex-1 px-3.5 py-3">
                             <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--cf-ink-3)]">
-                              16:00 – 16:45 · $65 USD
+                              16:00 – 16:45 · {samplePrice}
                             </p>
                             <p className="mt-0.5 text-sm font-semibold text-[var(--cf-ink)]">
-                              {chapter.agendaTitle}
+                              {t(`chapters.${chapter.index}.agendaTitle`)}
                             </p>
                           </div>
                           <div className="cf-buffer-hatch flex w-20 items-center justify-center border-l border-dashed border-[var(--cf-border-strong)] font-mono text-[10px] font-medium text-[var(--cf-ink-2)]">
@@ -590,17 +511,13 @@ export function StickyRecoveryStory() {
                           <div className="mb-3 flex items-center justify-between border-b border-[var(--cf-border)] pb-2.5">
                             <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--cf-ink)]">
                               <Sparkles className="h-3.5 w-3.5 text-[var(--cf-solar)]" />
-                              {chapter.panelTitle}
+                              {t(`chapters.${chapter.index}.panelTitle`)}
                             </span>
                             <span className="font-mono text-[10px] text-[var(--cf-ink-3)]">
-                              Paso {chapter.code}/04
+                              {t('stepProgressLabel', { code: chapter.code })}
                             </span>
                           </div>
-                          <ChapterDetailContent
-                            index={chapter.index}
-                            isActive
-                            focusable
-                          />
+                          <ChapterDetailContent index={chapter.index} isActive focusable />
                         </div>
                       </div>
                     </div>
@@ -615,9 +532,9 @@ export function StickyRecoveryStory() {
               <div
                 className="grid grid-cols-4 gap-2"
                 role="tablist"
-                aria-label="Pasos de recuperación automática"
+                aria-label={t('stepsAria')}
               >
-                {CHAPTERS.map((chapter) => {
+                {CHAPTER_META.map((chapter) => {
                   const isSelected = chapter.index === activeIndex;
                   const toneStyle = TONE_STYLES[chapter.tone];
                   return (
@@ -654,17 +571,17 @@ export function StickyRecoveryStory() {
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--cf-border)] pb-4">
                 <div>
                   <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--cf-ink-3)]">
-                    AGENDA DE TARDE · DRA. SOFÍA MORALES
+                    {t('afternoonHeader')}
                   </p>
                   <p className="mt-0.5 text-sm font-semibold text-[var(--cf-ink)]">
-                    Clínica Aura · Turnos 14:00 – 18:00
+                    {t('afternoonSubtitle')}
                   </p>
                 </div>
                 <span
                   className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[11px] font-medium transition-colors duration-300 ${TONE_STYLES[currentChapter.tone].chip}`}
                 >
                   <CalendarCheck2 className="h-3 w-3" />
-                  {currentChapter.statusBadge}
+                  {t(`chapters.${currentChapter.index}.statusBadge`)}
                 </span>
               </div>
 
@@ -677,18 +594,18 @@ export function StickyRecoveryStory() {
                     <div className="flex-1 px-4 py-3">
                       <div className="flex items-center justify-between gap-2">
                         <p className="text-xs font-semibold text-[var(--cf-ink)]">
-                          Diseño de Sonrisa · Valeria Quintero
+                          {t('previousAppointment')}
                         </p>
                         <span className="font-mono text-[11px] tabular-nums text-[var(--cf-ink-2)]">
-                          $90 USD
+                          {prevPrice}
                         </span>
                       </div>
                       <p className="mt-0.5 font-mono text-[11px] text-[var(--cf-ink-3)]">
-                        14:30 – 15:15 · Confirmada
+                        {t('previousAppointmentMeta')}
                       </p>
                     </div>
                     <div className="cf-buffer-hatch flex w-24 items-center justify-center border-l border-dashed border-[var(--cf-border-strong)] font-mono text-[10px] text-[var(--cf-ink-3)]">
-                      +15m prep.
+                      {t('prepBuffer')}
                     </div>
                   </div>
                 </div>
@@ -703,28 +620,28 @@ export function StickyRecoveryStory() {
                     <div className="flex-1 px-4 py-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="text-sm font-semibold text-[var(--cf-ink)]">
-                          {currentChapter.agendaTitle}
+                          {t(`chapters.${currentChapter.index}.agendaTitle`)}
                         </span>
                         <span className="rounded-full border border-current/20 bg-[var(--cf-surface)]/85 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-[var(--cf-ink)]">
-                          {currentChapter.statusBadge}
+                          {t(`chapters.${currentChapter.index}.statusBadge`)}
                         </span>
                       </div>
 
                       <div className="mt-2 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] tabular-nums text-[var(--cf-ink-2)]">
-                        <span>16:00 – 16:45 (atención al cliente)</span>
-                        <span>$65 USD</span>
+                        <span>{t('serviceWindowLabel')}</span>
+                        <span>{samplePrice}</span>
                       </div>
                     </div>
 
                     <div className="cf-buffer-hatch flex w-24 items-center justify-center border-l border-dashed border-[var(--cf-border-strong)] font-mono text-[10px] font-medium text-[var(--cf-ink-2)]">
-                      +15m prep.
+                      {t('prepBuffer')}
                     </div>
                   </div>
                 </div>
               </div>
 
               <div className="mt-5 rounded-xl border border-[var(--cf-border)] bg-[var(--cf-surface-2)]/70 px-4 py-3 text-xs text-[var(--cf-ink-2)]">
-                {currentChapter.agendaFootnote}
+                {t(`chapters.${currentChapter.index}.agendaFootnote`)}
               </div>
             </div>
 
@@ -733,16 +650,16 @@ export function StickyRecoveryStory() {
                 <div className="flex items-center gap-2">
                   <Sparkles className="h-4 w-4 text-[var(--cf-solar)]" />
                   <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--cf-ink)]">
-                    {currentChapter.panelTitle}
+                    {t(`chapters.${currentChapter.index}.panelTitle`)}
                   </span>
                 </div>
                 <span className="font-mono text-[11px] tabular-nums text-[var(--cf-ink-3)]">
-                  Paso {currentChapter.code}/04
+                  {t('stepProgressLabel', { code: currentChapter.code })}
                 </span>
               </div>
 
               <div className="mt-4 grid">
-                {CHAPTERS.map((chapter) => {
+                {CHAPTER_META.map((chapter) => {
                   const isActive = chapter.index === activeIndex;
                   return (
                     <div
@@ -763,9 +680,9 @@ export function StickyRecoveryStory() {
               <div className="mt-4 flex items-center justify-between border-t border-[var(--cf-border)] pt-3 font-mono text-[10px] text-[var(--cf-ink-3)]">
                 <span className="inline-flex items-center gap-1">
                   <Clock className="h-3 w-3" />
-                  Ventana de respuesta configurable
+                  {t('configurableWindow')}
                 </span>
-                <span>Automático 24/7</span>
+                <span>{t('automated247')}</span>
               </div>
             </div>
           </div>

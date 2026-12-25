@@ -11,7 +11,7 @@ import {
   type ReactNode,
 } from 'react';
 import type { AuthTenant, AuthUser, LoginInput } from '@cupoflow/shared';
-import { ApiError } from '@/lib/api-client';
+import { ApiError, getClientLocale } from '@/lib/api-client';
 import {
   loginRequest,
   logoutRequest,
@@ -109,7 +109,11 @@ export function AuthProvider({
         token = await refreshAccessToken();
       }
       if (!token) {
-        throw new ApiError(401, 'Tu sesión expiró. Inicia sesión nuevamente.');
+        const message =
+          getClientLocale() === 'es'
+            ? 'Tu sesión expiró. Inicia sesión nuevamente.'
+            : 'Your session expired. Please sign in again.';
+        throw new ApiError(401, message);
       }
 
       try {

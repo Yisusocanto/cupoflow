@@ -1,53 +1,69 @@
-import type { AppointmentStatus } from '@cupoflow/shared';
+import type { AppLocale, AppointmentStatus } from '@cupoflow/shared';
+
+export function toIntlLocale(locale: AppLocale = 'en'): string {
+  return locale === 'es' ? 'es-ES' : 'en-US';
+}
+
+export const APPOINTMENT_STATUS_BADGE: Record<AppointmentStatus, string> = {
+  HOLD: 'bg-[var(--cf-solar-soft)] text-[var(--cf-solar)] border-[var(--cf-solar)]/30',
+  PENDING: 'bg-[var(--cf-accent-soft)] text-[var(--cf-accent)] border-[var(--cf-accent)]/30',
+  CONFIRMED: 'bg-[var(--cf-emerald-soft)] text-[var(--cf-emerald)] border-[var(--cf-emerald)]/30',
+  IN_PROGRESS: 'bg-[var(--cf-emerald-soft)] text-[var(--cf-emerald)] border-[var(--cf-emerald)]/40',
+  COMPLETED: 'bg-[var(--cf-surface-2)] text-[var(--cf-ink-2)] border-[var(--cf-border-strong)]',
+  CANCELLED: 'bg-[var(--cf-danger-soft)] text-[var(--cf-danger)] border-[var(--cf-danger)]/30',
+  NO_SHOW: 'bg-[var(--cf-solar-soft)] text-[var(--cf-solar)] border-[var(--cf-solar)]/30',
+  EXPIRED: 'bg-[var(--cf-surface-2)] text-[var(--cf-ink-3)] border-[var(--cf-border)]',
+};
+
+const FALLBACK_LABELS_EN: Record<AppointmentStatus, string> = {
+  HOLD: 'HOLD slot',
+  PENDING: 'Pending',
+  CONFIRMED: 'Confirmed',
+  IN_PROGRESS: 'In progress',
+  COMPLETED: 'Completed',
+  CANCELLED: 'Cancelled',
+  NO_SHOW: 'No-show',
+  EXPIRED: 'Expired',
+};
+
+const FALLBACK_LABELS_ES: Record<AppointmentStatus, string> = {
+  HOLD: 'Reserva HOLD',
+  PENDING: 'Por confirmar',
+  CONFIRMED: 'Confirmada',
+  IN_PROGRESS: 'En atención',
+  COMPLETED: 'Completada',
+  CANCELLED: 'Cancelada',
+  NO_SHOW: 'No asistió',
+  EXPIRED: 'Expirada',
+};
 
 export const APPOINTMENT_STATUS_META: Record<
   AppointmentStatus,
   { label: string; badgeClass: string }
-> = {
-  HOLD: {
-    label: 'Reserva HOLD',
-    badgeClass:
-      'bg-[var(--cf-solar-soft)] text-[var(--cf-solar)] border-[var(--cf-solar)]/30',
+> = (Object.keys(APPOINTMENT_STATUS_BADGE) as AppointmentStatus[]).reduce(
+  (acc, status) => {
+    acc[status] = {
+      label: FALLBACK_LABELS_EN[status],
+      badgeClass: APPOINTMENT_STATUS_BADGE[status],
+    };
+    return acc;
   },
-  PENDING: {
-    label: 'Por confirmar',
-    badgeClass:
-      'bg-[var(--cf-accent-soft)] text-[var(--cf-accent)] border-[var(--cf-accent)]/30',
-  },
-  CONFIRMED: {
-    label: 'Confirmada',
-    badgeClass:
-      'bg-[var(--cf-emerald-soft)] text-[var(--cf-emerald)] border-[var(--cf-emerald)]/30',
-  },
-  IN_PROGRESS: {
-    label: 'En atención',
-    badgeClass:
-      'bg-[var(--cf-emerald-soft)] text-[var(--cf-emerald)] border-[var(--cf-emerald)]/40',
-  },
-  COMPLETED: {
-    label: 'Completada',
-    badgeClass:
-      'bg-[var(--cf-surface-2)] text-[var(--cf-ink-2)] border-[var(--cf-border-strong)]',
-  },
-  CANCELLED: {
-    label: 'Cancelada',
-    badgeClass:
-      'bg-[var(--cf-danger-soft)] text-[var(--cf-danger)] border-[var(--cf-danger)]/30',
-  },
-  NO_SHOW: {
-    label: 'No asistió',
-    badgeClass:
-      'bg-[var(--cf-solar-soft)] text-[var(--cf-solar)] border-[var(--cf-solar)]/30',
-  },
-  EXPIRED: {
-    label: 'Expirada',
-    badgeClass:
-      'bg-[var(--cf-surface-2)] text-[var(--cf-ink-3)] border-[var(--cf-border)]',
-  },
-};
+  {} as Record<AppointmentStatus, { label: string; badgeClass: string }>,
+);
 
-export function formatCurrency(priceCents: number, currency = 'USD'): string {
-  return new Intl.NumberFormat('en-US', {
+export function getAppointmentStatusMeta(status: AppointmentStatus, locale: AppLocale = 'en') {
+  return {
+    label: locale === 'es' ? FALLBACK_LABELS_ES[status] : FALLBACK_LABELS_EN[status],
+    badgeClass: APPOINTMENT_STATUS_BADGE[status],
+  };
+}
+
+export function formatCurrency(
+  priceCents: number,
+  currency = 'USD',
+  locale: AppLocale = 'en',
+): string {
+  return new Intl.NumberFormat(toIntlLocale(locale), {
     style: 'currency',
     currency,
     minimumFractionDigits: priceCents % 100 === 0 ? 0 : 2,
@@ -55,17 +71,25 @@ export function formatCurrency(priceCents: number, currency = 'USD'): string {
   }).format(priceCents / 100);
 }
 
-export function formatTimeInZone(isoString: string, timezone: string): string {
-  return new Intl.DateTimeFormat('es-VE', {
+export function formatTimeInZone(
+  isoString: string,
+  timezone: string,
+  locale: AppLocale = 'en',
+): string {
+  return new Intl.DateTimeFormat(toIntlLocale(locale), {
     timeZone: timezone,
     hour: '2-digit',
     minute: '2-digit',
-    hour12: false,
+    hour12: locale === 'en',
   }).format(new Date(isoString));
 }
 
-export function formatDateInZone(isoString: string, timezone: string): string {
-  return new Intl.DateTimeFormat('es-VE', {
+export function formatDateInZone(
+  isoString: string,
+  timezone: string,
+  locale: AppLocale = 'en',
+): string {
+  return new Intl.DateTimeFormat(toIntlLocale(locale), {
     timeZone: timezone,
     weekday: 'long',
     day: 'numeric',

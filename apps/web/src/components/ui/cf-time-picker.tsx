@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Clock } from 'lucide-react';
+import { useLocale } from 'next-intl';
 import { CfPopover } from './cf-popover';
 
 function parseFlexibleTime(raw: string): string | null {
@@ -82,6 +83,7 @@ export function CfTimePicker({
   className = '',
   align = 'start',
 }: CfTimePickerProps) {
+  const isEn = useLocale() === 'en';
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(value);
   const [draftError, setDraftError] = useState(false);
@@ -93,8 +95,11 @@ export function CfTimePicker({
   );
 
   useEffect(() => {
-    setDraft(value);
-    setDraftError(false);
+    const rafId = window.requestAnimationFrame(() => {
+      setDraft(value);
+      setDraftError(false);
+    });
+    return () => window.cancelAnimationFrame(rafId);
   }, [value]);
 
   useEffect(() => {
@@ -204,7 +209,7 @@ export function CfTimePicker({
             type="button"
             disabled={disabled}
             aria-expanded={isOpen}
-            aria-label="Elegir hora de la lista"
+            aria-label={isEn ? 'Choose time from list' : 'Elegir hora de la lista'}
             onMouseDown={(event) => {
               event.preventDefault();
             }}

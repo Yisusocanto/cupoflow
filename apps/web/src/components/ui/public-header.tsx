@@ -1,17 +1,20 @@
-import Link from 'next/link';
+import { useTranslations } from 'next-intl';
+import { LanguageSwitcher } from '@/components/ui/language-switcher';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
+import { Link } from '@/i18n/navigation';
 
 interface PublicHeaderProps {
   businessName: string;
-  actionHref?: string;
+  bookingSlug?: string;
   actionLabel?: string;
 }
 
 export function PublicHeader({
   businessName,
-  actionHref,
+  bookingSlug,
   actionLabel,
 }: PublicHeaderProps) {
+  const t = useTranslations('booking.header');
   const initial = businessName.trim().charAt(0).toUpperCase() || 'C';
 
   return (
@@ -26,20 +29,21 @@ export function PublicHeader({
               {businessName}
             </p>
             <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--cf-ink-3)]">
-              Reserva en línea
+              {t('subtitle')}
             </p>
           </div>
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
-          {actionHref && actionLabel ? (
+          {bookingSlug && actionLabel ? (
             <Link
-              href={actionHref}
+              href={{ pathname: '/book/[slug]', params: { slug: bookingSlug } }}
               className="inline-flex h-9 items-center rounded-full border border-[var(--cf-border)] bg-[var(--cf-surface)] px-3.5 text-xs font-medium text-[var(--cf-ink)] shadow-[var(--cf-shadow-rest)] transition hover:border-[var(--cf-border-strong)]"
             >
               {actionLabel}
             </Link>
           ) : null}
+          <LanguageSwitcher />
           <ThemeToggle />
         </div>
       </div>

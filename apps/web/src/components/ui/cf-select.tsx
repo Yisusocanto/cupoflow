@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Check, ChevronDown, Search } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { CfPopover } from './cf-popover';
 
 export interface CfSelectOption {
@@ -37,17 +38,22 @@ export function CfSelect({
   value,
   onChange,
   options,
-  placeholder = 'Seleccionar...',
+  placeholder,
   disabled = false,
   searchable = false,
-  searchPlaceholder = 'Buscar...',
-  emptyMessage = 'Sin resultados',
+  searchPlaceholder,
+  emptyMessage,
   variant = 'default',
   className = '',
   triggerClassName = '',
   monospace = false,
   align = 'start',
 }: CfSelectProps) {
+  const t = useTranslations('common.pickers');
+  const tActions = useTranslations('common.actions');
+  const resolvedPlaceholder = placeholder ?? t('selectOption');
+  const resolvedSearchPlaceholder = searchPlaceholder ?? `${tActions('search')}...`;
+  const resolvedEmptyMessage = emptyMessage ?? t('noOptions');
   const listboxId = useId();
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -73,20 +79,18 @@ export function CfSelect({
 
   useEffect(() => {
     if (!open) {
-      setQuery('');
       return;
     }
     const selectedIdx = filteredOptions.findIndex((opt) => opt.value === value && !opt.disabled);
     const firstEnabledIdx = filteredOptions.findIndex((opt) => !opt.disabled);
-    setActiveIndex(selectedIdx >= 0 ? selectedIdx : Math.max(0, firstEnabledIdx));
-
-    if (searchable) {
-      const rafId = window.requestAnimationFrame(() => {
+    const targetIdx = selectedIdx >= 0 ? selectedIdx : Math.max(0, firstEnabledIdx);
+    const rafId = window.requestAnimationFrame(() => {
+      setActiveIndex(targetIdx);
+      if (searchable) {
         searchInputRef.current?.focus();
-      });
-      return () => window.cancelAnimationFrame(rafId);
-    }
-    return undefined;
+      }
+    });
+    return () => window.cancelAnimationFrame(rafId);
   }, [filteredOptions, open, searchable, value]);
 
   useEffect(() => {
@@ -172,6 +176,9 @@ export function CfSelect({
       onOpenChange={(nextOpen) => {
         if (!disabled) {
           setOpen(nextOpen);
+          if (!nextOpen) {
+            setQuery('');
+          }
         }
       }}
       align={align}
@@ -205,7 +212,7 @@ export function CfSelect({
             <span
               className={`truncate ${selectedOption ? 'text-[var(--cf-ink)]' : 'text-[var(--cf-ink-3)]'}`}
             >
-              {selectedOption ? selectedOption.label : placeholder}
+              {selectedOption ? selectedOption.label : resolvedPlaceholder}
             </span>
             {selectedOption?.badge ? (
               <span className="shrink-0 rounded-full border border-[var(--cf-border)] bg-[var(--cf-surface-2)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--cf-ink-2)]">
@@ -234,7 +241,7 @@ export function CfSelect({
                 setActiveIndex(0);
               }}
               onKeyDown={(event) => handleKeyDown(event, () => setOpen(false))}
-              placeholder={searchPlaceholder}
+              placeholder={resolvedSearchPlaceholder}
               className="w-full rounded-lg border border-[var(--cf-border)] bg-[var(--cf-surface-2)] py-1.5 pr-2.5 pl-8 text-xs text-[var(--cf-ink)] placeholder:text-[var(--cf-ink-3)] focus:border-[var(--cf-accent)] focus:outline-none"
             />
           </div>
@@ -244,7 +251,7 @@ export function CfSelect({
       <div id={listboxId} role="listbox" className="max-h-64 overflow-y-auto overscroll-contain">
         {filteredOptions.length === 0 ? (
           <p className="px-3 py-4 text-center font-mono text-xs text-[var(--cf-ink-3)]">
-            {emptyMessage}
+            {resolvedEmptyMessage}
           </p>
         ) : (
           filteredOptions.map((option, index) => {

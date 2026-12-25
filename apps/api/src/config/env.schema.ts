@@ -68,6 +68,7 @@ export const envSchema = z
     QUEUES_WORKERS_ENABLED: z.enum(['true', 'false']).default('true'),
     DEMO_RESET_ENABLED: z.enum(['true', 'false']).default('true'),
     DEMO_TENANT_SLUG: z.string().min(1).default('clinica-aura'),
+    DEMO_TENANT_SLUG_EN: z.string().min(1).default('aura-dental-clinic'),
     DEMO_RESET_CRON: z
       .string()
       .min(1)

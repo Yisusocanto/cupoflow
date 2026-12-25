@@ -1,0 +1,56 @@
+{
+  "meta": {
+    "title": "Interactive Demo — Aura Dental",
+    "description": "Explore the live Aura Dental & Aesthetics operations dashboard in one click with 30 days of realistic appointments, recovered revenue metrics, and passwordless public booking."
+  },
+  "backHome": "Back to home",
+  "createAccount": "Create my account",
+  "kicker": "Interactive Demo · Aura Dental & Aesthetics",
+  "title": "Choose how you want to explore CupoFlow",
+  "subtitle": "Tour the real operations dashboard with 30 days of appointments, recovered revenue metrics, and an active waitlist — or test the link clients use to book without signing up.",
+  "otherSessionNotice": "You are currently signed in to {currentTenant}. Entering the demo switches your session to {demoTenant}.",
+  "backToMyDashboard": "Back to my dashboard",
+  "demoTenantName": "Aura Dental & Aesthetics",
+  "dashboardCard": {
+    "badge": "Recommended · Business view",
+    "hint": "1-click access",
+    "title": "Full operations dashboard",
+    "body": "The real workspace owners and receptionists use daily to manage appointments, recover cancellations, and measure revenue impact.",
+    "f1Title": "Daily specialist calendar",
+    "f1Body": "Prep buffers, alerts, and 1-click checkout.",
+    "f2Title": "Analytics & recovered revenue",
+    "f2Body": "30 days of USD data and occupancy tracking.",
+    "f3Title": "Waitlist & exclusive offers",
+    "f3Body": "Automatic cancellation cascade with TTL.",
+    "f4Title": "Specialists, team & CRM",
+    "f4Body": "Reusable schedules, roles, and reliability.",
+    "enterOwner": "Enter dashboard as Owner",
+    "openingOwner": "Opening dashboard...",
+    "enterReception": "Try as Reception",
+    "openingReception": "Opening...",
+    "disclaimer": "No passwords or forms · Data resets every 24 hours and outbound email/Telegram is disabled. Please do not enter real phone numbers or emails.",
+    "errorFallback": "Could not open the demo dashboard. Please confirm the API and seed data are active."
+  },
+  "bookingCard": {
+    "badge": "End-client view",
+    "title": "Public booking page",
+    "body": "How clients book straight from your Instagram bio, WhatsApp, or website — no account or password required.",
+    "b1": "Live open slots (automatically blocks past times and buffers).",
+    "b2": "Filter by service and specialist, or choose \"first available\".",
+    "b3": "Direct waitlist signup when a day is completely full.",
+    "b4": "Self-service link plus optional 1-click Telegram alerts.",
+    "openButton": "Open public booking page"
+  },
+  "tour": {
+    "kicker": "Suggested 2-minute walkthrough",
+    "s1Tag": "01 · Dashboard",
+    "s1Title": "Check Calendar & Analytics",
+    "s1Body": "Inspect appointments with prep buffers and recovered revenue over the last 30 days.",
+    "s2Tag": "02 · Client",
+    "s2Title": "Book from the public page",
+    "s2Body": "Open the public booking flow, pick a time slot, and inspect the instant self-manage link.",
+    "s3Tag": "03 · Recovery",
+    "s3Title": "Cancel and watch the waitlist",
+    "s3Body": "Cancel a compatible visit from the dashboard and see how the automatic offer is handled."
+  }
+}

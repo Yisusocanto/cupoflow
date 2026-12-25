@@ -57,7 +57,7 @@ export function BookingSkeleton() {
 
 export function TimelineSkeleton() {
   return (
-    <div className="space-y-6" aria-busy="true" aria-label="Cargando agenda">
+    <div className="space-y-6" aria-busy="true" aria-label="Loading schedule">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-2">
           <SkeletonBox className="h-3.5 w-36 rounded-full" />
@@ -78,7 +78,7 @@ export function TimelineSkeleton() {
 
 export function TablePageSkeleton() {
   return (
-    <div className="space-y-6" aria-busy="true" aria-label="Cargando contenido">
+    <div className="space-y-6" aria-busy="true" aria-label="Loading content">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-2">
           <SkeletonBox className="h-3.5 w-32 rounded-full" />
@@ -99,7 +99,7 @@ export function TablePageSkeleton() {
 
 export function AnalyticsSkeleton() {
   return (
-    <div className="space-y-6" aria-busy="true" aria-label="Cargando analíticas">
+    <div className="space-y-6" aria-busy="true" aria-label="Loading analytics">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-2">
           <SkeletonBox className="h-3.5 w-36 rounded-full" />
@@ -123,7 +123,7 @@ export function AnalyticsSkeleton() {
 
 export function SplitPanelSkeleton() {
   return (
-    <div className="space-y-6" aria-busy="true" aria-label="Cargando configuración">
+    <div className="space-y-6" aria-busy="true" aria-label="Loading settings">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-2">
           <SkeletonBox className="h-3.5 w-32 rounded-full" />

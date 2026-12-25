@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { userRoleSchema } from '../enums/domain.enums';
+import { appLocaleSchema } from '../i18n/locales';
 
 export const TENANT_SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -14,6 +15,7 @@ export const registerTenantSchema = z.object({
     .regex(TENANT_SLUG_REGEX, 'Slug must use lowercase letters, numbers, and hyphens only'),
   timezone: z.string().trim().min(1).max(64).default('America/Caracas'),
   industry: z.string().trim().min(2).max(40).default('clinic'),
+  locale: appLocaleSchema.default('en'),
   ownerFullName: z.string().trim().min(2).max(120),
   email: z.string().trim().toLowerCase().email(),
   password: z.string().min(8).max(128),
@@ -52,6 +54,7 @@ export const authTenantSchema = z.object({
   industry: z.string(),
   timezone: z.string(),
   currency: z.string(),
+  locale: appLocaleSchema,
 });
 
 export type AuthTenant = z.infer<typeof authTenantSchema>;

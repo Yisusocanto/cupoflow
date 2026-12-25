@@ -1,0 +1,112 @@
+{
+  "brand": {
+    "name": "CupoFlow",
+    "subtitle": "Agenda & Recuperación de Turnos"
+  },
+  "theme": {
+    "switchToLight": "Cambiar a modo claro",
+    "switchToDark": "Cambiar a modo oscuro",
+    "light": "Claro",
+    "dark": "Oscuro"
+  },
+  "language": {
+    "label": "Idioma",
+    "en": "EN",
+    "es": "ES",
+    "switchToEn": "Switch language to English",
+    "switchToEs": "Cambiar idioma a Español"
+  },
+  "statuses": {
+    "HOLD": "Reserva HOLD",
+    "PENDING": "Por confirmar",
+    "CONFIRMED": "Confirmada",
+    "IN_PROGRESS": "En atención",
+    "COMPLETED": "Completada",
+    "CANCELLED": "Cancelada",
+    "NO_SHOW": "No asistió",
+    "EXPIRED": "Expirada"
+  },
+  "roles": {
+    "OWNER": "Dueño",
+    "ADMIN": "Admin",
+    "SPECIALIST": "Especialista",
+    "RECEPTIONIST": "Recepción"
+  },
+  "days": {
+    "0": "Domingo",
+    "1": "Lunes",
+    "2": "Martes",
+    "3": "Miércoles",
+    "4": "Jueves",
+    "5": "Viernes",
+    "6": "Sábado"
+  },
+  "daysShort": {
+    "0": "Dom",
+    "1": "Lun",
+    "2": "Mar",
+    "3": "Mié",
+    "4": "Jue",
+    "5": "Vie",
+    "6": "Sáb"
+  },
+  "publicHeader": {
+    "home": "Inicio",
+    "demo": "Demo",
+    "login": "Iniciar sesión",
+    "register": "Crear cuenta"
+  },
+  "notFound": {
+    "kicker": "404 · Página no encontrada",
+    "title": "No encontramos esa página",
+    "description": "Es posible que el enlace haya cambiado o ya no exista. Vuelve al inicio o explora el demo interactivo.",
+    "homeCta": "Volver al inicio",
+    "demoCta": "Ver demo interactivo"
+  },
+  "pwa": {
+    "installTitle": "Instalar CupoFlow",
+    "installSubtitle": "Abre tu agenda diaria directo desde tu pantalla de inicio.",
+    "installButton": "Instalar",
+    "dismiss": "Ahora no"
+  },
+  "pickers": {
+    "selectOption": "Selecciona una opción",
+    "noOptions": "Sin opciones disponibles",
+    "clear": "Limpiar",
+    "today": "Hoy",
+    "prevMonth": "Mes anterior",
+    "nextMonth": "Mes siguiente",
+    "selectDate": "Seleccionar fecha",
+    "selectTime": "Seleccionar hora",
+    "selectDateTime": "Seleccionar fecha y hora",
+    "hour": "Hora",
+    "minute": "Min",
+    "showPassword": "Mostrar contraseña",
+    "hidePassword": "Ocultar contraseña"
+  },
+  "metadata": {
+    "title": "CupoFlow — Agenda online y recuperación automática de turnos",
+    "titleTemplate": "%s | CupoFlow",
+    "description": "Convierte cancelaciones de última hora en citas confirmadas automáticamente. Reservas 24/7, control de especialistas y lista de espera inteligente para clínicas, barberías y estudios.",
+    "ogBadge": "Beta Pública · Acceso Anticipado",
+    "ogHeadline": "Llena tu agenda cuando un cliente cancela.",
+    "ogSubtitle": "Reservas online 24/7, control de especialistas y lista de espera inteligente para clínicas, barberías y estudios profesionales.",
+    "ogPill1": "Reservas online 24/7",
+    "ogPill2": "Lista de espera en 15 min",
+    "ogTagline": "Agenda & Recuperación"
+  },
+  "actions": {
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "close": "Cerrar",
+    "confirm": "Confirmar",
+    "delete": "Eliminar",
+    "edit": "Editar",
+    "create": "Crear",
+    "search": "Buscar",
+    "refresh": "Actualizar",
+    "back": "Volver",
+    "loading": "Cargando...",
+    "saving": "Guardando..."
+  }
+}

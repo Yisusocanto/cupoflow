@@ -1,12 +1,15 @@
-import Link from 'next/link';
 import { ArrowRight, ArrowUpRight, ChevronRight } from 'lucide-react';
+import { useLocale, useTranslations } from 'next-intl';
+import type { AppLocale } from '@cupoflow/shared';
 import { BrandMark } from '@/components/ui/brand-mark';
+import { LanguageSwitcher } from '@/components/ui/language-switcher';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
-import { COMPARISON_PAGES, VERTICAL_PAGES } from '@/lib/seo-pages';
+import { Link } from '@/i18n/navigation';
+import { getComparisonPages, getVerticalPages } from '@/lib/seo-pages';
 
 export interface MarketingBreadcrumb {
   label: string;
-  href?: string;
+  href?: '/' | '/cancellation-calculator' | '/demo';
 }
 
 interface MarketingPageShellProps {
@@ -15,6 +18,11 @@ interface MarketingPageShellProps {
 }
 
 export function MarketingPageShell({ breadcrumbs, children }: MarketingPageShellProps) {
+  const locale = useLocale() as AppLocale;
+  const t = useTranslations('seo.shell');
+  const verticalPages = getVerticalPages(locale);
+  const comparisonPages = getComparisonPages(locale);
+
   return (
     <div className="min-h-screen bg-[var(--cf-bg)] text-[var(--cf-ink)]">
       <header className="sticky top-0 z-40 border-b border-[var(--cf-border)] bg-[var(--cf-bg)]/85 backdrop-blur-md">
@@ -27,30 +35,31 @@ export function MarketingPageShell({ breadcrumbs, children }: MarketingPageShell
           </Link>
 
           <nav
-            aria-label="Navegación principal"
+            aria-label={t('navAria')}
             className="hidden items-center gap-6 text-sm font-medium text-[var(--cf-ink-2)] md:flex"
           >
             <Link href="/" className="transition hover:text-[var(--cf-ink)]">
-              Inicio
+              {t('home')}
             </Link>
             <Link
-              href="/calculadora-cancelaciones"
+              href="/cancellation-calculator"
               className="transition hover:text-[var(--cf-ink)]"
             >
-              Calculadora
+              {t('calculator')}
             </Link>
             <Link href="/demo" className="transition hover:text-[var(--cf-ink)]">
-              Demo
+              {t('demo')}
             </Link>
           </nav>
 
           <div className="flex shrink-0 items-center gap-2">
+            <LanguageSwitcher />
             <ThemeToggle />
             <Link
               href="/register"
               className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--cf-accent)] px-3.5 text-xs font-medium text-[var(--cf-accent-ink)] shadow-[var(--cf-shadow-rest)] transition hover:brightness-110 sm:px-4"
             >
-              <span>Crear cuenta gratis</span>
+              <span>{t('createAccount')}</span>
               <ArrowUpRight className="h-3.5 w-3.5" />
             </Link>
           </div>
@@ -58,12 +67,17 @@ export function MarketingPageShell({ breadcrumbs, children }: MarketingPageShell
       </header>
 
       <div className="mx-auto max-w-7xl px-5 pt-6 sm:px-8">
-        <nav aria-label="Ruta de navegación" className="flex flex-wrap items-center gap-1.5 font-mono text-[11px] text-[var(--cf-ink-3)]">
+        <nav
+          aria-label={t('breadcrumbAria')}
+          className="flex flex-wrap items-center gap-1.5 font-mono text-[11px] text-[var(--cf-ink-3)]"
+        >
           {breadcrumbs.map((crumb, index) => {
             const isLast = index === breadcrumbs.length - 1;
             return (
               <span key={`${crumb.label}-${index}`} className="inline-flex items-center gap-1.5">
-                {index > 0 ? <ChevronRight className="h-3 w-3 opacity-60" aria-hidden="true" /> : null}
+                {index > 0 ? (
+                  <ChevronRight className="h-3 w-3 opacity-60" aria-hidden="true" />
+                ) : null}
                 {crumb.href && !isLast ? (
                   <Link href={crumb.href} className="transition hover:text-[var(--cf-ink)]">
                     {crumb.label}
@@ -83,13 +97,12 @@ export function MarketingPageShell({ breadcrumbs, children }: MarketingPageShell
         <div className="mx-auto max-w-7xl px-5 sm:px-8">
           <div className="cf-plate flex flex-col justify-between gap-6 rounded-[24px] border border-[var(--cf-border)] p-7 sm:p-10 lg:flex-row lg:items-center">
             <div className="max-w-xl">
-              <span className="cf-kicker">Beta Pública gratuita</span>
+              <span className="cf-kicker">{t('ctaKicker')}</span>
               <h2 className="mt-3 font-display text-[clamp(1.65rem,3vw,2.4rem)] leading-[1.08] font-semibold tracking-[-0.03em] text-[var(--cf-ink)]">
-                Recupera el próximo turno que te cancelen a última hora.
+                {t('ctaTitle')}
               </h2>
               <p className="mt-2.5 text-sm leading-relaxed text-[var(--cf-ink-2)]">
-                Crea la agenda de tu negocio sin tarjeta o recorre primero el demo interactivo de
-                Clínica Aura en un clic.
+                {t('ctaBody')}
               </p>
             </div>
             <div className="flex flex-wrap gap-3">
@@ -97,14 +110,14 @@ export function MarketingPageShell({ breadcrumbs, children }: MarketingPageShell
                 href="/register"
                 className="inline-flex h-11 items-center gap-2 rounded-full bg-[var(--cf-accent)] px-5 text-sm font-medium text-[var(--cf-accent-ink)] shadow-[var(--cf-shadow-rest)] transition hover:brightness-110"
               >
-                <span>Crear cuenta gratis</span>
+                <span>{t('createAccount')}</span>
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
                 href="/demo"
                 className="inline-flex h-11 items-center gap-2 rounded-full border border-[var(--cf-border-strong)] bg-[var(--cf-surface)] px-5 text-sm font-medium text-[var(--cf-ink)] shadow-[var(--cf-shadow-rest)] transition hover:bg-[var(--cf-surface-2)]"
               >
-                <span>Explorar demo en 1 clic</span>
+                <span>{t('ctaDemo')}</span>
               </Link>
             </div>
           </div>
@@ -115,21 +128,18 @@ export function MarketingPageShell({ breadcrumbs, children }: MarketingPageShell
         <div className="mx-auto grid max-w-7xl gap-8 px-5 sm:px-8 md:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-3">
             <BrandMark compact />
-            <p className="text-xs leading-relaxed text-[var(--cf-ink-2)]">
-              Agenda online, control de especialistas y lista de espera inteligente con recuperación
-              automática de turnos.
-            </p>
+            <p className="text-xs leading-relaxed text-[var(--cf-ink-2)]">{t('footerTagline')}</p>
           </div>
 
           <div className="space-y-2.5 text-sm">
             <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--cf-ink-3)]">
-              Por sector
+              {t('byIndustry')}
             </p>
             <ul className="space-y-2">
-              {VERTICAL_PAGES.map((vertical) => (
+              {verticalPages.map((vertical) => (
                 <li key={vertical.slug}>
                   <Link
-                    href={`/para/${vertical.slug}`}
+                    href={{ pathname: '/for/[slug]', params: { slug: vertical.slug } }}
                     className="text-[var(--cf-ink)] transition hover:text-[var(--cf-accent)]"
                   >
                     {vertical.shortLabel}
@@ -141,13 +151,13 @@ export function MarketingPageShell({ breadcrumbs, children }: MarketingPageShell
 
           <div className="space-y-2.5 text-sm">
             <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--cf-ink-3)]">
-              Comparativas
+              {t('comparisons')}
             </p>
             <ul className="space-y-2">
-              {COMPARISON_PAGES.map((comparison) => (
+              {comparisonPages.map((comparison) => (
                 <li key={comparison.slug}>
                   <Link
-                    href={`/comparar/${comparison.slug}`}
+                    href={{ pathname: '/compare/[slug]', params: { slug: comparison.slug } }}
                     className="text-[var(--cf-ink)] transition hover:text-[var(--cf-accent)]"
                   >
                     {comparison.shortLabel}
@@ -159,15 +169,15 @@ export function MarketingPageShell({ breadcrumbs, children }: MarketingPageShell
 
           <div className="space-y-2.5 text-sm">
             <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--cf-ink-3)]">
-              Recursos
+              {t('resources')}
             </p>
             <ul className="space-y-2">
               <li>
                 <Link
-                  href="/calculadora-cancelaciones"
+                  href="/cancellation-calculator"
                   className="text-[var(--cf-ink)] transition hover:text-[var(--cf-accent)]"
                 >
-                  Calculadora de cancelaciones
+                  {t('calculatorFull')}
                 </Link>
               </li>
               <li>
@@ -175,23 +185,23 @@ export function MarketingPageShell({ breadcrumbs, children }: MarketingPageShell
                   href="/demo"
                   className="text-[var(--cf-ink)] transition hover:text-[var(--cf-accent)]"
                 >
-                  Demo interactivo
+                  {t('demoInteractive')}
                 </Link>
               </li>
               <li>
                 <Link
-                  href="/privacidad"
+                  href="/privacy"
                   className="text-[var(--cf-ink-2)] transition hover:text-[var(--cf-ink)]"
                 >
-                  Privacidad
+                  {t('privacy')}
                 </Link>
               </li>
               <li>
                 <Link
-                  href="/terminos"
+                  href="/terms"
                   className="text-[var(--cf-ink-2)] transition hover:text-[var(--cf-ink)]"
                 >
-                  Términos
+                  {t('terms')}
                 </Link>
               </li>
             </ul>

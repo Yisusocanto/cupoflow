@@ -1,0 +1,286 @@
+{
+  "nav": {
+    "ariaLabel": "Navegación principal",
+    "howItWorks": "Cómo funciona",
+    "calculator": "Calculadora",
+    "industries": "Para tu negocio",
+    "login": "Iniciar sesión",
+    "demo": "Ver demo",
+    "register": "Crear cuenta"
+  },
+  "hero": {
+    "betaBadge": "Beta Pública · Acceso Anticipado",
+    "logoAria": "CupoFlow — reproducir animación del logo",
+    "headline": "Llena tu agenda automáticamente cuando un cliente cancela.",
+    "subheadline": "Gestiona reservas online 24/7, organiza a tus especialistas con tiempos de preparación entre citas y recupera cancelaciones de última hora en 15 minutos sin hacer llamadas.",
+    "pillBooking": "Reservas online 24/7",
+    "pillRecovery": "Relleno en 15 min",
+    "pillAntiNoShow": "Anti-ausencias",
+    "ctaRegister": "Crear cuenta gratis",
+    "ctaDemo": "Ver demo interactivo",
+    "pauseCanvas": "Pausar fondo",
+    "resumeCanvas": "Reanudar fondo",
+    "boardTitle": "CLÍNICA AURA · ASÍ SE VE UN DÍA DE OPERACIÓN EN CUPOFLOW",
+    "actsAria": "Etapas del turno recuperado",
+    "specialistHeader": "Especialista",
+    "bufferTitle": "Tiempo de preparación entre citas",
+    "dragTimeLabel": "Arrastra la hora · {time}",
+    "sliderAria": "Seleccionar hora en la regla del día",
+    "selectedTime": "Hora seleccionada",
+    "playDay": "Reproducir día",
+    "pauseDay": "Pausar",
+    "specialistsBusy": "Especialistas en consulta",
+    "inPrepSuffix": "· en preparación",
+    "dayRevenue": "Facturación del día",
+    "recoveredRevenue": "Ingresos rescatados",
+    "openGap": "Hueco de $65 abierto",
+    "inviteActive": "Invitación 15m ($65)",
+    "scheduleCovered": "Agenda cubierta",
+    "acts": {
+      "0": "Agenda del día",
+      "1": "Cancelación",
+      "2": "Invitación 15m",
+      "3": "Cupo recuperado"
+    },
+    "patientFree": "Libre",
+    "patientHold": "En espera",
+    "demoClinic": {
+      "sp1Name": "Dra. Sofía Morales",
+      "sp1Spec": "Odontología Estética",
+      "sp2Name": "Dr. Mateo Vargas",
+      "sp2Spec": "Ortodoncia Clínica",
+      "sp3Name": "Dra. Valeria Ríos",
+      "sp3Spec": "Estética Facial",
+      "svcWhitening": "Blanqueamiento LED",
+      "svcCleaning": "Limpieza Dental",
+      "svcOrtho": "Control Ortodoncia",
+      "svcSmile": "Diseño de Sonrisa",
+      "svcFacial": "Hidratación Facial"
+    }
+  },
+  "manifesto": {
+    "kicker": "De agenda pasiva a motor de ingresos",
+    "text": "Las agendas digitales tradicionales solo anotan citas y esperan. Cuando alguien cancela dos horas antes, el consultorio queda vacío y el ingreso se pierde para siempre. CupoFlow actúa al instante: contacta a los clientes que querían ese horario, les reserva el espacio durante quince minutos y recupera el turno antes de que se pierda."
+  },
+  "story": {
+    "kicker": "Cómo funciona paso a paso",
+    "title": "De cancelación imprevista a turno recuperado en cuatro pasos.",
+    "subtitle": "Desplázate por la línea de tiempo para seguir un rescate real de las 16:00: desde que se libera el espacio hasta que entra el nuevo paciente confirmado.",
+    "stepsAria": "Pasos de recuperación automática",
+    "stepProgressLabel": "Paso {code}/04",
+    "afternoonHeader": "AGENDA DE TARDE · DRA. SOFÍA MORALES",
+    "afternoonSubtitle": "Clínica Aura · Turnos 14:00 – 18:00",
+    "previousAppointment": "Diseño de Sonrisa · Valeria Quintero",
+    "previousAppointmentMeta": "14:30 – 15:15 · Confirmada",
+    "prepBuffer": "+15m prep.",
+    "serviceWindowLabel": "16:00 – 16:45 (atención al cliente)",
+    "configurableWindow": "Ventana de respuesta configurable",
+    "automated247": "Automático 24/7",
+    "occupancyToday": "Ocupación hoy",
+    "waitlistCount": "En lista de espera",
+    "waitlistValue": "3 clientes",
+    "matchingSlot": "Compatibles con 16:00",
+    "reminderNote": "Cada cita incluye recordatorios automáticos 24h y 3h antes para evitar ausencias por olvido.",
+    "inviteQuote": "\"Se liberó un cupo hoy a las 4:00 PM\"",
+    "inviteBody": "Dra. Sofía Morales · Limpieza Dental ($65 USD). Tienes 15 min para confirmarlo.",
+    "inviteFooter": "Enviado por Telegram y correo con botón directo de confirmación.",
+    "recoveredTitle": "Mariana Mendoza confirmó su cita",
+    "recoveredMeta": "Aceptó en 3m 24s · +$65 USD recuperados",
+    "stateLabel": "Estado",
+    "stateConfirmed": "Confirmada",
+    "lostHoursLabel": "Horas perdidas",
+    "tryPublicBooking": "Probar la agenda pública real",
+    "chapters": {
+      "0": {
+        "tabLabel": "Agenda ordenada",
+        "statusBadge": "Confirmada",
+        "title": "Cada especialista trabaja con sus horarios y pausas reales.",
+        "caption": "Tu cliente ve que su limpieza dura 45 minutos, mientras tu equipo tiene 15 minutos automáticos entre citas para desinfectar y preparar la consulta.",
+        "agendaTitle": "Limpieza Dental · Luis Herrera",
+        "agendaFootnote": "Horarios protegidos sin cruces ni doble reserva entre pacientes.",
+        "panelTitle": "Resumen de la consulta"
+      },
+      "1": {
+        "tabLabel": "Cancelación",
+        "statusBadge": "Buscando reemplazo",
+        "title": "Al cancelar a última hora, CupoFlow busca quién quiere ese cupo.",
+        "caption": "En lugar de revisar chats o llamar uno por uno, el sistema identifica al instante qué pacientes de la lista de espera coinciden con el horario y el servicio.",
+        "agendaTitle": "Espacio liberado · Limpieza Dental",
+        "agendaFootnote": "CupoFlow detecta la cancelación de las 13:42 y prioriza a los clientes compatibles.",
+        "panelTitle": "Clientes compatibles"
+      },
+      "2": {
+        "tabLabel": "Invitación 15m",
+        "statusBadge": "Bloqueo 15 min",
+        "title": "El primer candidato recibe un pase exclusivo por 15 minutos.",
+        "caption": "Mientras corre el reloj, ese espacio queda apartado solo para esa persona. Si no responde o rechaza la invitación, el sistema pasa automáticamente al siguiente.",
+        "agendaTitle": "Reservado para Mariana M. (15 min)",
+        "agendaFootnote": "Nadie más puede tomar las 16:00 mientras corre la ventana exclusiva de 15 minutos.",
+        "panelTitle": "Mensaje enviado al cliente"
+      },
+      "3": {
+        "tabLabel": "Turno recuperado",
+        "statusBadge": "Recuperado +$65",
+        "title": "Un toque confirma la cita y rescata el ingreso del día.",
+        "caption": "Sin intervención manual de recepción: el paciente entra directo a tu agenda confirmada y tus métricas registran el monto recuperado.",
+        "agendaTitle": "Limpieza Dental · Mariana Mendoza",
+        "agendaFootnote": "Cita asignada y confirmada automáticamente; 0 minutos muertos en consulta.",
+        "panelTitle": "Ingreso rescatado"
+      }
+    },
+    "candidates": {
+      "0": { "name": "Mariana Mendoza", "score": "100 pts · Muy puntual", "window": "Disponible 14:00–18:00", "channel": "Telegram + Correo" },
+      "1": { "name": "Carlos Briceño", "score": "95 pts · Puntual", "window": "Disponible 15:00–18:00", "channel": "Telegram" },
+      "2": { "name": "Daniela León", "score": "90 pts · Puntual", "window": "Disponible 15:30–17:30", "channel": "Correo" }
+    }
+  },
+  "calculator": {
+    "kicker": "Calculadora de impacto",
+    "title": "¿Cuánto dinero se te escapa hoy en huecos vacíos?",
+    "subtitle": "Ajusta los números de tu negocio para estimar cuánto recuperas cada mes activando tu lista de espera automática.",
+    "ticketLabel": "Valor promedio por cita",
+    "cancelsLabel": "Cancelaciones o ausencias por semana",
+    "cancelsValue": "{count} citas / semana",
+    "cancelsMin": "1 / sem",
+    "cancelsMax": "25 / sem",
+    "rateLabel": "Cupos que cubre la lista de espera",
+    "rateMin": "50% conservador",
+    "rateMax": "85% alta demanda",
+    "note": "Incluso recuperando solo el {rate}% de las cancelaciones tardías, cada hora rescatada cubre tu operación y evita tener especialistas sin facturar.",
+    "atRiskLabel": "Ingresos hoy en riesgo por mes",
+    "recoveredLabel": "Recuperación estimada mensual",
+    "perMonth": "USD / mes",
+    "yearlyLabel": "Proyección anual",
+    "rescuedVisitsLabel": "Citas rescatadas / mes",
+    "rescuedVisitsValue": "~{count} turnos",
+    "cta": "Empezar gratis con mi negocio"
+  },
+  "industries": {
+    "kicker": "Para negocios que venden tiempo",
+    "title": "Configurado para tu ritmo de atención, no al revés.",
+    "tablistAria": "Rubros compatibles",
+    "serviceMeta": "{duration} atención · {prep}",
+    "items": {
+      "clinic": {
+        "label": "Odontología y Estética",
+        "headline": "Esterilización entre pacientes y turnos de alto valor cubiertos",
+        "summary": "Modela tiempos de preparación entre limpiezas o procedimientos estéticos y llena cancelaciones de último momento con pacientes en espera.",
+        "guideLabel": "Ver guía para clínicas dentales",
+        "secondaryGuideLabel": "Centros estéticos",
+        "services": {
+          "0": { "name": "Limpieza Dental Profunda", "duration": "45 min", "prep": "+15 min est.", "price": "$65" },
+          "1": { "name": "Blanqueamiento LED", "duration": "60 min", "prep": "+15 min prep.", "price": "$180" },
+          "2": { "name": "Hidratación Facial Clínica", "duration": "50 min", "prep": "+15 min cab.", "price": "$120" }
+        }
+      },
+      "barber": {
+        "label": "Barberías y Salones",
+        "headline": "Sillones siempre ocupados en horas pico y fines de semana",
+        "summary": "Cuando alguien falla un viernes en la tarde, la lista de espera avisa al instante a tus clientes frecuentes sin saturar tu WhatsApp.",
+        "guideLabel": "Ver guía para barberías y salones",
+        "services": {
+          "0": { "name": "Corte + Ritual de Barba", "duration": "45 min", "prep": "+10 min orden", "price": "$25" },
+          "1": { "name": "Colorimetría y Balayage", "duration": "120 min", "prep": "+20 min lav.", "price": "$110" },
+          "2": { "name": "Diseño y Perfilado", "duration": "30 min", "prep": "+5 min prep.", "price": "$18" }
+        }
+      },
+      "physio": {
+        "label": "Fisioterapia y Consultorios",
+        "headline": "Seguimiento de asistencia y cero sesiones perdidas por olvido",
+        "summary": "Recordatorios 24 horas y 3 horas antes con confirmación en un toque e historial de puntualidad para priorizar pacientes comprometidos.",
+        "guideLabel": "Ver guía para fisioterapia",
+        "services": {
+          "0": { "name": "Evaluación Biomecánica", "duration": "50 min", "prep": "+10 min cam.", "price": "$55" },
+          "1": { "name": "Sesión Rehabilitación", "duration": "45 min", "prep": "+15 min eq.", "price": "$45" },
+          "2": { "name": "Terapia Manual Profunda", "duration": "60 min", "prep": "+10 min prep.", "price": "$60" }
+        }
+      },
+      "studio": {
+        "label": "Estudios de Bienestar",
+        "headline": "Cabinas y sesiones privadas optimizadas durante todo el día",
+        "summary": "Publica tu enlace de reservas en Instagram y deja que cada cliente elija horario, especialista o se apunte si el día está lleno.",
+        "guideLabel": "Ver guía para estudios y estética",
+        "services": {
+          "0": { "name": "Sesión Privada Pilates", "duration": "55 min", "prep": "+10 min mat.", "price": "$40" },
+          "1": { "name": "Masaje Descontracturante", "duration": "60 min", "prep": "+15 min cab.", "price": "$70" },
+          "2": { "name": "Drenaje Linfático", "duration": "50 min", "prep": "+15 min cab.", "price": "$65" }
+        }
+      }
+    },
+    "pillars": {
+      "booking": {
+        "title": "Reservas online sin contraseñas",
+        "body": "Comparte tu enlace directo en Instagram o WhatsApp. Tus clientes eligen servicio, especialista y hora en 30 segundos, sin descargar aplicaciones."
+      },
+      "reminders": {
+        "title": "Recordatorios y score anti-ausencias",
+        "body": "Confirmación en dos pasos 24h y 3h antes. CupoFlow puntúa la confiabilidad de cada cliente para detectar inasistencias repetidas a tiempo."
+      },
+      "metrics": {
+        "title": "Métricas claras de dinero recuperado",
+        "body": "Visualiza tu tasa de ocupación por especialista, las horas perdidas y exactamente cuánto dinero rescató la lista de espera este mes."
+      }
+    }
+  },
+  "faq": {
+    "kicker": "Preguntas frecuentes",
+    "title": "Respuestas claras antes de probarlo en tu agenda.",
+    "subtitle": "Resolvemos las dudas más comunes sobre reservas online, lista de espera automática y configuración diaria.",
+    "items": {
+      "0": {
+        "question": "¿Mis pacientes o clientes tienen que descargar una app o crear contraseña?",
+        "answer": "No. Cada negocio recibe un enlace público como cupoflow.tech/book/tu-negocio que funciona en cualquier navegador móvil o de escritorio. Tus clientes eligen servicio, especialista y horario en segundos sin registrarse ni recordar contraseñas."
+      },
+      "1": {
+        "question": "¿Cómo evita CupoFlow que dos personas reserven la misma hora o se cruce con mi lista de espera?",
+        "answer": "La agenda protege cada intervalo directamente en la base de datos con bloqueo físico contra superposiciones. Cuando se libera un turno por cancelación, la lista de espera aparta ese espacio de forma exclusiva durante 15 minutos (estado HOLD) para el primer candidato compatible mientras decide confirmar."
+      },
+      "2": {
+        "question": "¿Puedo agregar tiempo de esterilización o limpieza entre citas sin mostrárselo al cliente?",
+        "answer": "Sí. Cada servicio separa la duración comercial que ve el cliente del tiempo de preparación o limpieza posterior. Por ejemplo, tu paciente ve una limpieza dental de 45 minutos mientras CupoFlow bloquea 15 minutos adicionales para desinfectar la consulta antes de la siguiente cita."
+      },
+      "3": {
+        "question": "¿Cómo ayuda a reducir las inasistencias (no-shows)?",
+        "answer": "CupoFlow programa recordatorios automáticos 24 horas y 3 horas antes de cada cita por correo o Telegram opcional, con enlace de confirmación o cancelación en un toque. Además, lleva un puntaje de confiabilidad por cliente (inicia en 100, suma +5 al completar, resta -15 por cancelación tardía y -35 por inasistencia) para identificar ausencias repetidas a tiempo."
+      },
+      "4": {
+        "question": "¿Cómo funciona junto con WhatsApp e Instagram?",
+        "answer": "Colocas tu enlace directo en la biografía de Instagram y en el mensaje automático de WhatsApp Business. Así tus clientes consultan disponibilidad real 24/7 y se anotan en la lista de espera si el día está lleno, mientras tu equipo deja de responder horarios manualmente."
+      },
+      "5": {
+        "question": "¿Cuánto cuesta usar CupoFlow durante la Beta Pública?",
+        "answer": "Durante la Beta Pública puedes crear la cuenta de tu negocio y operar sin costo ni tarjeta requerida. Si quieres explorar el sistema antes de registrarte, el centro de demo interactivo de Clínica Aura permite probar el panel completo y la vista de cliente en un clic."
+      }
+    }
+  },
+  "footer": {
+    "kicker": "Empieza hoy mismo",
+    "ctaTitle": "Deja de perder ingresos por turnos cancelados a última hora.",
+    "ctaBody": "Crea el espacio de tu negocio en un minuto o recorre el demo completo de Clínica Aura.",
+    "ctaRegister": "Crear cuenta",
+    "ctaDemo": "Explorar demo",
+    "description": "Software de reservas online, control de especialistas y lista de espera inteligente para clínicas, barberías y estudios profesionales.",
+    "demoAccessLabel": "Acceso rápido demo · Clínica Aura",
+    "demoEmail": "owner@clinica-aura.test",
+    "productHeading": "Explorar producto",
+    "howItWorks": "Cómo funciona la recuperación",
+    "calculator": "Calculadora de cancelaciones",
+    "industries": "Sectores compatibles",
+    "faq": "Preguntas frecuentes",
+    "demoHub": "Centro de demo interactivo",
+    "publicBooking": "Reserva pública (Clínica Aura)",
+    "systemHeading": "Acceso al sistema",
+    "registerBusiness": "Registrar nuevo negocio",
+    "loginPanel": "Iniciar sesión en panel",
+    "agenda": "Agenda operativa",
+    "analytics": "Reporte de ingresos recuperados",
+    "legalHeading": "Legal y soporte",
+    "terms": "Términos de servicio",
+    "privacy": "Política de privacidad",
+    "support": "Soporte",
+    "byIndustry": "Por sector",
+    "comparisons": "Comparativas",
+    "metaLeft": "CupoFlow · Beta Pública · GNU AGPL-3.0",
+    "metaRight": "America/Caracas · USD"
+  }
+}

@@ -8,6 +8,8 @@ import {
 import { ConfigService } from '@nestjs/config';
 import {
   ACTIVE_BLOCKING_APPOINTMENT_STATUSES,
+  resolveAppLocale,
+  type AppLocale,
   type CreateStaffWaitlistEntryInput,
   type DashboardWaitlistSummary,
   type PublicOfferView,
@@ -17,6 +19,11 @@ import { isExclusionViolationError } from '../../../common/filters/prisma-except
 import { getPrimaryWebUrl, type EnvConfig } from '../../../config/env.schema';
 import { PrismaService } from '../../../infrastructure/database/prisma.service';
 import { renderWaitlistOfferEmail } from '../../../infrastructure/notifications/email-templates';
+import {
+  buildLocalizedWebUrl,
+  formatNotificationDateTime,
+  getWaitlistOfferMessages,
+} from '../../../infrastructure/notifications/i18n/notification-messages';
 import { QueuesService } from '../../../infrastructure/queues/queues.service';
 import {
   findContiguousFreeWindow,
@@ -225,6 +232,7 @@ export class WaitlistEngineService {
       await this.dispatchOfferNotifications({
         tenantId: tenant.id,
         tenantName: tenant.name,
+        locale: resolveAppLocale(tenant.locale),
         timezone: tenant.timezone,
         ttlMinutes: tenant.waitlistOfferTtlMinutes,
         offerId: created.offer.id,
@@ -323,6 +331,7 @@ export class WaitlistEngineService {
         slug: offer.tenant.slug,
         name: offer.tenant.name,
         timezone: offer.tenant.timezone,
+        locale: resolveAppLocale(offer.tenant.locale),
       },
       service: {
         id: offer.waitlistEntry.service.id,
@@ -620,6 +629,7 @@ export class WaitlistEngineService {
   private async dispatchOfferNotifications(params: {
     tenantId: string;
     tenantName: string;
+    locale: AppLocale;
     timezone: string;
     ttlMinutes: number;
     offerId: string;
@@ -633,12 +643,17 @@ export class WaitlistEngineService {
     customerPhone: string;
   }): Promise<void> {
     const webUrl = getPrimaryWebUrl(this.configService.get('WEB_URL', { infer: true }));
-    const claimUrl = `${webUrl}/claim/${params.claimToken}`;
-    const localTime = DateTime.fromJSDate(params.startsAt, { zone: params.timezone }).toFormat(
-      'dd/MM/yyyy HH:mm',
-    );
-
-    const textBody = `Hola ${params.customerName}, se liberó un espacio en ${params.tenantName} para ${params.serviceName} con ${params.specialistName} el ${localTime}. Tienes ${params.ttlMinutes} minutos para reclamarlo en: ${claimUrl}`;
+    const claimUrl = buildLocalizedWebUrl(webUrl, params.locale, `/claim/${params.claimToken}`);
+    const localTime = formatNotificationDateTime(params.startsAt, params.timezone, params.locale);
+    const msg = getWaitlistOfferMessages(params.locale, {
+      customerName: params.customerName,
+      tenantName: params.tenantName,
+      serviceName: params.serviceName,
+      specialistName: params.specialistName,
+      localTime,
+      ttlMinutes: params.ttlMinutes,
+      claimUrl,
+    });
 
     if (params.customerEmail) {
       await this.queuesService.enqueueNotification({
@@ -647,9 +662,10 @@ export class WaitlistEngineService {
         recipient: params.customerEmail,
         template: 'waitlist_offer',
         idempotencyKey: `offer:${params.offerId}:EMAIL`,
-        subject: `Cupo liberado en ${params.tenantName} (${localTime})`,
-        textBody,
+        subject: msg.subject,
+        textBody: msg.textBody,
         htmlBody: renderWaitlistOfferEmail({
+          locale: params.locale,
           customerName: params.customerName,
           tenantName: params.tenantName,
           serviceName: params.serviceName,
@@ -672,15 +688,15 @@ export class WaitlistEngineService {
         recipient: params.telegramChatId,
         template: 'waitlist_offer',
         idempotencyKey: `offer:${params.offerId}:TELEGRAM`,
-        subject: `Cupo liberado en ${params.tenantName}`,
-        textBody,
+        subject: msg.shortSubject,
+        textBody: msg.textBody,
         payload: {
           offerId: params.offerId,
           claimUrl,
         },
         actions: [
-          { text: 'Reclamar hueco', callbackData: `claim:${params.claimToken}` },
-          { text: 'Pasar oferta', callbackData: `decline:${params.claimToken}` },
+          { text: msg.claimButtonLabel, callbackData: `claim:${params.claimToken}` },
+          { text: msg.declineButtonLabel, callbackData: `decline:${params.claimToken}` },
         ],
       });
     }
@@ -692,8 +708,8 @@ export class WaitlistEngineService {
         recipient: params.customerPhone,
         template: 'waitlist_offer',
         idempotencyKey: `offer:${params.offerId}:WEB`,
-        subject: `Cupo liberado en ${params.tenantName}`,
-        textBody,
+        subject: msg.shortSubject,
+        textBody: msg.textBody,
         payload: {
           offerId: params.offerId,
           claimUrl,

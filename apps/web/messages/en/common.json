@@ -1,0 +1,112 @@
+{
+  "brand": {
+    "name": "CupoFlow",
+    "subtitle": "Scheduling & Slot Recovery"
+  },
+  "theme": {
+    "switchToLight": "Switch to light mode",
+    "switchToDark": "Switch to dark mode",
+    "light": "Light",
+    "dark": "Dark"
+  },
+  "language": {
+    "label": "Language",
+    "en": "EN",
+    "es": "ES",
+    "switchToEn": "Switch language to English",
+    "switchToEs": "Cambiar idioma a Español"
+  },
+  "statuses": {
+    "HOLD": "HOLD slot",
+    "PENDING": "Pending",
+    "CONFIRMED": "Confirmed",
+    "IN_PROGRESS": "In progress",
+    "COMPLETED": "Completed",
+    "CANCELLED": "Cancelled",
+    "NO_SHOW": "No-show",
+    "EXPIRED": "Expired"
+  },
+  "roles": {
+    "OWNER": "Owner",
+    "ADMIN": "Admin",
+    "SPECIALIST": "Specialist",
+    "RECEPTIONIST": "Reception"
+  },
+  "days": {
+    "0": "Sunday",
+    "1": "Monday",
+    "2": "Tuesday",
+    "3": "Wednesday",
+    "4": "Thursday",
+    "5": "Friday",
+    "6": "Saturday"
+  },
+  "daysShort": {
+    "0": "Sun",
+    "1": "Mon",
+    "2": "Tue",
+    "3": "Wed",
+    "4": "Thu",
+    "5": "Fri",
+    "6": "Sat"
+  },
+  "publicHeader": {
+    "home": "Home",
+    "demo": "Demo",
+    "login": "Sign in",
+    "register": "Create account"
+  },
+  "notFound": {
+    "kicker": "404 · Page not found",
+    "title": "We could not find that page",
+    "description": "The link may have moved or no longer exists. Head back home or explore the live demo.",
+    "homeCta": "Back to home",
+    "demoCta": "Open live demo"
+  },
+  "pwa": {
+    "installTitle": "Install CupoFlow",
+    "installSubtitle": "Open your daily schedule directly from your home screen.",
+    "installButton": "Install",
+    "dismiss": "Not now"
+  },
+  "pickers": {
+    "selectOption": "Select an option",
+    "noOptions": "No options available",
+    "clear": "Clear",
+    "today": "Today",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "selectDate": "Select date",
+    "selectTime": "Select time",
+    "selectDateTime": "Select date & time",
+    "hour": "Hour",
+    "minute": "Min",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password"
+  },
+  "metadata": {
+    "title": "CupoFlow — Online booking & automatic slot recovery",
+    "titleTemplate": "%s | CupoFlow",
+    "description": "Turn last-minute cancellations into confirmed bookings automatically. 24/7 online scheduling, specialist control, and smart waitlists for clinics, barbershops, and studios.",
+    "ogBadge": "Public Beta · Early Access",
+    "ogHeadline": "Fill your calendar when a client cancels.",
+    "ogSubtitle": "24/7 online booking, specialist schedules, and smart waitlists for clinics, barbershops, and studios.",
+    "ogPill1": "24/7 online booking",
+    "ogPill2": "15-min waitlist holds",
+    "ogTagline": "Scheduling & Recovery"
+  },
+  "actions": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "close": "Close",
+    "confirm": "Confirm",
+    "delete": "Delete",
+    "edit": "Edit",
+    "create": "Create",
+    "search": "Search",
+    "refresh": "Refresh",
+    "back": "Back",
+    "loading": "Loading...",
+    "saving": "Saving..."
+  }
+}

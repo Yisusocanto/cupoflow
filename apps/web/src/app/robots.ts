@@ -6,7 +6,18 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: '*',
       allow: '/',
-      disallow: ['/dashboard', '/dashboard/', '/manage/', '/claim/', '/reset-password/'],
+      disallow: [
+        '/dashboard',
+        '/dashboard/',
+        '/es/dashboard',
+        '/es/dashboard/',
+        '/manage/',
+        '/es/manage/',
+        '/claim/',
+        '/es/claim/',
+        '/reset-password/',
+        '/es/reset-password/',
+      ],
     },
     sitemap: `${SITE_URL}/sitemap.xml`,
   };

@@ -1,14 +1,15 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import type {
-  AvailabilityQueryInput,
-  AvailabilityResponse,
-  CreatePublicBookingInput,
-  CreateWaitlistEntryInput,
-  PublicAppointmentView,
-  PublicCustomerInput,
-  PublicTenantProfile,
-  WaitlistEntryResponse,
+import {
+  resolveAppLocale,
+  type AvailabilityQueryInput,
+  type AvailabilityResponse,
+  type CreatePublicBookingInput,
+  type CreateWaitlistEntryInput,
+  type PublicAppointmentView,
+  type PublicCustomerInput,
+  type PublicTenantProfile,
+  type WaitlistEntryResponse,
 } from '@cupoflow/shared';
 import type { EnvConfig } from '../../config/env.schema';
 import { buildTelegramConnectUrl } from '../../infrastructure/notifications/telegram-link-token';
@@ -55,6 +56,7 @@ export class PublicBookingService {
         industry: tenant.industry,
         timezone: tenant.timezone,
         currency: tenant.currency,
+        locale: resolveAppLocale(tenant.locale),
         slotGranularityMinutes: tenant.slotGranularityMinutes,
         lateCancelHours: tenant.lateCancelHours,
       },
@@ -214,6 +216,7 @@ export class PublicBookingService {
         slug: appointment.tenant.slug,
         name: appointment.tenant.name,
         timezone: appointment.tenant.timezone,
+        locale: resolveAppLocale(appointment.tenant.locale),
         lateCancelHours: appointment.tenant.lateCancelHours,
       },
       service: {

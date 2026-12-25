@@ -1,3 +1,4 @@
+export * from './i18n/locales';
 export * from './domain/phone';
 export * from './domain/reliability-score';
 export * from './domain/role-permissions';

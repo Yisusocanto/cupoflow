@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { isValidNormalizedPhone, normalizePhoneNumber } from '../domain/phone';
 import { appointmentStatusSchema, waitlistEntryStatusSchema } from '../enums/domain.enums';
+import { appLocaleSchema } from '../i18n/locales';
 import { LOCAL_DATE_REGEX } from './availability.schema';
 import { LOCAL_TIME_REGEX } from './catalog.schema';
 
@@ -19,7 +20,7 @@ export const publicCustomerInputSchema = z.object({
     .transform(normalizePhoneNumber)
     .refine(
       isValidNormalizedPhone,
-      'Ingresa un teléfono válido con código de país (ej. +58 412 5551234)',
+      'Invalid phone number with country code',
     ),
   email: optionalEmailSchema,
 });
@@ -88,6 +89,7 @@ export const publicTenantProfileSchema = z.object({
     industry: z.string(),
     timezone: z.string(),
     currency: z.string(),
+    locale: appLocaleSchema,
     slotGranularityMinutes: z.number().int().positive(),
     lateCancelHours: z.number().int().nonnegative(),
   }),
@@ -112,6 +114,7 @@ export const publicAppointmentViewSchema = z.object({
     slug: z.string(),
     name: z.string(),
     timezone: z.string(),
+    locale: appLocaleSchema,
     lateCancelHours: z.number().int().nonnegative(),
   }),
   service: z.object({

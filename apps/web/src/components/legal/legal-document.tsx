@@ -1,12 +1,15 @@
 import type { ReactNode } from 'react';
-import Link from 'next/link';
 import { ArrowLeft, Mail } from 'lucide-react';
+import { useLocale, useTranslations } from 'next-intl';
+import type { AppLocale } from '@cupoflow/shared';
 import { BrandMark } from '@/components/ui/brand-mark';
+import { LanguageSwitcher } from '@/components/ui/language-switcher';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
-import { LEGAL_UPDATED_DATE, SITE_DOMAIN, SUPPORT_EMAIL } from '@/lib/legal';
+import { Link } from '@/i18n/navigation';
+import { getLegalUpdatedDate, SITE_DOMAIN, SUPPORT_EMAIL } from '@/lib/legal';
 
 interface LegalDocumentProps {
-  active: 'terminos' | 'privacidad';
+  active: 'terms' | 'privacy';
   kicker: string;
   title: string;
   summary: string;
@@ -20,6 +23,9 @@ export function LegalDocument({
   summary,
   children,
 }: LegalDocumentProps) {
+  const locale = useLocale() as AppLocale;
+  const t = useTranslations('legal.shell');
+
   return (
     <div className="relative min-h-screen overflow-hidden bg-[var(--cf-bg)] text-[var(--cf-ink)]">
       <div
@@ -35,15 +41,16 @@ export function LegalDocument({
       <header className="sticky top-0 z-40 border-b border-[var(--cf-border)] bg-[var(--cf-bg)]/85 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-4xl items-center justify-between gap-4 px-5 sm:px-8">
           <Link href="/" className="shrink-0">
-            <BrandMark subtitle="Centro Legal" compact />
+            <BrandMark subtitle={t('brandSubtitle')} compact />
           </Link>
           <div className="flex items-center gap-2">
+            <LanguageSwitcher />
             <ThemeToggle />
             <Link
               href="/register"
               className="inline-flex h-9 items-center rounded-full bg-[var(--cf-accent)] px-4 text-xs font-medium text-[var(--cf-accent-ink)] shadow-[var(--cf-shadow-rest)] transition hover:brightness-110"
             >
-              Crear cuenta
+              {t('createAccount')}
             </Link>
           </div>
         </div>
@@ -56,29 +63,29 @@ export function LegalDocument({
             className="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--cf-ink-2)] transition hover:text-[var(--cf-ink)]"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Volver al inicio</span>
+            <span>{t('backHome')}</span>
           </Link>
 
-          <nav aria-label="Documentos legales" className="flex items-center gap-1.5">
+          <nav aria-label={t('navAria')} className="flex items-center gap-1.5">
             <Link
-              href="/terminos"
+              href="/terms"
               className={`rounded-full px-3.5 py-1.5 font-mono text-xs transition ${
-                active === 'terminos'
+                active === 'terms'
                   ? 'bg-[var(--cf-ink)] text-[var(--cf-surface)]'
                   : 'border border-[var(--cf-border-strong)] bg-[var(--cf-surface)] text-[var(--cf-ink-2)] hover:text-[var(--cf-ink)]'
               }`}
             >
-              Términos
+              {t('termsTab')}
             </Link>
             <Link
-              href="/privacidad"
+              href="/privacy"
               className={`rounded-full px-3.5 py-1.5 font-mono text-xs transition ${
-                active === 'privacidad'
+                active === 'privacy'
                   ? 'bg-[var(--cf-ink)] text-[var(--cf-surface)]'
                   : 'border border-[var(--cf-border-strong)] bg-[var(--cf-surface)] text-[var(--cf-ink-2)] hover:text-[var(--cf-ink)]'
               }`}
             >
-              Privacidad
+              {t('privacyTab')}
             </Link>
           </nav>
         </div>
@@ -88,7 +95,7 @@ export function LegalDocument({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="cf-kicker">{kicker}</span>
               <span className="rounded-full border border-[var(--cf-border-strong)] bg-[var(--cf-surface-2)] px-3 py-1 font-mono text-[11px] text-[var(--cf-ink-2)]">
-                Actualizado: {LEGAL_UPDATED_DATE}
+                {t('updatedLabel', { date: getLegalUpdatedDate(locale) })}
               </span>
             </div>
             <h1 className="font-display text-[clamp(1.85rem,3.6vw,2.65rem)] leading-[1.08] font-semibold tracking-[-0.03em] text-[var(--cf-ink)]">
@@ -104,9 +111,7 @@ export function LegalDocument({
           </div>
 
           <footer className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-dashed border-[var(--cf-border-strong)] pt-6 text-xs text-[var(--cf-ink-2)]">
-            <p className="font-mono text-[11px]">
-              {SITE_DOMAIN} · Beta Pública · Licencia GNU AGPL-3.0
-            </p>
+            <p className="font-mono text-[11px]">{t('footerMeta', { domain: SITE_DOMAIN })}</p>
             <a
               href={`mailto:${SUPPORT_EMAIL}`}
               className="inline-flex items-center gap-1.5 font-mono text-[11px] font-medium text-[var(--cf-accent)] hover:underline"

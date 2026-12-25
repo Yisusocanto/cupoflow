@@ -8,7 +8,6 @@ import {
   useState,
   type FormEvent,
 } from 'react';
-import Link from 'next/link';
 import {
   AlertTriangle,
   CalendarClock,
@@ -21,10 +20,12 @@ import {
   Search,
   X,
 } from 'lucide-react';
+import { useLocale, useTranslations } from 'next-intl';
 import {
   ALLOWED_APPOINTMENT_TRANSITIONS,
   availabilityResponseSchema,
   getRolePermissions,
+  resolveAppLocale,
   type AppointmentStatus,
   type AvailabilityResponse,
 } from '@cupoflow/shared';
@@ -33,11 +34,12 @@ import { OnboardingChecklist } from '@/components/dashboard/onboarding-checklist
 import { CfDatePicker } from '@/components/ui/cf-date-picker';
 import { CfSelect } from '@/components/ui/cf-select';
 import { SkeletonBox, TimelineSkeleton } from '@/components/ui/skeletons';
+import { Link } from '@/i18n/navigation';
 import { ApiError } from '@/lib/api-client';
 import {
-  APPOINTMENT_STATUS_META,
   formatCurrency,
   formatTimeInZone,
+  getAppointmentStatusMeta,
   getMinutesInZone,
   getTodayDateInZone,
   shiftLocalDate,
@@ -55,24 +57,24 @@ const PIXELS_PER_MINUTE = 1.25;
 const TIMELINE_HEIGHT = (END_HOUR - START_HOUR) * 60 * PIXELS_PER_MINUTE;
 const HOURS = Array.from({ length: END_HOUR - START_HOUR + 1 }, (_, i) => START_HOUR + i);
 
-const TRANSITION_LABELS: Partial<Record<AppointmentStatus, { label: string; style: string }>> = {
+const TRANSITION_STYLES: Partial<Record<AppointmentStatus, { labelKey: 'actionConfirm' | 'actionComplete' | 'actionNoShow' | 'actionCancel'; style: string }>> = {
   CONFIRMED: {
-    label: 'Confirmar asistencia',
+    labelKey: 'actionConfirm',
     style:
       'bg-[var(--cf-emerald)] text-white hover:brightness-110 shadow-[var(--cf-shadow-rest)]',
   },
   COMPLETED: {
-    label: 'Marcar como completada',
+    labelKey: 'actionComplete',
     style:
       'bg-[var(--cf-ink)] text-[var(--cf-surface)] hover:opacity-90 shadow-[var(--cf-shadow-rest)]',
   },
   NO_SHOW: {
-    label: 'Marcar No-Show',
+    labelKey: 'actionNoShow',
     style:
       'border border-[var(--cf-solar)]/40 bg-[var(--cf-solar-soft)] text-[var(--cf-solar)] hover:brightness-95',
   },
   CANCELLED: {
-    label: 'Cancelar cita',
+    labelKey: 'actionCancel',
     style:
       'border border-[var(--cf-danger)]/40 bg-[var(--cf-danger-soft)] text-[var(--cf-danger)] hover:brightness-95',
   },
@@ -105,11 +107,13 @@ function getLocalDateKey(isoString: string, timezone: string): string {
 }
 
 export function TimelineBoard() {
+  const t = useTranslations('dashboard.agenda');
+  const locale = resolveAppLocale(useLocale());
   const { user, tenant, request } = useAuth();
   const permissions = getRolePermissions(user?.role);
   const isSpecialist = permissions.isSpecialistOnly;
   const canManageAppointments = permissions.canManageAppointments;
-  const timezone = tenant?.timezone ?? 'America/Caracas';
+  const timezone = tenant?.timezone ?? 'America/New_York';
   const currency = tenant?.currency ?? 'USD';
   const todayInZone = useMemo(() => getTodayDateInZone(timezone), [timezone]);
 
@@ -151,6 +155,7 @@ export function TimelineBoard() {
   const [savingReschedule, setSavingReschedule] = useState(false);
 
   const createDialogRef = useRef<HTMLDialogElement | null>(null);
+  const [createModalOpen, setCreateModalOpen] = useState(false);
   const [newSpecId, setNewSpecId] = useState('');
   const [newServiceId, setNewServiceId] = useState('');
   const [newCustomerId, setNewCustomerId] = useState('');
@@ -163,62 +168,90 @@ export function TimelineBoard() {
 
   useEffect(() => {
     const syncClock = () => setNowMinutes(getMinutesInZone(new Date().toISOString(), timezone));
-    syncClock();
     const interval = window.setInterval(syncClock, 60_000);
     return () => window.clearInterval(interval);
   }, [timezone]);
 
-  const loadBoard = useCallback(async () => {
-    setLoading(true);
-    setLoadError(null);
-
+  const fetchBoard = useCallback(async () => {
     const fromIso = `${shiftLocalDate(selectedDate, -1)}T00:00:00.000Z`;
     const toIso = `${shiftLocalDate(selectedDate, 2)}T00:00:00.000Z`;
     const overdueFromIso = `${shiftLocalDate(todayInZone, -7)}T00:00:00.000Z`;
     const overdueToIso = `${shiftLocalDate(todayInZone, 1)}T00:00:00.000Z`;
 
+    const [specsData, appointmentsData, recentAppointments, servicesData, customersData] =
+      await Promise.all([
+        request<StaffSpecialist[]>('/specialists'),
+        request<StaffAppointment[]>(
+          `/appointments?from=${encodeURIComponent(fromIso)}&to=${encodeURIComponent(toIso)}`,
+        ),
+        request<StaffAppointment[]>(
+          `/appointments?from=${encodeURIComponent(overdueFromIso)}&to=${encodeURIComponent(overdueToIso)}`,
+        ),
+        canManageAppointments ? request<StaffService[]>('/services') : Promise.resolve([]),
+        canManageAppointments ? request<StaffCustomer[]>('/customers') : Promise.resolve([]),
+      ]);
+
+    const nowMs = Date.now();
+    const unclosed = recentAppointments
+      .filter(
+        (appt) =>
+          new Date(appt.endsAt).getTime() < nowMs &&
+          (appt.status === 'PENDING' ||
+            appt.status === 'CONFIRMED' ||
+            appt.status === 'IN_PROGRESS'),
+      )
+      .sort((a, b) => new Date(b.startsAt).getTime() - new Date(a.startsAt).getTime());
+
+    return {
+      activeSpecialists: specsData.filter((item) => item.isActive),
+      activeServices: servicesData.filter((item) => item.isActive),
+      customersData,
+      appointmentsData,
+      unclosed,
+    };
+  }, [canManageAppointments, request, selectedDate, todayInZone]);
+
+  const loadBoard = useCallback(async () => {
+    setLoading(true);
+    setLoadError(null);
     try {
-      const [specsData, appointmentsData, recentAppointments, servicesData, customersData] =
-        await Promise.all([
-          request<StaffSpecialist[]>('/specialists'),
-          request<StaffAppointment[]>(
-            `/appointments?from=${encodeURIComponent(fromIso)}&to=${encodeURIComponent(toIso)}`,
-          ),
-          request<StaffAppointment[]>(
-            `/appointments?from=${encodeURIComponent(overdueFromIso)}&to=${encodeURIComponent(overdueToIso)}`,
-          ),
-          canManageAppointments ? request<StaffService[]>('/services') : Promise.resolve([]),
-          canManageAppointments ? request<StaffCustomer[]>('/customers') : Promise.resolve([]),
-        ]);
-
-      const nowMs = Date.now();
-      const unclosed = recentAppointments
-        .filter(
-          (appt) =>
-            new Date(appt.endsAt).getTime() < nowMs &&
-            (appt.status === 'PENDING' ||
-              appt.status === 'CONFIRMED' ||
-              appt.status === 'IN_PROGRESS'),
-        )
-        .sort((a, b) => new Date(b.startsAt).getTime() - new Date(a.startsAt).getTime());
-
-      setSpecialists(specsData.filter((item) => item.isActive));
-      setServices(servicesData.filter((item) => item.isActive));
-      setCustomers(customersData);
-      setAppointments(appointmentsData);
-      setOverdueAppointments(unclosed);
+      const result = await fetchBoard();
+      setSpecialists(result.activeSpecialists);
+      setServices(result.activeServices);
+      setCustomers(result.customersData);
+      setAppointments(result.appointmentsData);
+      setOverdueAppointments(result.unclosed);
     } catch (error) {
-      setLoadError(
-        error instanceof ApiError ? error.message : 'No pudimos cargar la agenda del día.',
-      );
+      setLoadError(error instanceof ApiError ? error.message : t('loadError'));
     } finally {
       setLoading(false);
     }
-  }, [canManageAppointments, request, selectedDate, todayInZone]);
+  }, [fetchBoard, t]);
 
   useEffect(() => {
-    void loadBoard();
-  }, [loadBoard]);
+    let active = true;
+    const run = async () => {
+      try {
+        const result = await fetchBoard();
+        if (!active) return;
+        setSpecialists(result.activeSpecialists);
+        setServices(result.activeServices);
+        setCustomers(result.customersData);
+        setAppointments(result.appointmentsData);
+        setOverdueAppointments(result.unclosed);
+        setLoadError(null);
+      } catch (error) {
+        if (!active) return;
+        setLoadError(error instanceof ApiError ? error.message : t('loadError'));
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    void run();
+    return () => {
+      active = false;
+    };
+  }, [fetchBoard, t]);
 
   const allDateAppointments = useMemo(() => {
     return appointments.filter(
@@ -270,13 +303,7 @@ export function TimelineBoard() {
       }
       return true;
     });
-  }, [
-    allDateAppointments,
-    searchQuery,
-    showCancelled,
-    specialistFilter,
-    statusFilter,
-  ]);
+  }, [allDateAppointments, searchQuery, showCancelled, specialistFilter, statusFilter]);
 
   const visibleSpecialists = useMemo(() => {
     if (specialistFilter === 'all') {
@@ -309,12 +336,13 @@ export function TimelineBoard() {
 
   const copyManageLink = async (publicToken: string) => {
     try {
-      const url = `${window.location.origin}/manage/${publicToken}`;
+      const prefix = tenant?.locale === 'es' ? '/es' : '';
+      const url = `${window.location.origin}${prefix}/manage/${publicToken}`;
       await navigator.clipboard.writeText(url);
       setCopiedManageLink(true);
       window.setTimeout(() => setCopiedManageLink(false), 2200);
     } catch {
-      setActionError('No pudimos copiar el enlace al portapapeles.');
+      setActionError(t('copyLinkError'));
     }
   };
 
@@ -336,9 +364,7 @@ export function TimelineBoard() {
       );
       setAppointments((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
     } catch (error) {
-      setActionError(
-        error instanceof ApiError ? error.message : 'No pudimos guardar las notas.',
-      );
+      setActionError(error instanceof ApiError ? error.message : t('saveNotesError'));
     } finally {
       setSavingNotes(false);
     }
@@ -370,8 +396,36 @@ export function TimelineBoard() {
   }, [request, rescheduleDate, rescheduleSpecId, rescheduling, selectedAppointment]);
 
   useEffect(() => {
-    void loadRescheduleSlots();
-  }, [loadRescheduleSlots]);
+    if (!rescheduling || !selectedAppointment || !rescheduleSpecId || !rescheduleDate) {
+      return;
+    }
+    let active = true;
+    const run = async () => {
+      try {
+        const params = new URLSearchParams({
+          date: rescheduleDate,
+          serviceId: selectedAppointment.serviceId,
+          specialistId: rescheduleSpecId,
+        });
+        const raw = await request<unknown>(`/availability?${params.toString()}`);
+        const parsed = availabilityResponseSchema.safeParse(raw);
+        if (!active) return;
+        if (parsed.success) {
+          setRescheduleAvailability(parsed.data);
+          setRescheduleStartsAt(parsed.data.specialists[0]?.slots[0]?.startsAt ?? '');
+        }
+      } catch {
+        if (!active) return;
+        setRescheduleAvailability(null);
+      } finally {
+        if (active) setLoadingRescheduleSlots(false);
+      }
+    };
+    void run();
+    return () => {
+      active = false;
+    };
+  }, [request, rescheduleDate, rescheduleSpecId, rescheduling, selectedAppointment]);
 
   const handleConfirmReschedule = async () => {
     if (!selectedAppointment || !rescheduleSpecId || !rescheduleStartsAt) {
@@ -393,9 +447,7 @@ export function TimelineBoard() {
       setAppointments((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
       setRescheduling(false);
     } catch (error) {
-      setActionError(
-        error instanceof ApiError ? error.message : 'No fue posible reprogramar la cita.',
-      );
+      setActionError(error instanceof ApiError ? error.message : t('rescheduleError'));
       void loadRescheduleSlots();
     } finally {
       setSavingReschedule(false);
@@ -423,9 +475,7 @@ export function TimelineBoard() {
         ),
       );
     } catch (error) {
-      setActionError(
-        error instanceof ApiError ? error.message : 'No se pudo actualizar el estado de la cita.',
-      );
+      setActionError(error instanceof ApiError ? error.message : t('statusUpdateError'));
     } finally {
       setUpdatingStatus(null);
       setOverdueActionId(null);
@@ -433,8 +483,7 @@ export function TimelineBoard() {
   };
 
   const openCreateModal = (preferredSpecId?: string) => {
-    const targetSpec =
-      specialists.find((s) => s.id === preferredSpecId) ?? specialists[0];
+    const targetSpec = specialists.find((s) => s.id === preferredSpecId) ?? specialists[0];
     const firstAssignedServiceId =
       targetSpec?.specialistServices[0]?.serviceId ?? services[0]?.id ?? '';
     setNewSpecId(targetSpec?.id ?? '');
@@ -443,10 +492,13 @@ export function TimelineBoard() {
     setNewStartsAt('');
     setNewNotes('');
     setCreateError(null);
+    setLoadingModalSlots(Boolean(targetSpec?.id && firstAssignedServiceId));
+    setCreateModalOpen(true);
     createDialogRef.current?.showModal();
   };
 
   const closeCreateModal = () => {
+    setCreateModalOpen(false);
     createDialogRef.current?.close();
   };
 
@@ -465,17 +517,18 @@ export function TimelineBoard() {
     return services.filter((service) => allowedIds.has(service.id));
   }, [selectedModalSpecialist, services]);
 
-  useEffect(() => {
+  const effectiveNewServiceId = useMemo(() => {
     if (
       modalEligibleServices.length > 0 &&
       !modalEligibleServices.some((item) => item.id === newServiceId)
     ) {
-      setNewServiceId(modalEligibleServices[0]?.id ?? '');
+      return modalEligibleServices[0]?.id ?? '';
     }
+    return newServiceId;
   }, [modalEligibleServices, newServiceId]);
 
   const loadModalSlots = useCallback(async () => {
-    if (!newSpecId || !newServiceId || !selectedDate) {
+    if (!newSpecId || !effectiveNewServiceId || !selectedDate) {
       setModalAvailability(null);
       return;
     }
@@ -484,32 +537,57 @@ export function TimelineBoard() {
     try {
       const params = new URLSearchParams({
         date: selectedDate,
-        serviceId: newServiceId,
+        serviceId: effectiveNewServiceId,
         specialistId: newSpecId,
       });
       const raw = await request<unknown>(`/availability?${params.toString()}`);
       const parsed = availabilityResponseSchema.safeParse(raw);
       if (parsed.success) {
         setModalAvailability(parsed.data);
-        const firstStart = parsed.data.specialists[0]?.slots[0]?.startsAt ?? '';
-        setNewStartsAt(firstStart);
+        setNewStartsAt(parsed.data.specialists[0]?.slots[0]?.startsAt ?? '');
       }
     } catch {
       setModalAvailability(null);
     } finally {
       setLoadingModalSlots(false);
     }
-  }, [newServiceId, newSpecId, request, selectedDate]);
+  }, [effectiveNewServiceId, newSpecId, request, selectedDate]);
 
   useEffect(() => {
-    if (createDialogRef.current?.open) {
-      void loadModalSlots();
+    if (!createModalOpen || !newSpecId || !effectiveNewServiceId || !selectedDate) {
+      return;
     }
-  }, [loadModalSlots]);
+    let active = true;
+    const run = async () => {
+      try {
+        const params = new URLSearchParams({
+          date: selectedDate,
+          serviceId: effectiveNewServiceId,
+          specialistId: newSpecId,
+        });
+        const raw = await request<unknown>(`/availability?${params.toString()}`);
+        const parsed = availabilityResponseSchema.safeParse(raw);
+        if (!active) return;
+        if (parsed.success) {
+          setModalAvailability(parsed.data);
+          setNewStartsAt(parsed.data.specialists[0]?.slots[0]?.startsAt ?? '');
+        }
+      } catch {
+        if (!active) return;
+        setModalAvailability(null);
+      } finally {
+        if (active) setLoadingModalSlots(false);
+      }
+    };
+    void run();
+    return () => {
+      active = false;
+    };
+  }, [createModalOpen, effectiveNewServiceId, newSpecId, request, selectedDate]);
 
   const handleCreateAppointment = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!newSpecId || !newServiceId || !newCustomerId || !newStartsAt) {
+    if (!newSpecId || !effectiveNewServiceId || !newCustomerId || !newStartsAt) {
       return;
     }
 
@@ -521,7 +599,7 @@ export function TimelineBoard() {
         method: 'POST',
         body: JSON.stringify({
           specialistId: newSpecId,
-          serviceId: newServiceId,
+          serviceId: effectiveNewServiceId,
           customerId: newCustomerId,
           startsAt: newStartsAt,
           notes: newNotes.trim() ? newNotes.trim() : undefined,
@@ -531,9 +609,7 @@ export function TimelineBoard() {
       closeCreateModal();
       openAppointmentDrawer(created);
     } catch (error) {
-      setCreateError(
-        error instanceof ApiError ? error.message : 'No fue posible agendar la cita.',
-      );
+      setCreateError(error instanceof ApiError ? error.message : t('createError'));
       void loadModalSlots();
     } finally {
       setCreatingAppt(false);
@@ -561,14 +637,14 @@ export function TimelineBoard() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <span className="cf-kicker">{isSpecialist ? 'Mi jornada' : 'Agenda operativa'}</span>
+          <span className="cf-kicker">
+            {isSpecialist ? t('kickerSpecialist') : t('kicker')}
+          </span>
           <h1 className="mt-1.5 font-display text-2xl font-semibold tracking-tight text-[var(--cf-ink)]">
-            {isSpecialist ? 'Mi agenda diaria' : 'Operación diaria por especialista'}
+            {isSpecialist ? t('titleSpecialist') : t('title')}
           </h1>
           <p className="mt-0.5 text-sm text-[var(--cf-ink-2)]">
-            {isSpecialist
-              ? 'Consulta tus citas asignadas y márcalas como completadas o no-show al finalizar'
-              : 'Haz clic en cualquier cita para editar notas, reprogramar o confirmar asistencia'}
+            {isSpecialist ? t('subtitleSpecialist') : t('subtitle')}
           </p>
         </div>
 
@@ -579,21 +655,17 @@ export function TimelineBoard() {
             className="inline-flex items-center gap-1.5 rounded-full bg-[var(--cf-accent)] px-5 py-2.5 text-xs font-medium text-[var(--cf-accent-ink)] shadow-[var(--cf-shadow-rest)] transition hover:brightness-110"
           >
             <Plus className="h-4 w-4" />
-            <span>Nueva cita</span>
+            <span>{t('newAppointment')}</span>
           </button>
         ) : null}
       </div>
 
-      <OnboardingChecklist
-        services={services}
-        specialists={specialists}
-        loadingBoard={loading}
-      />
+      <OnboardingChecklist services={services} specialists={specialists} loadingBoard={loading} />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="cf-card rounded-[20px] border border-[var(--cf-border)] p-4.5">
           <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--cf-ink-3)]">
-            Citas del día
+            {t('dayCount')}
           </p>
           <p className="mt-1.5 font-display text-2xl font-semibold text-[var(--cf-ink)] tabular-nums">
             {dayPulse.totalCount}
@@ -601,7 +673,7 @@ export function TimelineBoard() {
         </div>
         <div className="cf-card rounded-[20px] border border-[var(--cf-emerald)]/35 bg-[var(--cf-emerald-soft)]/50 p-4.5">
           <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--cf-emerald)]">
-            Confirmadas / atendidas
+            {t('confirmedOrDone')}
           </p>
           <p className="mt-1.5 font-display text-2xl font-semibold text-[var(--cf-ink)] tabular-nums">
             {dayPulse.confirmedOrDone}
@@ -619,7 +691,7 @@ export function TimelineBoard() {
               dayPulse.pendingCount > 0 ? 'text-[var(--cf-solar)]' : 'text-[var(--cf-ink-3)]'
             }`}
           >
-            Por confirmar
+            {t('pendingCount')}
           </p>
           <p className="mt-1.5 font-display text-2xl font-semibold text-[var(--cf-ink)] tabular-nums">
             {dayPulse.pendingCount}
@@ -627,10 +699,10 @@ export function TimelineBoard() {
         </div>
         <div className="cf-card rounded-[20px] border border-[var(--cf-border)] p-4.5">
           <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--cf-ink-3)]">
-            Facturación estimada hoy
+            {t('estimatedRevenue')}
           </p>
           <p className="mt-1.5 font-display text-2xl font-semibold text-[var(--cf-ink)] tabular-nums">
-            {formatCurrency(dayPulse.revenueCents, currency)}
+            {formatCurrency(dayPulse.revenueCents, currency, locale)}
           </p>
         </div>
       </div>
@@ -640,23 +712,32 @@ export function TimelineBoard() {
           <div className="flex items-center rounded-full border border-[var(--cf-border-strong)] bg-[var(--cf-surface)]">
             <button
               type="button"
-              aria-label="Día anterior"
-              onClick={() => setSelectedDate((prev) => shiftLocalDate(prev, -1))}
+              aria-label={t('prevDay')}
+              onClick={() => {
+                setLoading(true);
+                setSelectedDate((prev) => shiftLocalDate(prev, -1));
+              }}
               className="p-2 text-[var(--cf-ink-2)] hover:text-[var(--cf-ink)]"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
             <CfDatePicker
               variant="inline"
-              ariaLabel="Fecha de agenda"
+              ariaLabel={t('dateAria')}
               value={selectedDate}
-              onChange={setSelectedDate}
+              onChange={(next) => {
+                setLoading(true);
+                setSelectedDate(next);
+              }}
               todayIso={todayInZone}
             />
             <button
               type="button"
-              aria-label="Día siguiente"
-              onClick={() => setSelectedDate((prev) => shiftLocalDate(prev, 1))}
+              aria-label={t('nextDay')}
+              onClick={() => {
+                setLoading(true);
+                setSelectedDate((prev) => shiftLocalDate(prev, 1));
+              }}
               className="p-2 text-[var(--cf-ink-2)] hover:text-[var(--cf-ink)]"
             >
               <ChevronRight className="h-4 w-4" />
@@ -665,20 +746,23 @@ export function TimelineBoard() {
 
           <button
             type="button"
-            onClick={() => setSelectedDate(todayInZone)}
+            onClick={() => {
+              setLoading(true);
+              setSelectedDate(todayInZone);
+            }}
             className="rounded-full border border-[var(--cf-border)] bg-[var(--cf-surface-2)] px-3.5 py-2 font-mono text-xs font-medium text-[var(--cf-ink)] hover:border-[var(--cf-border-strong)]"
           >
-            Hoy
+            {t('today')}
           </button>
 
           {canManageAppointments ? (
             <CfSelect
               variant="pill"
-              ariaLabel="Filtrar por especialista"
+              ariaLabel={t('filterSpecialistAria')}
               value={specialistFilter}
               onChange={setSpecialistFilter}
               options={[
-                { value: 'all', label: 'Todos los especialistas' },
+                { value: 'all', label: t('allSpecialists') },
                 ...specialists.map((spec) => ({
                   value: spec.id,
                   label: spec.name,
@@ -690,14 +774,14 @@ export function TimelineBoard() {
 
           <CfSelect
             variant="pill"
-            ariaLabel="Filtrar por estado"
+            ariaLabel={t('filterStatusAria')}
             value={statusFilter}
             onChange={setStatusFilter}
             options={[
-              { value: 'all', label: 'Todos los estados' },
-              { value: 'PENDING', label: 'Por confirmar', dotColor: 'var(--cf-solar)' },
-              { value: 'CONFIRMED', label: 'Confirmadas', dotColor: 'var(--cf-emerald)' },
-              { value: 'COMPLETED', label: 'Completadas', dotColor: 'var(--cf-ink-3)' },
+              { value: 'all', label: t('allStatuses') },
+              { value: 'PENDING', label: t('statusPending'), dotColor: 'var(--cf-solar)' },
+              { value: 'CONFIRMED', label: t('statusConfirmed'), dotColor: 'var(--cf-emerald)' },
+              { value: 'COMPLETED', label: t('statusCompleted'), dotColor: 'var(--cf-ink-3)' },
             ]}
           />
         </div>
@@ -709,7 +793,7 @@ export function TimelineBoard() {
               type="search"
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
-              placeholder="Filtrar cliente..."
+              placeholder={t('searchPlaceholder')}
               className="w-48 rounded-full border border-[var(--cf-border)] bg-[var(--cf-surface)] py-1.5 pr-3 pl-8 text-xs text-[var(--cf-ink)] placeholder:text-[var(--cf-ink-3)] focus:border-[var(--cf-accent)] focus:outline-none"
             />
           </div>
@@ -720,7 +804,7 @@ export function TimelineBoard() {
               checked={showCancelled}
               onChange={(event) => setShowCancelled(event.target.checked)}
             />
-            Canceladas
+            {t('showCancelled')}
           </label>
 
           <button
@@ -729,7 +813,7 @@ export function TimelineBoard() {
             className="inline-flex items-center gap-1.5 rounded-full border border-[var(--cf-border)] bg-[var(--cf-surface)] px-3 py-1.5 text-xs font-medium text-[var(--cf-ink)] hover:bg-[var(--cf-surface-2)]"
           >
             <RefreshCw className="h-3.5 w-3.5" />
-            <span>Actualizar</span>
+            <span>{t('refresh')}</span>
           </button>
         </div>
       </div>
@@ -741,15 +825,11 @@ export function TimelineBoard() {
               <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[var(--cf-solar)]" />
               <div>
                 <p className="font-display text-sm font-semibold text-[var(--cf-ink)]">
-                  {overdueAppointments.length}{' '}
                   {overdueAppointments.length === 1
-                    ? 'cita pasada pendiente de cierre'
-                    : 'citas pasadas pendientes de cierre'}
+                    ? t('unclosedTitleOne', { count: overdueAppointments.length })
+                    : t('unclosedTitleMany', { count: overdueAppointments.length })}
                 </p>
-                <p className="mt-0.5 text-xs text-[var(--cf-ink-2)]">
-                  Estas citas ya superaron su hora de fin y aún figuran abiertas. Márcalas como
-                  completadas o no-show para mantener tus ingresos y confiabilidad al día.
-                </p>
+                <p className="mt-0.5 text-xs text-[var(--cf-ink-2)]">{t('unclosedSubtitle')}</p>
               </div>
             </div>
           </div>
@@ -770,7 +850,7 @@ export function TimelineBoard() {
                   </p>
                   <p className="mt-0.5 font-mono text-[10px] text-[var(--cf-ink-2)] tabular-nums">
                     {getLocalDateKey(appt.startsAt, timezone)}{' '}
-                    {formatTimeInZone(appt.startsAt, timezone)} · {appt.specialist.name}
+                    {formatTimeInZone(appt.startsAt, timezone, locale)} · {appt.specialist.name}
                   </p>
                 </button>
                 <div className="flex shrink-0 items-center gap-1.5">
@@ -782,7 +862,7 @@ export function TimelineBoard() {
                         onClick={() => void handleStatusChange(appt.id, 'COMPLETED')}
                         className="rounded-full bg-[var(--cf-emerald)] px-2.5 py-1 font-mono text-[10px] font-medium text-white disabled:opacity-60"
                       >
-                        Completada
+                        {t('markCompleted')}
                       </button>
                       {appt.status === 'CONFIRMED' ? (
                         <button
@@ -791,7 +871,7 @@ export function TimelineBoard() {
                           onClick={() => void handleStatusChange(appt.id, 'NO_SHOW')}
                           className="rounded-full border border-[var(--cf-solar)]/40 bg-[var(--cf-solar-soft)] px-2.5 py-1 font-mono text-[10px] font-medium text-[var(--cf-solar)] disabled:opacity-60"
                         >
-                          No-Show
+                          {t('markNoShow')}
                         </button>
                       ) : null}
                     </>
@@ -802,7 +882,7 @@ export function TimelineBoard() {
                       onClick={() => void handleStatusChange(appt.id, 'CONFIRMED')}
                       className="rounded-full border border-[var(--cf-border-strong)] bg-[var(--cf-surface-2)] px-2.5 py-1 font-mono text-[10px] font-medium text-[var(--cf-ink)] disabled:opacity-60"
                     >
-                      Confirmar
+                      {t('markConfirmed')}
                     </button>
                   )}
                 </div>
@@ -826,7 +906,7 @@ export function TimelineBoard() {
           </div>
         ) : visibleSpecialists.length === 0 ? (
           <div className="p-10 text-center text-sm text-[var(--cf-ink-2)]">
-            No hay especialistas activos registrados.
+            {t('noSpecialists')}
           </div>
         ) : (
           <div className="min-w-[680px]">
@@ -837,7 +917,7 @@ export function TimelineBoard() {
               }}
             >
               <div className="px-3 py-3 font-mono text-[11px] uppercase tracking-wider text-[var(--cf-ink-3)]">
-                Hora
+                {t('timeColumn')}
               </div>
               {visibleSpecialists.map((spec) => {
                 const count = filteredAppointments.filter(
@@ -864,8 +944,8 @@ export function TimelineBoard() {
                       {canManageAppointments ? (
                         <button
                           type="button"
-                          title={`Agendar con ${spec.name}`}
-                          aria-label={`Agendar con ${spec.name}`}
+                          title={t('bookWithAria', { name: spec.name })}
+                          aria-label={t('bookWithAria', { name: spec.name })}
                           onClick={() => openCreateModal(spec.id)}
                           className="rounded-full border border-[var(--cf-border)] bg-[var(--cf-surface)] p-1 text-[var(--cf-ink-2)] hover:border-[var(--cf-accent)] hover:text-[var(--cf-accent)]"
                         >
@@ -957,7 +1037,7 @@ export function TimelineBoard() {
                         (serviceDuration / blockedDuration) * 100,
                       );
                       const bufferMinutes = blockedDuration - serviceDuration;
-                      const statusMeta = APPOINTMENT_STATUS_META[appt.status];
+                      const statusMeta = getAppointmentStatusMeta(appt.status, locale);
                       const isSelected = appt.id === selectedAppointmentId;
 
                       return (
@@ -985,7 +1065,7 @@ export function TimelineBoard() {
                                 {appt.customer.fullName}
                               </span>
                               <span className="shrink-0 font-mono text-[11px] text-[var(--cf-ink-2)] tabular-nums">
-                                {formatTimeInZone(appt.startsAt, timezone)}
+                                {formatTimeInZone(appt.startsAt, timezone, locale)}
                               </span>
                             </div>
                             <div className="flex items-center justify-between gap-1.5">
@@ -1005,7 +1085,7 @@ export function TimelineBoard() {
                               className="cf-buffer-hatch flex items-center border-t border-dashed border-[var(--cf-border-strong)] px-3 font-mono text-[10px] font-medium text-[var(--cf-ink-3)] tabular-nums"
                               style={{ height: `${100 - servicePercent}%` }}
                             >
-                              Preparación +{bufferMinutes}m
+                              {t('bufferLabel', { minutes: bufferMinutes })}
                             </div>
                           ) : null}
                         </button>
@@ -1029,7 +1109,7 @@ export function TimelineBoard() {
           <div className="space-y-5">
             <div className="flex items-start justify-between gap-3 border-b border-[var(--cf-border)] pb-4">
               <div>
-                <span className="cf-kicker">Detalle de cita</span>
+                <span className="cf-kicker">{t('detailKicker')}</span>
                 <h2
                   id="drawer-appointment-title"
                   className="mt-1.5 font-display text-xl font-semibold text-[var(--cf-ink)]"
@@ -1042,7 +1122,7 @@ export function TimelineBoard() {
               </div>
               <button
                 type="button"
-                aria-label="Cerrar panel de cita"
+                aria-label={t('closePanelAria')}
                 onClick={closeAppointmentDrawer}
                 className="rounded-full p-1.5 text-[var(--cf-ink-2)] hover:bg-[var(--cf-surface-2)] hover:text-[var(--cf-ink)]"
               >
@@ -1052,9 +1132,9 @@ export function TimelineBoard() {
 
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span
-                className={`rounded-full border px-3 py-1 font-mono text-xs font-medium ${APPOINTMENT_STATUS_META[selectedAppointment.status].badgeClass}`}
+                className={`rounded-full border px-3 py-1 font-mono text-xs font-medium ${getAppointmentStatusMeta(selectedAppointment.status, locale).badgeClass}`}
               >
-                {APPOINTMENT_STATUS_META[selectedAppointment.status].label}
+                {getAppointmentStatusMeta(selectedAppointment.status, locale).label}
               </span>
 
               <button
@@ -1065,12 +1145,12 @@ export function TimelineBoard() {
                 {copiedManageLink ? (
                   <>
                     <Check className="h-3.5 w-3.5 text-[var(--cf-emerald)]" />
-                    <span>Enlace copiado</span>
+                    <span>{t('linkCopied')}</span>
                   </>
                 ) : (
                   <>
                     <Copy className="h-3.5 w-3.5" />
-                    <span>Copiar enlace cliente</span>
+                    <span>{t('copyClientLink')}</span>
                   </>
                 )}
               </button>
@@ -1078,41 +1158,42 @@ export function TimelineBoard() {
 
             <div className="space-y-2.5 rounded-2xl border border-[var(--cf-border)] bg-[var(--cf-surface-2)] p-4 text-xs">
               <div className="flex justify-between gap-2">
-                <span className="text-[var(--cf-ink-2)]">Servicio</span>
+                <span className="text-[var(--cf-ink-2)]">{t('serviceRow')}</span>
                 <span className="text-right font-semibold text-[var(--cf-ink)]">
                   {selectedAppointment.service.name}
                 </span>
               </div>
               <div className="flex justify-between gap-2">
-                <span className="text-[var(--cf-ink-2)]">Especialista</span>
+                <span className="text-[var(--cf-ink-2)]">{t('specialistRow')}</span>
                 <span className="text-right font-semibold text-[var(--cf-ink)]">
                   {selectedAppointment.specialist.name}
                 </span>
               </div>
               <div className="flex justify-between gap-2">
-                <span className="text-[var(--cf-ink-2)]">Atención</span>
+                <span className="text-[var(--cf-ink-2)]">{t('durationRow')}</span>
                 <span className="font-mono font-semibold text-[var(--cf-ink)] tabular-nums">
-                  {formatTimeInZone(selectedAppointment.startsAt, timezone)} –{' '}
-                  {formatTimeInZone(selectedAppointment.endsAt, timezone)}
+                  {formatTimeInZone(selectedAppointment.startsAt, timezone, locale)} –{' '}
+                  {formatTimeInZone(selectedAppointment.endsAt, timezone, locale)}
                 </span>
               </div>
               <div className="flex justify-between gap-2">
-                <span className="text-[var(--cf-ink-2)]">Fin con preparación</span>
+                <span className="text-[var(--cf-ink-2)]">{t('blockedEndRow')}</span>
                 <span className="font-mono text-[var(--cf-ink-2)] tabular-nums">
-                  {formatTimeInZone(selectedAppointment.blockedEndsAt, timezone)}
+                  {formatTimeInZone(selectedAppointment.blockedEndsAt, timezone, locale)}
                 </span>
               </div>
               <div className="flex justify-between gap-2">
-                <span className="text-[var(--cf-ink-2)]">Tarifa</span>
+                <span className="text-[var(--cf-ink-2)]">{t('priceRow')}</span>
                 <span className="font-mono text-sm font-semibold text-[var(--cf-ink)] tabular-nums">
                   {formatCurrency(
                     selectedAppointment.priceCentsSnapshot,
                     selectedAppointment.currency,
+                    locale,
                   )}
                 </span>
               </div>
               <div className="flex items-center justify-between pt-1">
-                <span className="text-[var(--cf-ink-2)]">Confiabilidad</span>
+                <span className="text-[var(--cf-ink-2)]">{t('reliabilityRow')}</span>
                 <div className="flex items-center gap-2">
                   <span
                     className={`rounded-full border px-2.5 py-0.5 font-mono font-semibold tabular-nums ${
@@ -1128,7 +1209,7 @@ export function TimelineBoard() {
                       href="/dashboard/customers"
                       className="font-mono text-[11px] text-[var(--cf-accent)] hover:underline"
                     >
-                      Ficha
+                      {t('profileLink')}
                     </Link>
                   ) : null}
                 </div>
@@ -1138,10 +1219,7 @@ export function TimelineBoard() {
             {selectedAppointment.customer.reliabilityScore < 60 ? (
               <div className="flex items-start gap-2 rounded-xl border border-[var(--cf-solar)]/35 bg-[var(--cf-solar-soft)] p-3 text-xs text-[var(--cf-ink)]">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--cf-solar)]" />
-                <span>
-                  Cliente con historial de ausencias. Recomendado solicitar confirmación previa o
-                  abono.
-                </span>
+                <span>{t('lowScoreWarning')}</span>
               </div>
             ) : null}
 
@@ -1151,7 +1229,7 @@ export function TimelineBoard() {
                   htmlFor="drawer-notes"
                   className="block font-mono text-[11px] uppercase tracking-wider text-[var(--cf-ink-3)]"
                 >
-                  Notas de la cita
+                  {t('notes')}
                 </label>
                 <textarea
                   id="drawer-notes"
@@ -1159,7 +1237,7 @@ export function TimelineBoard() {
                   maxLength={500}
                   value={notesDraft}
                   onChange={(event) => setNotesDraft(event.target.value)}
-                  placeholder="Observaciones internas de recepción..."
+                  placeholder={t('notesPlaceholder')}
                   className={INPUT_CLASS}
                 />
                 <button
@@ -1168,13 +1246,13 @@ export function TimelineBoard() {
                   onClick={() => void handleSaveNotes()}
                   className="rounded-full border border-[var(--cf-border-strong)] bg-[var(--cf-surface-2)] px-4 py-1.5 text-xs font-medium text-[var(--cf-ink)] hover:bg-[var(--cf-surface)] disabled:opacity-60"
                 >
-                  {savingNotes ? 'Guardando...' : 'Guardar notas'}
+                  {savingNotes ? t('savingNotes') : t('saveNotes')}
                 </button>
               </div>
             ) : selectedAppointment.notes ? (
               <div className="space-y-1 border-t border-dashed border-[var(--cf-border-strong)] pt-4 text-xs">
                 <span className="block font-mono text-[11px] uppercase tracking-wider text-[var(--cf-ink-3)]">
-                  Notas de la cita
+                  {t('notes')}
                 </span>
                 <p className="text-[var(--cf-ink-2)]">{selectedAppointment.notes}</p>
               </div>
@@ -1183,87 +1261,103 @@ export function TimelineBoard() {
             {canManageAppointments &&
               (selectedAppointment.status === 'PENDING' ||
                 selectedAppointment.status === 'CONFIRMED') && (
-              <div className="space-y-3 border-t border-dashed border-[var(--cf-border-strong)] pt-4">
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-[11px] uppercase tracking-wider text-[var(--cf-ink-3)]">
-                    Horario y especialista
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setRescheduling((prev) => !prev)}
-                    className="inline-flex items-center gap-1.5 font-mono text-xs font-medium text-[var(--cf-accent)] hover:underline"
-                  >
-                    <CalendarClock className="h-3.5 w-3.5" />
-                    <span>{rescheduling ? 'Cerrar reprogramación' : 'Reprogramar'}</span>
-                  </button>
-                </div>
-
-                {rescheduling ? (
-                  <div className="space-y-3 rounded-2xl border border-[var(--cf-border)] bg-[var(--cf-surface-2)] p-3.5">
-                    <div>
-                      <label className="mb-1.5 block font-mono text-[10px] uppercase text-[var(--cf-ink-2)]">
-                        Especialista
-                      </label>
-                      <CfSelect
-                        ariaLabel="Especialista para reprogramar"
-                        value={rescheduleSpecId}
-                        onChange={setRescheduleSpecId}
-                        options={eligibleRescheduleSpecialists.map((spec) => ({
-                          value: spec.id,
-                          label: spec.name,
-                          dotColor: spec.colorHex,
-                        }))}
-                      />
-                    </div>
-                    <div>
-                      <label className="mb-1.5 block font-mono text-[10px] uppercase text-[var(--cf-ink-2)]">
-                        Nueva fecha
-                      </label>
-                      <CfDatePicker
-                        ariaLabel="Nueva fecha para reprogramar"
-                        min={todayInZone}
-                        todayIso={todayInZone}
-                        value={rescheduleDate}
-                        onChange={setRescheduleDate}
-                      />
-                    </div>
-                    <div>
-                      <label className="mb-1.5 block font-mono text-[10px] uppercase text-[var(--cf-ink-2)]">
-                        Horario libre
-                      </label>
-                      {loadingRescheduleSlots ? (
-                        <p className="mt-1 font-mono text-xs text-[var(--cf-ink-2)]">
-                          Buscando espacios...
-                        </p>
-                      ) : (
-                        <CfSelect
-                          ariaLabel="Horario libre para reprogramar"
-                          value={rescheduleStartsAt}
-                          onChange={setRescheduleStartsAt}
-                          monospace
-                          placeholder="Sin horarios disponibles"
-                          disabled={(rescheduleAvailability?.specialists[0]?.slots ?? []).length === 0}
-                          options={(rescheduleAvailability?.specialists[0]?.slots ?? []).map(
-                            (slot) => ({
-                              value: slot.startsAt,
-                              label: `${formatTimeInZone(slot.startsAt, timezone)} – ${formatTimeInZone(slot.endsAt, timezone)}`,
-                            }),
-                          )}
-                        />
-                      )}
-                    </div>
+                <div className="space-y-3 border-t border-dashed border-[var(--cf-border-strong)] pt-4">
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono text-[11px] uppercase tracking-wider text-[var(--cf-ink-3)]">
+                      {t('scheduleSection')}
+                    </span>
                     <button
                       type="button"
-                      disabled={savingReschedule || !rescheduleStartsAt}
-                      onClick={() => void handleConfirmReschedule()}
-                      className="w-full rounded-full bg-[var(--cf-accent)] px-4 py-2 text-xs font-medium text-[var(--cf-accent-ink)] hover:brightness-110 disabled:opacity-60"
+                      onClick={() => {
+                        setRescheduling((prev) => {
+                          const next = !prev;
+                          if (next) {
+                            setLoadingRescheduleSlots(true);
+                          }
+                          return next;
+                        });
+                      }}
+                      className="inline-flex items-center gap-1.5 font-mono text-xs font-medium text-[var(--cf-accent)] hover:underline"
                     >
-                      {savingReschedule ? 'Reprogramando...' : 'Guardar nuevo horario'}
+                      <CalendarClock className="h-3.5 w-3.5" />
+                      <span>{rescheduling ? t('closeReschedule') : t('reschedule')}</span>
                     </button>
                   </div>
-                ) : null}
-              </div>
-            )}
+
+                  {rescheduling ? (
+                    <div className="space-y-3 rounded-2xl border border-[var(--cf-border)] bg-[var(--cf-surface-2)] p-3.5">
+                      <div>
+                        <label className="mb-1.5 block font-mono text-[10px] uppercase text-[var(--cf-ink-2)]">
+                          {t('specialistLabel')}
+                        </label>
+                        <CfSelect
+                          ariaLabel={t('rescheduleSpecialistAria')}
+                          value={rescheduleSpecId}
+                          onChange={(next) => {
+                            setLoadingRescheduleSlots(true);
+                            setRescheduleSpecId(next);
+                          }}
+                          options={eligibleRescheduleSpecialists.map((spec) => ({
+                            value: spec.id,
+                            label: spec.name,
+                            dotColor: spec.colorHex,
+                          }))}
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1.5 block font-mono text-[10px] uppercase text-[var(--cf-ink-2)]">
+                          {t('newDate')}
+                        </label>
+                        <CfDatePicker
+                          ariaLabel={t('newDateAria')}
+                          min={todayInZone}
+                          todayIso={todayInZone}
+                          value={rescheduleDate}
+                          onChange={(next) => {
+                            setLoadingRescheduleSlots(true);
+                            setRescheduleDate(next);
+                          }}
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1.5 block font-mono text-[10px] uppercase text-[var(--cf-ink-2)]">
+                          {t('openSlot')}
+                        </label>
+                        {loadingRescheduleSlots ? (
+                          <p className="mt-1 font-mono text-xs text-[var(--cf-ink-2)]">
+                            {t('searchingSlots')}
+                          </p>
+                        ) : (
+                          <CfSelect
+                            ariaLabel={t('openSlotAria')}
+                            value={rescheduleStartsAt}
+                            onChange={setRescheduleStartsAt}
+                            monospace
+                            placeholder={t('noSlots')}
+                            disabled={
+                              (rescheduleAvailability?.specialists[0]?.slots ?? []).length === 0
+                            }
+                            options={(rescheduleAvailability?.specialists[0]?.slots ?? []).map(
+                              (slot) => ({
+                                value: slot.startsAt,
+                                label: `${formatTimeInZone(slot.startsAt, timezone, locale)} – ${formatTimeInZone(slot.endsAt, timezone, locale)}`,
+                              }),
+                            )}
+                          />
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        disabled={savingReschedule || !rescheduleStartsAt}
+                        onClick={() => void handleConfirmReschedule()}
+                        className="w-full rounded-full bg-[var(--cf-accent)] px-4 py-2 text-xs font-medium text-[var(--cf-accent-ink)] hover:brightness-110 disabled:opacity-60"
+                      >
+                        {savingReschedule ? t('rescheduling') : t('saveNewTime')}
+                      </button>
+                    </div>
+                  ) : null}
+                </div>
+              )}
 
             {actionError ? (
               <div className="rounded-xl border border-[var(--cf-danger)]/35 bg-[var(--cf-danger-soft)] p-3 text-xs text-[var(--cf-danger)]">
@@ -1273,17 +1367,15 @@ export function TimelineBoard() {
 
             <div className="space-y-2 border-t border-dashed border-[var(--cf-border-strong)] pt-4">
               <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--cf-ink-3)]">
-                Cambiar estado
+                {t('changeStatus')}
               </p>
               {ALLOWED_APPOINTMENT_TRANSITIONS[selectedAppointment.status].length === 0 ? (
-                <p className="text-xs text-[var(--cf-ink-2)]">
-                  Estado terminal sin acciones pendientes.
-                </p>
+                <p className="text-xs text-[var(--cf-ink-2)]">{t('terminalStatus')}</p>
               ) : (
                 <div className="flex flex-col gap-2">
                   {ALLOWED_APPOINTMENT_TRANSITIONS[selectedAppointment.status].map(
                     (nextStatus) => {
-                      const meta = TRANSITION_LABELS[nextStatus];
+                      const meta = TRANSITION_STYLES[nextStatus];
                       if (!meta) {
                         return null;
                       }
@@ -1295,7 +1387,9 @@ export function TimelineBoard() {
                           onClick={() => handleStatusChange(selectedAppointment.id, nextStatus)}
                           className={`rounded-full px-4 py-2.5 text-xs font-medium transition disabled:opacity-60 ${meta.style}`}
                         >
-                          {updatingStatus === nextStatus ? 'Actualizando...' : meta.label}
+                          {updatingStatus === nextStatus
+                            ? t('updatingStatus')
+                            : t(meta.labelKey)}
                         </button>
                       );
                     },
@@ -1311,6 +1405,7 @@ export function TimelineBoard() {
         ref={createDialogRef}
         closedby="any"
         aria-labelledby="create-appointment-title"
+        onClose={() => setCreateModalOpen(false)}
         className="m-auto w-full max-w-lg rounded-[22px] border border-[var(--cf-border-strong)] p-6"
       >
         <div className="flex items-center justify-between border-b border-[var(--cf-border)] pb-4">
@@ -1318,11 +1413,11 @@ export function TimelineBoard() {
             id="create-appointment-title"
             className="font-display text-lg font-semibold text-[var(--cf-ink)]"
           >
-            Agendar cita desde recepción
+            {t('createModalTitle')}
           </h1>
           <button
             type="button"
-            aria-label="Cerrar diálogo"
+            aria-label={t('closeDialogAria')}
             onClick={closeCreateModal}
             className="rounded-full p-1.5 text-[var(--cf-ink-2)] hover:bg-[var(--cf-surface-2)] hover:text-[var(--cf-ink)]"
           >
@@ -1336,13 +1431,16 @@ export function TimelineBoard() {
               htmlFor="modal-specialist"
               className="mb-1.5 block font-mono text-[11px] uppercase tracking-wider text-[var(--cf-ink-2)]"
             >
-              Especialista
+              {t('specialistLabel')}
             </label>
             <CfSelect
               id="modal-specialist"
-              ariaLabel="Especialista"
+              ariaLabel={t('specialistLabel')}
               value={newSpecId}
-              onChange={setNewSpecId}
+              onChange={(next) => {
+                setLoadingModalSlots(true);
+                setNewSpecId(next);
+              }}
               options={specialists.map((spec) => ({
                 value: spec.id,
                 label: spec.name,
@@ -1357,17 +1455,20 @@ export function TimelineBoard() {
               htmlFor="modal-service"
               className="mb-1.5 block font-mono text-[11px] uppercase tracking-wider text-[var(--cf-ink-2)]"
             >
-              Servicio
+              {t('serviceLabel')}
             </label>
             <CfSelect
               id="modal-service"
-              ariaLabel="Servicio"
-              value={newServiceId}
-              onChange={setNewServiceId}
+              ariaLabel={t('serviceLabel')}
+              value={effectiveNewServiceId}
+              onChange={(next) => {
+                setLoadingModalSlots(true);
+                setNewServiceId(next);
+              }}
               options={modalEligibleServices.map((service) => ({
                 value: service.id,
                 label: service.name,
-                description: `${service.durationMinutes} min`,
+                description: t('durationMin', { minutes: service.durationMinutes }),
               }))}
             />
           </div>
@@ -1377,19 +1478,22 @@ export function TimelineBoard() {
               htmlFor="modal-customer"
               className="mb-1.5 block font-mono text-[11px] uppercase tracking-wider text-[var(--cf-ink-2)]"
             >
-              Cliente
+              {t('clientLabel')}
             </label>
             <CfSelect
               id="modal-customer"
-              ariaLabel="Cliente"
+              ariaLabel={t('clientLabel')}
               searchable
-              searchPlaceholder="Buscar cliente o teléfono..."
+              searchPlaceholder={t('clientSearchPlaceholder')}
               value={newCustomerId}
               onChange={setNewCustomerId}
               options={customers.map((customer) => ({
                 value: customer.id,
                 label: customer.fullName,
-                description: `${customer.phone} · Score ${customer.reliabilityScore}`,
+                description: t('clientOptionDesc', {
+                  phone: customer.phone,
+                  score: customer.reliabilityScore,
+                }),
               }))}
             />
           </div>
@@ -1399,26 +1503,28 @@ export function TimelineBoard() {
               htmlFor="modal-slot"
               className="mb-1.5 block font-mono text-[11px] uppercase tracking-wider text-[var(--cf-ink-2)]"
             >
-              Horario disponible ({selectedDate})
+              {t('slotLabel', { date: selectedDate })}
             </label>
             {loadingModalSlots ? (
-              <p className="mt-1.5 font-mono text-xs text-[var(--cf-ink-2)]">Buscando espacios...</p>
+              <p className="mt-1.5 font-mono text-xs text-[var(--cf-ink-2)]">
+                {t('searchingSlots')}
+              </p>
             ) : (
               <CfSelect
                 id="modal-slot"
-                ariaLabel="Horario disponible"
+                ariaLabel={t('slotAria')}
                 value={newStartsAt}
                 onChange={setNewStartsAt}
                 monospace
                 disabled={(modalAvailability?.specialists[0]?.slots ?? []).length === 0}
                 placeholder={
                   selectedDate < todayInZone
-                    ? 'Fecha pasada (selecciona hoy o futuro)'
-                    : 'Sin horarios futuros disponibles este día'
+                    ? t('pastDatePlaceholder')
+                    : t('noFutureSlotsPlaceholder')
                 }
                 options={(modalAvailability?.specialists[0]?.slots ?? []).map((slot) => ({
                   value: slot.startsAt,
-                  label: `${formatTimeInZone(slot.startsAt, timezone)} – ${formatTimeInZone(slot.endsAt, timezone)}`,
+                  label: `${formatTimeInZone(slot.startsAt, timezone, locale)} – ${formatTimeInZone(slot.endsAt, timezone, locale)}`,
                 }))}
               />
             )}
@@ -1429,14 +1535,14 @@ export function TimelineBoard() {
               htmlFor="modal-notes"
               className="block font-mono text-[11px] uppercase tracking-wider text-[var(--cf-ink-2)]"
             >
-              Notas (opcional)
+              {t('notesLabel')}
             </label>
             <input
               id="modal-notes"
               type="text"
               value={newNotes}
               onChange={(event) => setNewNotes(event.target.value)}
-              placeholder="Indicaciones de recepción..."
+              placeholder={t('createNotesPlaceholder')}
               className={INPUT_CLASS}
             />
           </div>
@@ -1453,14 +1559,14 @@ export function TimelineBoard() {
               onClick={closeCreateModal}
               className="rounded-full border border-[var(--cf-border-strong)] bg-[var(--cf-surface-2)] px-4 py-2 text-xs font-medium text-[var(--cf-ink)]"
             >
-              Cancelar
+              {t('cancel')}
             </button>
             <button
               type="submit"
               disabled={creatingAppt || !newStartsAt}
               className="rounded-full bg-[var(--cf-accent)] px-5 py-2 text-xs font-medium text-[var(--cf-accent-ink)] shadow-[var(--cf-shadow-rest)] transition hover:brightness-110 disabled:opacity-60"
             >
-              {creatingAppt ? 'Guardando...' : 'Agendar cita'}
+              {creatingAppt ? t('saving') : t('bookButton')}
             </button>
           </div>
         </form>

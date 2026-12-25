@@ -1,8 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
 import { ArrowRight, TrendingUp } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { Link } from '@/i18n/navigation';
 
 function formatUsd(amount: number): string {
   return new Intl.NumberFormat('en-US', {
@@ -13,6 +14,7 @@ function formatUsd(amount: number): string {
 }
 
 export function RevenueCalculator() {
+  const t = useTranslations('landing.calculator');
   const [avgTicketUsd, setAvgTicketUsd] = useState(75);
   const [weeklyCancels, setWeeklyCancels] = useState(6);
   const [recoveryRatePct, setRecoveryRatePct] = useState(70);
@@ -29,13 +31,12 @@ export function RevenueCalculator() {
     >
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
         <div className="mb-10 max-w-2xl">
-          <span className="cf-kicker">Calculadora de impacto</span>
+          <span className="cf-kicker">{t('kicker')}</span>
           <h2 className="mt-3 font-display text-[clamp(1.85rem,3.6vw,3rem)] leading-[1.06] font-semibold tracking-[-0.032em] text-balance text-[var(--cf-ink)]">
-            ¿Cuánto dinero se te escapa hoy en huecos vacíos?
+            {t('title')}
           </h2>
           <p className="mt-3 text-sm leading-relaxed text-[var(--cf-ink-2)] sm:text-base">
-            Ajusta los números de tu negocio para estimar cuánto recuperas cada mes activando tu
-            lista de espera automática.
+            {t('subtitle')}
           </p>
         </div>
 
@@ -45,7 +46,7 @@ export function RevenueCalculator() {
               <div>
                 <div className="flex items-center justify-between text-sm">
                   <label htmlFor="calc-ticket" className="font-medium text-[var(--cf-ink)]">
-                    Valor promedio por cita
+                    {t('ticketLabel')}
                   </label>
                   <span className="font-mono font-semibold tabular-nums text-[var(--cf-ink)]">
                     ${avgTicketUsd} USD
@@ -70,10 +71,10 @@ export function RevenueCalculator() {
               <div>
                 <div className="flex items-center justify-between text-sm">
                   <label htmlFor="calc-cancels" className="font-medium text-[var(--cf-ink)]">
-                    Cancelaciones o ausencias por semana
+                    {t('cancelsLabel')}
                   </label>
                   <span className="font-mono font-semibold tabular-nums text-[var(--cf-ink)]">
-                    {weeklyCancels} citas / semana
+                    {t('cancelsValue', { count: weeklyCancels })}
                   </span>
                 </div>
                 <input
@@ -87,15 +88,15 @@ export function RevenueCalculator() {
                   className="mt-2.5 w-full cursor-pointer"
                 />
                 <div className="mt-1 flex justify-between font-mono text-[10px] text-[var(--cf-ink-3)]">
-                  <span>1 / sem</span>
-                  <span>25 / sem</span>
+                  <span>{t('cancelsMin')}</span>
+                  <span>{t('cancelsMax')}</span>
                 </div>
               </div>
 
               <div>
                 <div className="flex items-center justify-between text-sm">
                   <label htmlFor="calc-rate" className="font-medium text-[var(--cf-ink)]">
-                    Cupos que cubre la lista de espera
+                    {t('rateLabel')}
                   </label>
                   <span className="font-mono font-semibold tabular-nums text-[var(--cf-emerald)]">
                     {recoveryRatePct}%
@@ -112,14 +113,13 @@ export function RevenueCalculator() {
                   className="mt-2.5 w-full cursor-pointer"
                 />
                 <div className="mt-1 flex justify-between font-mono text-[10px] text-[var(--cf-ink-3)]">
-                  <span>50% conservador</span>
-                  <span>85% alta demanda</span>
+                  <span>{t('rateMin')}</span>
+                  <span>{t('rateMax')}</span>
                 </div>
               </div>
 
               <div className="rounded-xl border border-[var(--cf-border)] bg-[var(--cf-surface-2)]/80 p-4 text-xs leading-relaxed text-[var(--cf-ink-2)]">
-                Incluso recuperando solo el {recoveryRatePct}% de las cancelaciones tardías, cada
-                hora rescatada cubre tu operación y evita tener especialistas sin facturar.
+                {t('note', { rate: recoveryRatePct })}
               </div>
             </div>
 
@@ -127,7 +127,7 @@ export function RevenueCalculator() {
               <div className="space-y-6">
                 <div>
                   <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--cf-ink-3)]">
-                    Ingresos hoy en riesgo por mes
+                    {t('atRiskLabel')}
                   </p>
                   <p className="mt-1 font-display text-2xl font-semibold text-[var(--cf-solar)] tabular-nums">
                     {formatUsd(monthlyAtRisk)} USD
@@ -137,14 +137,14 @@ export function RevenueCalculator() {
                 <div className="rounded-2xl border border-[var(--cf-emerald)]/35 bg-[var(--cf-emerald-soft)] p-5">
                   <div className="flex items-center justify-between">
                     <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--cf-emerald)]">
-                      Recuperación estimada mensual
+                      {t('recoveredLabel')}
                     </span>
                     <TrendingUp className="h-4 w-4 text-[var(--cf-emerald)]" />
                   </div>
                   <p className="mt-2 font-display text-[clamp(2.2rem,4vw,3.3rem)] leading-none font-bold tracking-tight text-[var(--cf-ink)] tabular-nums">
                     +{formatUsd(monthlyRecovered)}
                     <span className="ml-1.5 font-mono text-sm font-medium text-[var(--cf-ink-2)]">
-                      USD / mes
+                      {t('perMonth')}
                     </span>
                   </p>
                 </div>
@@ -152,7 +152,7 @@ export function RevenueCalculator() {
                 <div className="grid grid-cols-2 gap-3">
                   <div className="rounded-xl border border-[var(--cf-border)] bg-[var(--cf-surface)] p-4">
                     <p className="font-mono text-[10px] uppercase text-[var(--cf-ink-3)]">
-                      Proyección anual
+                      {t('yearlyLabel')}
                     </p>
                     <p className="mt-1 font-display text-xl font-semibold tabular-nums text-[var(--cf-ink)]">
                       +{formatUsd(yearlyRecovered)}
@@ -160,10 +160,10 @@ export function RevenueCalculator() {
                   </div>
                   <div className="rounded-xl border border-[var(--cf-border)] bg-[var(--cf-surface)] p-4">
                     <p className="font-mono text-[10px] uppercase text-[var(--cf-ink-3)]">
-                      Citas rescatadas / mes
+                      {t('rescuedVisitsLabel')}
                     </p>
                     <p className="mt-1 font-display text-xl font-semibold tabular-nums text-[var(--cf-ink)]">
-                      ~{recoveredHoursMonth} turnos
+                      {t('rescuedVisitsValue', { count: recoveredHoursMonth })}
                     </p>
                   </div>
                 </div>
@@ -174,7 +174,7 @@ export function RevenueCalculator() {
                   href="/register"
                   className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[var(--cf-accent)] px-6 py-3 text-sm font-medium text-[var(--cf-accent-ink)] shadow-[var(--cf-shadow-rest)] transition hover:brightness-110"
                 >
-                  <span>Empezar gratis con mi negocio</span>
+                  <span>{t('cta')}</span>
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </div>

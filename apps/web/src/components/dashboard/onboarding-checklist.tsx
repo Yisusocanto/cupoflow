@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
 import {
   ArrowRight,
   Check,
@@ -11,9 +10,11 @@ import {
   ExternalLink,
   X,
 } from 'lucide-react';
+import { useLocale } from 'next-intl';
 import { getRolePermissions } from '@cupoflow/shared';
 import { useAuth } from '@/components/auth/auth-provider';
 import { useOnboardingTour } from '@/components/dashboard/onboarding-tour';
+import { Link } from '@/i18n/navigation';
 import {
   isBookingLinkShared,
   isChecklistDismissed,
@@ -35,6 +36,7 @@ export function OnboardingChecklist({
   specialists,
   loadingBoard,
 }: OnboardingChecklistProps) {
+  const isEn = useLocale() === 'en';
   const { user, tenant, request } = useAuth();
   const { startTour } = useOnboardingTour();
 
@@ -44,34 +46,26 @@ export function OnboardingChecklist({
     permissions.canManageServices && permissions.canManageSpecialists,
   );
 
-  const [dismissed, setDismissed] = useState(true);
-  const [linkShared, setLinkShared] = useState(false);
+  const [dismissedOverride, setDismissedOverride] = useState(false);
+  const [linkSharedOverride, setLinkSharedOverride] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [hasWorkingHours, setHasWorkingHours] = useState(false);
   const [checkingHours, setCheckingHours] = useState(false);
   const [autoStartedForTenant, setAutoStartedForTenant] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!tenant || !eligible) {
-      setDismissed(true);
-      return;
-    }
-    setDismissed(isChecklistDismissed(tenant.id));
-    setLinkShared(isBookingLinkShared(tenant.id));
-  }, [eligible, tenant]);
+  const dismissed =
+    dismissedOverride || !tenant || !eligible ? true : isChecklistDismissed(tenant.id);
+  const linkShared =
+    linkSharedOverride || (tenant ? isBookingLinkShared(tenant.id) : false);
 
   useEffect(() => {
-    if (!eligible || !tenant || dismissed || loadingBoard) {
-      return;
-    }
-    if (specialists.length === 0) {
-      setHasWorkingHours(false);
+    if (!eligible || !tenant || dismissed || loadingBoard || specialists.length === 0) {
       return;
     }
 
     let cancelled = false;
-    setCheckingHours(true);
     const sample = specialists.slice(0, 5);
+    const rafId = window.requestAnimationFrame(() => setCheckingHours(true));
     void Promise.all(
       sample.map((spec) =>
         request<StaffWorkingHour[]>(`/specialists/${spec.id}/working-hours`).catch(() => []),
@@ -90,6 +84,7 @@ export function OnboardingChecklist({
 
     return () => {
       cancelled = true;
+      window.cancelAnimationFrame(rafId);
     };
   }, [dismissed, eligible, loadingBoard, request, specialists, tenant]);
 
@@ -101,8 +96,8 @@ export function OnboardingChecklist({
       return;
     }
     if (services.length === 0 && specialists.length === 0 && !isTourCompleted(tenant.id)) {
-      setAutoStartedForTenant(tenant.id);
       const timerId = window.setTimeout(() => {
+        setAutoStartedForTenant(tenant.id);
         startTour();
       }, 400);
       return () => window.clearTimeout(timerId);
@@ -139,23 +134,23 @@ export function OnboardingChecklist({
     try {
       await navigator.clipboard.writeText(publicUrl);
       setCopiedLink(true);
-      setLinkShared(true);
+      setLinkSharedOverride(true);
       markBookingLinkShared(tenant.id);
       window.setTimeout(() => setCopiedLink(false), 2200);
     } catch {
       markBookingLinkShared(tenant.id);
-      setLinkShared(true);
+      setLinkSharedOverride(true);
     }
   };
 
   const handleOpenLink = () => {
     markBookingLinkShared(tenant.id);
-    setLinkShared(true);
+    setLinkSharedOverride(true);
   };
 
   const handleDismiss = () => {
     markChecklistDismissed(tenant.id);
-    setDismissed(true);
+    setDismissedOverride(true);
   };
 
   if (allDone) {
@@ -168,10 +163,14 @@ export function OnboardingChecklist({
           <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[var(--cf-emerald)]" />
           <div>
             <p className="font-display text-base font-semibold text-[var(--cf-ink)]">
-              Tu negocio está listo para recibir reservas
+              {isEn
+                ? 'Your business is ready to accept bookings'
+                : 'Tu negocio está listo para recibir reservas'}
             </p>
             <p className="mt-0.5 text-xs text-[var(--cf-ink-2)]">
-              Ya configuraste tus servicios, tu equipo con horarios y tu enlace público{' '}
+              {isEn
+                ? 'You have configured services, team hours, and your public link '
+                : 'Ya configuraste tus servicios, tu equipo con horarios y tu enlace público '}
               <span className="font-mono text-[var(--cf-ink)]">/book/{tenant.slug}</span>.
             </p>
           </div>
@@ -185,12 +184,12 @@ export function OnboardingChecklist({
             {copiedLink ? (
               <>
                 <Check className="h-3.5 w-3.5 text-[var(--cf-emerald)]" />
-                <span>Enlace copiado</span>
+                <span>{isEn ? 'Link copied' : 'Enlace copiado'}</span>
               </>
             ) : (
               <>
                 <Copy className="h-3.5 w-3.5" />
-                <span>Copiar enlace</span>
+                <span>{isEn ? 'Copy link' : 'Copiar enlace'}</span>
               </>
             )}
           </button>
@@ -199,7 +198,7 @@ export function OnboardingChecklist({
             onClick={handleDismiss}
             className="rounded-full bg-[var(--cf-ink)] px-4 py-2 text-xs font-medium text-[var(--cf-surface)] hover:opacity-90"
           >
-            Finalizar y ocultar
+            {isEn ? 'Done & hide' : 'Finalizar y ocultar'}
           </button>
         </div>
       </section>
@@ -213,18 +212,20 @@ export function OnboardingChecklist({
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <span className="cf-kicker">Puesta en marcha</span>
+          <span className="cf-kicker">{isEn ? 'Getting started' : 'Puesta en marcha'}</span>
           <h2 className="mt-1 font-display text-lg font-semibold text-[var(--cf-ink)]">
-            Activa tu agenda en 3 pasos
+            {isEn ? 'Activate your calendar in 3 steps' : 'Activa tu agenda en 3 pasos'}
           </h2>
           <p className="mt-0.5 text-xs text-[var(--cf-ink-2)]">
-            Completa estos básicos para recibir tu primera reserva real desde tu enlace público.
+            {isEn
+              ? 'Complete these essentials to accept your first booking from your public link.'
+              : 'Completa estos básicos para recibir tu primera reserva real desde tu enlace público.'}
           </p>
         </div>
 
         <div className="flex items-center gap-2">
           <span className="rounded-full border border-[var(--cf-border-strong)] bg-[var(--cf-surface-2)] px-3 py-1 font-mono text-[11px] font-medium text-[var(--cf-ink)] tabular-nums">
-            {completedCount} de 3 listos
+            {isEn ? `${completedCount} of 3 done` : `${completedCount} de 3 listos`}
           </span>
           <button
             type="button"
@@ -232,11 +233,11 @@ export function OnboardingChecklist({
             className="inline-flex items-center gap-1.5 rounded-full border border-[var(--cf-accent)]/35 bg-[var(--cf-accent-soft)] px-3 py-1 text-xs font-medium text-[var(--cf-accent)] transition hover:brightness-95"
           >
             <Compass className="h-3.5 w-3.5" />
-            <span>Ver guía</span>
+            <span>{isEn ? 'Quick tour' : 'Ver guía'}</span>
           </button>
           <button
             type="button"
-            aria-label="Ocultar guía de inicio"
+            aria-label={isEn ? 'Hide checklist' : 'Ocultar guía de inicio'}
             onClick={handleDismiss}
             className="rounded-full p-1.5 text-[var(--cf-ink-3)] transition hover:bg-[var(--cf-surface-2)] hover:text-[var(--cf-ink)]"
           >
@@ -263,27 +264,33 @@ export function OnboardingChecklist({
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-2">
               <span className="font-mono text-[10px] font-medium uppercase tracking-wider text-[var(--cf-ink-3)]">
-                Paso 01
+                {isEn ? 'Step 01' : 'Paso 01'}
               </span>
               {hasServices ? (
                 <span className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold text-[var(--cf-emerald)]">
-                  <Check className="h-3 w-3" /> Listo
+                  <Check className="h-3 w-3" /> {isEn ? 'Done' : 'Listo'}
                 </span>
               ) : null}
             </div>
-            <p className="text-sm font-semibold text-[var(--cf-ink)]">Crea tu primer servicio</p>
+            <p className="text-sm font-semibold text-[var(--cf-ink)]">
+              {isEn ? 'Create your first service' : 'Crea tu primer servicio'}
+            </p>
             <p className="text-xs leading-relaxed text-[var(--cf-ink-2)]">
               {hasServices
-                ? `Tienes ${services.length} servicio${services.length === 1 ? '' : 's'} activo${services.length === 1 ? '' : 's'}.`
-                : 'Define duración, preparación interna y precio base en tu catálogo.'}
+                ? isEn
+                  ? `${services.length} active service${services.length === 1 ? '' : 's'} configured.`
+                  : `Tienes ${services.length} servicio${services.length === 1 ? '' : 's'} activo${services.length === 1 ? '' : 's'}.`
+                : isEn
+                  ? 'Set client duration, prep buffer, and base price in your catalog.'
+                  : 'Define duración, preparación interna y precio base en tu catálogo.'}
             </p>
           </div>
           {!hasServices ? (
             <Link
-              href="/dashboard/services?new=1"
+              href={{ pathname: '/dashboard/services', query: { new: '1' } }}
               className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--cf-accent)] hover:underline"
             >
-              <span>Crear servicio</span>
+              <span>{isEn ? 'Create service' : 'Crear servicio'}</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           ) : null}
@@ -299,33 +306,53 @@ export function OnboardingChecklist({
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-2">
               <span className="font-mono text-[10px] font-medium uppercase tracking-wider text-[var(--cf-ink-3)]">
-                Paso 02
+                {isEn ? 'Step 02' : 'Paso 02'}
               </span>
               {hasSpecialistAndSchedule ? (
                 <span className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold text-[var(--cf-emerald)]">
-                  <Check className="h-3 w-3" /> Listo
+                  <Check className="h-3 w-3" /> {isEn ? 'Done' : 'Listo'}
                 </span>
               ) : null}
             </div>
             <p className="text-sm font-semibold text-[var(--cf-ink)]">
-              Especialista y horario
+              {isEn ? 'Specialist & hours' : 'Especialista y horario'}
             </p>
             <p className="text-xs leading-relaxed text-[var(--cf-ink-2)]">
               {hasSpecialistAndSchedule
-                ? 'Tu equipo ya tiene jornada semanal configurada.'
+                ? isEn
+                  ? 'Your team has weekly hours configured.'
+                  : 'Tu equipo ya tiene jornada semanal configurada.'
                 : specialists.length === 0
-                  ? 'Registra al menos un profesional para habilitar tu agenda.'
+                  ? isEn
+                    ? 'Add at least one specialist to enable your calendar.'
+                    : 'Registra al menos un profesional para habilitar tu agenda.'
                   : checkingHours
-                    ? 'Verificando horarios configurados...'
-                    : 'Ya tienes especialista; falta configurar su jornada semanal.'}
+                    ? isEn
+                      ? 'Checking configured schedules...'
+                      : 'Verificando horarios configurados...'
+                    : isEn
+                      ? 'Specialist added; now set their weekly schedule.'
+                      : 'Ya tienes especialista; falta configurar su jornada semanal.'}
             </p>
           </div>
           {!hasSpecialistAndSchedule ? (
             <Link
-              href={specialists.length === 0 ? '/dashboard/specialists?new=1' : '/dashboard/specialists?tab=hours'}
+              href={
+                specialists.length === 0
+                  ? { pathname: '/dashboard/specialists', query: { new: '1' } }
+                  : { pathname: '/dashboard/specialists', query: { tab: 'hours' } }
+              }
               className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--cf-accent)] hover:underline"
             >
-              <span>{specialists.length === 0 ? 'Agregar especialista' : 'Configurar horario'}</span>
+              <span>
+                {specialists.length === 0
+                  ? isEn
+                    ? 'Add specialist'
+                    : 'Agregar especialista'
+                  : isEn
+                    ? 'Set weekly hours'
+                    : 'Configurar horario'}
+              </span>
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           ) : null}
@@ -341,15 +368,17 @@ export function OnboardingChecklist({
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-2">
               <span className="font-mono text-[10px] font-medium uppercase tracking-wider text-[var(--cf-ink-3)]">
-                Paso 03
+                {isEn ? 'Step 03' : 'Paso 03'}
               </span>
               {linkShared ? (
                 <span className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold text-[var(--cf-emerald)]">
-                  <Check className="h-3 w-3" /> Listo
+                  <Check className="h-3 w-3" /> {isEn ? 'Done' : 'Listo'}
                 </span>
               ) : null}
             </div>
-            <p className="text-sm font-semibold text-[var(--cf-ink)]">Comparte tu enlace</p>
+            <p className="text-sm font-semibold text-[var(--cf-ink)]">
+              {isEn ? 'Share your booking link' : 'Comparte tu enlace'}
+            </p>
             <p className="truncate font-mono text-[11px] text-[var(--cf-ink-2)]">
               /book/{tenant.slug}
             </p>
@@ -363,23 +392,23 @@ export function OnboardingChecklist({
               {copiedLink ? (
                 <>
                   <Check className="h-3 w-3 text-[var(--cf-emerald)]" />
-                  <span>Copiado</span>
+                  <span>{isEn ? 'Copied' : 'Copiado'}</span>
                 </>
               ) : (
                 <>
                   <Copy className="h-3 w-3" />
-                  <span>Copiar</span>
+                  <span>{isEn ? 'Copy' : 'Copiar'}</span>
                 </>
               )}
             </button>
             <Link
-              href={`/book/${tenant.slug}`}
+              href={{ pathname: '/book/[slug]', params: { slug: tenant.slug } }}
               target="_blank"
               rel="noreferrer"
               onClick={handleOpenLink}
               className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--cf-accent)] hover:underline"
             >
-              <span>Probar vista</span>
+              <span>{isEn ? 'Preview page' : 'Probar vista'}</span>
               <ExternalLink className="h-3 w-3" />
             </Link>
           </div>

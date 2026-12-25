@@ -4,6 +4,7 @@ import {
   canTransitionAppointmentStatus,
   computeNextReliabilityScore,
   isLateCancellation,
+  resolveAppLocale,
   type CreateAppointmentInput,
   type ListAppointmentsQueryInput,
   type UpdateAppointmentInput,
@@ -13,6 +14,11 @@ import { DateTime } from 'luxon';
 import { getPrimaryWebUrl, type EnvConfig } from '../../../config/env.schema';
 import { PrismaService } from '../../../infrastructure/database/prisma.service';
 import { renderBookingConfirmationEmail } from '../../../infrastructure/notifications/email-templates';
+import {
+  buildLocalizedWebUrl,
+  formatNotificationDateTime,
+  getBookingConfirmationMessages,
+} from '../../../infrastructure/notifications/i18n/notification-messages';
 import { QueuesService } from '../../../infrastructure/queues/queues.service';
 import {
   getDayOfWeekInTimezone,
@@ -149,11 +155,21 @@ export class AppointmentsService {
     await this.queuesService.scheduleAppointmentReminders(tenantId, created.id, created.startsAt);
 
     if (customer.email) {
+      const locale = resolveAppLocale(tenant.locale);
       const webUrl = getPrimaryWebUrl(this.configService.get('WEB_URL', { infer: true }));
-      const manageUrl = `${webUrl}/manage/${created.publicToken}`;
-      const localTime = localStart.toFormat('dd/MM/yyyy HH:mm');
+      const manageUrl = buildLocalizedWebUrl(webUrl, locale, `/manage/${created.publicToken}`);
+      const localTime = formatNotificationDateTime(created.startsAt, tenant.timezone, locale);
       const priceLabel = `${(priceCentsSnapshot / 100).toFixed(2)} ${service.currency}`;
-      const textBody = `Hola ${customer.fullName}, tu cita en ${tenant.name} para ${service.name} con ${specialist.name} quedó registrada el ${localTime} (${durationMinutes} min, ${priceLabel}). Gestiona o confirma tu asistencia aquí: ${manageUrl}`;
+      const msg = getBookingConfirmationMessages(locale, {
+        customerName: customer.fullName,
+        tenantName: tenant.name,
+        serviceName: service.name,
+        specialistName: specialist.name,
+        localTime,
+        durationMinutes,
+        priceLabel,
+        manageUrl,
+      });
 
       await this.queuesService.enqueueNotification({
         tenantId,
@@ -161,9 +177,10 @@ export class AppointmentsService {
         recipient: customer.email,
         template: 'booking_confirmed',
         idempotencyKey: `booking-created:${created.id}:EMAIL`,
-        subject: `Reserva registrada en ${tenant.name} (${localTime})`,
-        textBody,
+        subject: msg.subject,
+        textBody: msg.textBody,
         htmlBody: renderBookingConfirmationEmail({
+          locale,
           customerName: customer.fullName,
           tenantName: tenant.name,
           serviceName: service.name,

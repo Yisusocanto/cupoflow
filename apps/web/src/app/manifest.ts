@@ -2,17 +2,17 @@ import type { MetadataRoute } from 'next';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'CupoFlow — Agenda online y lista de espera',
+    name: 'CupoFlow — Online booking & automatic slot recovery',
     short_name: 'CupoFlow',
     description:
-      'Agenda online 24/7, control de especialistas y recuperación automática de turnos cancelados.',
+      '24/7 online booking, specialist control, and automatic waitlist recovery for cancelled appointments.',
     start_url: '/dashboard',
     scope: '/',
     display: 'standalone',
     orientation: 'any',
     background_color: '#141311',
     theme_color: '#141311',
-    lang: 'es',
+    lang: 'en',
     categories: ['business', 'productivity'],
     icons: [
       {

@@ -15,11 +15,21 @@ export class DemoPolicyService {
     return raw.trim().toLowerCase() || 'clinica-aura';
   }
 
+  getEnglishDemoTenantSlug(): string {
+    const raw = this.configService.get('DEMO_TENANT_SLUG_EN', { infer: true });
+    return raw?.trim().toLowerCase() || 'aura-dental-clinic';
+  }
+
+  getDemoTenantSlugs(): string[] {
+    const slugs = new Set([this.getDemoTenantSlug(), this.getEnglishDemoTenantSlug()]);
+    return Array.from(slugs);
+  }
+
   isDemoSlug(slug: string | null | undefined): boolean {
     if (!slug) {
       return false;
     }
-    return slug.trim().toLowerCase() === this.getDemoTenantSlug();
+    return this.getDemoTenantSlugs().includes(slug.trim().toLowerCase());
   }
 
   async isDemoTenantId(tenantId: string): Promise<boolean> {

@@ -14,7 +14,7 @@ import {
   type StaffUserItem,
   type WaitlistEntryStatus,
 } from '@cupoflow/shared';
-import { API_BASE_URL, ApiError, parseErrorPayload } from '@/lib/api-client';
+import { API_BASE_URL, ApiError, getClientLocale, parseErrorPayload } from '@/lib/api-client';
 
 export type { ScheduleTemplateItem, StaffUserItem };
 
@@ -176,7 +176,12 @@ export async function loginRequest(input: LoginInput): Promise<AuthResponse> {
   const payload: unknown = await response.json();
   const parsed = authResponseSchema.safeParse(payload);
   if (!parsed.success) {
-    throw new ApiError(502, 'Respuesta de autenticación inválida.');
+    throw new ApiError(
+      502,
+      getClientLocale() === 'es'
+        ? 'Respuesta de autenticación inválida.'
+        : 'Invalid authentication response.',
+    );
   }
   return parsed.data;
 }
@@ -196,7 +201,12 @@ export async function registerTenantRequest(input: RegisterTenantInput): Promise
   const payload: unknown = await response.json();
   const parsed = authResponseSchema.safeParse(payload);
   if (!parsed.success) {
-    throw new ApiError(502, 'Respuesta de registro inválida.');
+    throw new ApiError(
+      502,
+      getClientLocale() === 'es'
+        ? 'Respuesta de registro inválida.'
+        : 'Invalid registration response.',
+    );
   }
   return parsed.data;
 }
@@ -246,7 +256,12 @@ export async function forgotPasswordRequest(
   const payload: unknown = await response.json();
   const parsed = authMessageResponseSchema.safeParse(payload);
   if (!parsed.success) {
-    throw new ApiError(502, 'Respuesta inesperada al solicitar recuperación.');
+    throw new ApiError(
+      502,
+      getClientLocale() === 'es'
+        ? 'Respuesta inesperada al solicitar recuperación.'
+        : 'Unexpected response while requesting password reset.',
+    );
   }
   return parsed.data;
 }
@@ -267,7 +282,12 @@ export async function resetPasswordRequest(
   const payload: unknown = await response.json();
   const parsed = authMessageResponseSchema.safeParse(payload);
   if (!parsed.success) {
-    throw new ApiError(502, 'Respuesta inesperada al actualizar contraseña.');
+    throw new ApiError(
+      502,
+      getClientLocale() === 'es'
+        ? 'Respuesta inesperada al actualizar contraseña.'
+        : 'Unexpected response while updating password.',
+    );
   }
   return parsed.data;
 }

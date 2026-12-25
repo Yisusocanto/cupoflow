@@ -6,18 +6,18 @@ import type {
   Service,
   Specialist,
 } from '@prisma/client';
+import type { AppLocale } from '@cupoflow/shared';
 import { DateTime } from 'luxon';
 import { hashPassword } from '../auth/password-hasher';
 
 export const DEFAULT_DEMO_TENANT_SLUG = 'clinica-aura';
+export const DEFAULT_EN_DEMO_TENANT_SLUG = 'aura-dental-clinic';
 
-const DEMO_TIMEZONE = 'America/Caracas';
-const DEMO_OWNER_EMAIL = 'owner@clinica-aura.test';
-const DEMO_RECEPTION_EMAIL = 'recepcion@clinica-aura.test';
 const DEMO_PASSWORD_PLAIN = 'AuraDemo2026!';
 
 export interface DemoSeedOptions {
   tenantSlug?: string;
+  locale?: AppLocale;
   forceReset?: boolean;
   now?: Date;
 }
@@ -39,154 +39,385 @@ interface SeedSpecialistServiceConfig {
   bufferMinutes: number;
 }
 
-const SERVICES_SEED = [
-  {
-    name: 'Limpieza Dental Profunda',
-    description: 'Profilaxis ultrasónica, pulido y revisión preventiva.',
-    durationMinutes: 45,
-    bufferMinutes: 15,
-    priceCents: 6500,
-  },
-  {
-    name: 'Blanqueamiento LED',
-    description: 'Sesión clínica de aclaramiento dental asistido por luz fría.',
-    durationMinutes: 60,
-    bufferMinutes: 15,
-    priceCents: 18000,
-  },
-  {
-    name: 'Control de Ortodoncia',
-    description: 'Ajuste periódico de aparatología y seguimiento.',
-    durationMinutes: 30,
-    bufferMinutes: 10,
-    priceCents: 5000,
-  },
-  {
-    name: 'Diseño de Sonrisa Valoración',
-    description: 'Evaluación fotográfica digital y plan de tratamiento.',
-    durationMinutes: 45,
-    bufferMinutes: 15,
-    priceCents: 9000,
-  },
-  {
-    name: 'Hidratación Facial Clínica',
-    description: 'Protocolo dermocosmético de hidratación profunda.',
-    durationMinutes: 50,
-    bufferMinutes: 15,
-    priceCents: 12000,
-  },
-] as const;
+interface DemoServiceSeed {
+  key: 'cleaning' | 'whitening' | 'ortho' | 'smile' | 'facial';
+  name: string;
+  description: string;
+  durationMinutes: number;
+  bufferMinutes: number;
+  priceCents: number;
+}
 
-const CUSTOMERS_SEED = [
-  {
-    fullName: 'Mariana Mendoza',
-    phone: '+584141120301',
-    email: 'mariana.mendoza@ejemplo.ve',
-    reliabilityScore: 100,
-    completedCount: 6,
-    noShowCount: 0,
-    lateCancelCount: 0,
+interface DemoCustomerSeed {
+  fullName: string;
+  phone: string;
+  email: string;
+  reliabilityScore: number;
+  completedCount: number;
+  noShowCount: number;
+  lateCancelCount: number;
+}
+
+interface DemoLocaleSeedPreset {
+  locale: AppLocale;
+  tenantName: string;
+  timezone: string;
+  ownerEmail: string;
+  ownerName: string;
+  receptionEmail: string;
+  receptionName: string;
+  specialists: readonly [
+    { name: string; title: string; colorHex: string },
+    { name: string; title: string; colorHex: string },
+    { name: string; title: string; colorHex: string },
+  ];
+  services: readonly DemoServiceSeed[];
+  customers: readonly DemoCustomerSeed[];
+  trainingReason: string;
+  recoveredNote: string;
+  lateCancelNote: string;
+}
+
+const DEMO_PRESETS: Record<AppLocale, DemoLocaleSeedPreset> = {
+  es: {
+    locale: 'es',
+    tenantName: 'Clínica Aura Dental & Estética',
+    timezone: 'America/Caracas',
+    ownerEmail: 'owner@clinica-aura.test',
+    ownerName: 'Dra. Sofía Morales',
+    receptionEmail: 'recepcion@clinica-aura.test',
+    receptionName: 'Camila Navarro',
+    specialists: [
+      { name: 'Dra. Sofía Morales', title: 'Odontología Estética', colorHex: '#1D5BF5' },
+      { name: 'Dr. Mateo Vargas', title: 'Ortodoncia Clínica', colorHex: '#0D8A62' },
+      { name: 'Dra. Valeria Ríos', title: 'Armonización Facial', colorHex: '#E85D1F' },
+    ],
+    services: [
+      {
+        key: 'cleaning',
+        name: 'Limpieza Dental Profunda',
+        description: 'Profilaxis ultrasónica, pulido y revisión preventiva.',
+        durationMinutes: 45,
+        bufferMinutes: 15,
+        priceCents: 6500,
+      },
+      {
+        key: 'whitening',
+        name: 'Blanqueamiento LED',
+        description: 'Sesión clínica de aclaramiento dental asistido por luz fría.',
+        durationMinutes: 60,
+        bufferMinutes: 15,
+        priceCents: 18000,
+      },
+      {
+        key: 'ortho',
+        name: 'Control de Ortodoncia',
+        description: 'Ajuste periódico de aparatología y seguimiento.',
+        durationMinutes: 30,
+        bufferMinutes: 10,
+        priceCents: 5000,
+      },
+      {
+        key: 'smile',
+        name: 'Diseño de Sonrisa Valoración',
+        description: 'Evaluación fotográfica digital y plan de tratamiento.',
+        durationMinutes: 45,
+        bufferMinutes: 15,
+        priceCents: 9000,
+      },
+      {
+        key: 'facial',
+        name: 'Hidratación Facial Clínica',
+        description: 'Protocolo dermocosmético de hidratación profunda.',
+        durationMinutes: 50,
+        bufferMinutes: 15,
+        priceCents: 12000,
+      },
+    ],
+    customers: [
+      {
+        fullName: 'Mariana Mendoza',
+        phone: '+584141120301',
+        email: 'mariana.mendoza@ejemplo.ve',
+        reliabilityScore: 100,
+        completedCount: 6,
+        noShowCount: 0,
+        lateCancelCount: 0,
+      },
+      {
+        fullName: 'Carlos Eduardo Briceño',
+        phone: '+584122450819',
+        email: 'carlos.briceno@ejemplo.ve',
+        reliabilityScore: 95,
+        completedCount: 4,
+        noShowCount: 0,
+        lateCancelCount: 0,
+      },
+      {
+        fullName: 'Valeria Alejandra Quintero',
+        phone: '+584243180412',
+        email: 'valeria.quintero@ejemplo.ve',
+        reliabilityScore: 100,
+        completedCount: 5,
+        noShowCount: 0,
+        lateCancelCount: 0,
+      },
+      {
+        fullName: 'Gabriel Antonio Rivas',
+        phone: '+584164091122',
+        email: 'gabriel.rivas@ejemplo.ve',
+        reliabilityScore: 45,
+        completedCount: 1,
+        noShowCount: 2,
+        lateCancelCount: 1,
+      },
+      {
+        fullName: 'Daniela Carolina León',
+        phone: '+584145820933',
+        email: 'daniela.leon@ejemplo.ve',
+        reliabilityScore: 90,
+        completedCount: 3,
+        noShowCount: 0,
+        lateCancelCount: 1,
+      },
+      {
+        fullName: 'Luis Alejandro Herrera',
+        phone: '+584126740210',
+        email: 'luis.herrera@ejemplo.ve',
+        reliabilityScore: 55,
+        completedCount: 2,
+        noShowCount: 1,
+        lateCancelCount: 1,
+      },
+      {
+        fullName: 'Camila Valentina Parra',
+        phone: '+584247390518',
+        email: 'camila.parra@ejemplo.ve',
+        reliabilityScore: 100,
+        completedCount: 4,
+        noShowCount: 0,
+        lateCancelCount: 0,
+      },
+      {
+        fullName: 'José Gregorio Salazar',
+        phone: '+584168410627',
+        email: 'jose.salazar@ejemplo.ve',
+        reliabilityScore: 85,
+        completedCount: 3,
+        noShowCount: 0,
+        lateCancelCount: 1,
+      },
+      {
+        fullName: 'Isabella Cristina Suárez',
+        phone: '+584149120745',
+        email: 'isabella.suarez@ejemplo.ve',
+        reliabilityScore: 100,
+        completedCount: 5,
+        noShowCount: 0,
+        lateCancelCount: 0,
+      },
+      {
+        fullName: 'Rafael Enrique Delgado',
+        phone: '+584121980354',
+        email: 'rafael.delgado@ejemplo.ve',
+        reliabilityScore: 80,
+        completedCount: 2,
+        noShowCount: 0,
+        lateCancelCount: 1,
+      },
+      {
+        fullName: 'Sofía Victoria Castellanos',
+        phone: '+584242650890',
+        email: 'sofia.castellanos@ejemplo.ve',
+        reliabilityScore: 100,
+        completedCount: 3,
+        noShowCount: 0,
+        lateCancelCount: 0,
+      },
+      {
+        fullName: 'Miguel Ángel Zambrano',
+        phone: '+584143770142',
+        email: 'miguel.zambrano@ejemplo.ve',
+        reliabilityScore: 95,
+        completedCount: 4,
+        noShowCount: 0,
+        lateCancelCount: 0,
+      },
+    ],
+    trainingReason: 'Jornada de actualización clínica',
+    recoveredNote: 'Turno recuperado desde lista de espera.',
+    lateCancelNote: 'Cliente con historial de ausencias tardías.',
   },
-  {
-    fullName: 'Carlos Eduardo Briceño',
-    phone: '+584122450819',
-    email: 'carlos.briceno@ejemplo.ve',
-    reliabilityScore: 95,
-    completedCount: 4,
-    noShowCount: 0,
-    lateCancelCount: 0,
+  en: {
+    locale: 'en',
+    tenantName: 'Aura Dental & Aesthetics',
+    timezone: 'America/New_York',
+    ownerEmail: 'owner@aura-dental-clinic.test',
+    ownerName: 'Dr. Hannah Mercer',
+    receptionEmail: 'reception@aura-dental-clinic.test',
+    receptionName: 'Maya Brooks',
+    specialists: [
+      { name: 'Dr. Hannah Mercer', title: 'Cosmetic Dentistry', colorHex: '#1D5BF5' },
+      { name: 'Dr. Ethan Brooks', title: 'Clinical Orthodontics', colorHex: '#0D8A62' },
+      { name: 'Dr. Claire Bennett', title: 'Facial Aesthetics', colorHex: '#E85D1F' },
+    ],
+    services: [
+      {
+        key: 'cleaning',
+        name: 'Deep Dental Cleaning',
+        description: 'Ultrasonic prophylaxis, polishing, and preventive exam.',
+        durationMinutes: 45,
+        bufferMinutes: 15,
+        priceCents: 11000,
+      },
+      {
+        key: 'whitening',
+        name: 'LED Teeth Whitening',
+        description: 'In-clinic cold-light whitening session for immediate brightness.',
+        durationMinutes: 60,
+        bufferMinutes: 15,
+        priceCents: 24000,
+      },
+      {
+        key: 'ortho',
+        name: 'Orthodontics Check-up',
+        description: 'Routine aligner or bracket adjustment and progress review.',
+        durationMinutes: 30,
+        bufferMinutes: 10,
+        priceCents: 7500,
+      },
+      {
+        key: 'smile',
+        name: 'Smile Design Consultation',
+        description: 'Digital photo assessment and tailored treatment plan.',
+        durationMinutes: 45,
+        bufferMinutes: 15,
+        priceCents: 12000,
+      },
+      {
+        key: 'facial',
+        name: 'Clinical Facial Hydration',
+        description: 'Medical-grade deep hydration and skin barrier recovery protocol.',
+        durationMinutes: 50,
+        bufferMinutes: 15,
+        priceCents: 16000,
+      },
+    ],
+    customers: [
+      {
+        fullName: 'Olivia Carter',
+        phone: '+12125550101',
+        email: 'olivia.carter@example.test',
+        reliabilityScore: 100,
+        completedCount: 6,
+        noShowCount: 0,
+        lateCancelCount: 0,
+      },
+      {
+        fullName: 'Liam Anderson',
+        phone: '+12125550102',
+        email: 'liam.anderson@example.test',
+        reliabilityScore: 95,
+        completedCount: 4,
+        noShowCount: 0,
+        lateCancelCount: 0,
+      },
+      {
+        fullName: 'Emma Hayes',
+        phone: '+12125550103',
+        email: 'emma.hayes@example.test',
+        reliabilityScore: 100,
+        completedCount: 5,
+        noShowCount: 0,
+        lateCancelCount: 0,
+      },
+      {
+        fullName: 'Noah Mitchell',
+        phone: '+12125550104',
+        email: 'noah.mitchell@example.test',
+        reliabilityScore: 45,
+        completedCount: 1,
+        noShowCount: 2,
+        lateCancelCount: 1,
+      },
+      {
+        fullName: 'Sophia Turner',
+        phone: '+12125550105',
+        email: 'sophia.turner@example.test',
+        reliabilityScore: 90,
+        completedCount: 3,
+        noShowCount: 0,
+        lateCancelCount: 1,
+      },
+      {
+        fullName: 'Lucas Parker',
+        phone: '+12125550106',
+        email: 'lucas.parker@example.test',
+        reliabilityScore: 55,
+        completedCount: 2,
+        noShowCount: 1,
+        lateCancelCount: 1,
+      },
+      {
+        fullName: 'Ava Reynolds',
+        phone: '+12125550107',
+        email: 'ava.reynolds@example.test',
+        reliabilityScore: 100,
+        completedCount: 4,
+        noShowCount: 0,
+        lateCancelCount: 0,
+      },
+      {
+        fullName: 'Benjamin Foster',
+        phone: '+12125550108',
+        email: 'benjamin.foster@example.test',
+        reliabilityScore: 85,
+        completedCount: 3,
+        noShowCount: 0,
+        lateCancelCount: 1,
+      },
+      {
+        fullName: 'Chloe Morgan',
+        phone: '+12125550109',
+        email: 'chloe.morgan@example.test',
+        reliabilityScore: 100,
+        completedCount: 5,
+        noShowCount: 0,
+        lateCancelCount: 0,
+      },
+      {
+        fullName: 'Henry Cooper',
+        phone: '+12125550110',
+        email: 'henry.cooper@example.test',
+        reliabilityScore: 80,
+        completedCount: 2,
+        noShowCount: 0,
+        lateCancelCount: 1,
+      },
+      {
+        fullName: 'Grace Sullivan',
+        phone: '+12125550111',
+        email: 'grace.sullivan@example.test',
+        reliabilityScore: 100,
+        completedCount: 3,
+        noShowCount: 0,
+        lateCancelCount: 0,
+      },
+      {
+        fullName: 'Daniel Reed',
+        phone: '+12125550112',
+        email: 'daniel.reed@example.test',
+        reliabilityScore: 95,
+        completedCount: 4,
+        noShowCount: 0,
+        lateCancelCount: 0,
+      },
+    ],
+    trainingReason: 'Clinical continuing education session',
+    recoveredNote: 'Slot recovered automatically from the waitlist.',
+    lateCancelNote: 'Client has a history of late cancellations.',
   },
-  {
-    fullName: 'Valeria Alejandra Quintero',
-    phone: '+584243180412',
-    email: 'valeria.quintero@ejemplo.ve',
-    reliabilityScore: 100,
-    completedCount: 5,
-    noShowCount: 0,
-    lateCancelCount: 0,
-  },
-  {
-    fullName: 'Gabriel Antonio Rivas',
-    phone: '+584164091122',
-    email: 'gabriel.rivas@ejemplo.ve',
-    reliabilityScore: 45,
-    completedCount: 1,
-    noShowCount: 2,
-    lateCancelCount: 1,
-  },
-  {
-    fullName: 'Daniela Carolina León',
-    phone: '+584145820933',
-    email: 'daniela.leon@ejemplo.ve',
-    reliabilityScore: 90,
-    completedCount: 3,
-    noShowCount: 0,
-    lateCancelCount: 1,
-  },
-  {
-    fullName: 'Luis Alejandro Herrera',
-    phone: '+584126740210',
-    email: 'luis.herrera@ejemplo.ve',
-    reliabilityScore: 55,
-    completedCount: 2,
-    noShowCount: 1,
-    lateCancelCount: 1,
-  },
-  {
-    fullName: 'Camila Valentina Parra',
-    phone: '+584247390518',
-    email: 'camila.parra@ejemplo.ve',
-    reliabilityScore: 100,
-    completedCount: 4,
-    noShowCount: 0,
-    lateCancelCount: 0,
-  },
-  {
-    fullName: 'José Gregorio Salazar',
-    phone: '+584168410627',
-    email: 'jose.salazar@ejemplo.ve',
-    reliabilityScore: 85,
-    completedCount: 3,
-    noShowCount: 0,
-    lateCancelCount: 1,
-  },
-  {
-    fullName: 'Isabella Cristina Suárez',
-    phone: '+584149120745',
-    email: 'isabella.suarez@ejemplo.ve',
-    reliabilityScore: 100,
-    completedCount: 5,
-    noShowCount: 0,
-    lateCancelCount: 0,
-  },
-  {
-    fullName: 'Rafael Enrique Delgado',
-    phone: '+584121980354',
-    email: 'rafael.delgado@ejemplo.ve',
-    reliabilityScore: 80,
-    completedCount: 2,
-    noShowCount: 0,
-    lateCancelCount: 1,
-  },
-  {
-    fullName: 'Sofía Victoria Castellanos',
-    phone: '+584242650890',
-    email: 'sofia.castellanos@ejemplo.ve',
-    reliabilityScore: 100,
-    completedCount: 3,
-    noShowCount: 0,
-    lateCancelCount: 0,
-  },
-  {
-    fullName: 'Miguel Ángel Zambrano',
-    phone: '+584143770142',
-    email: 'miguel.zambrano@ejemplo.ve',
-    reliabilityScore: 95,
-    completedCount: 4,
-    noShowCount: 0,
-    lateCancelCount: 0,
-  },
-] as const;
+};
 
 const STANDARD_WEEK_BLOCKS = [
   ...[1, 2, 3, 4, 5].flatMap((dayOfWeek) => [
@@ -235,20 +466,21 @@ function slotTimes(
 async function ensureCanonicalUsers(
   tx: Prisma.TransactionClient,
   tenantId: string,
+  preset: DemoLocaleSeedPreset,
   demoPasswordHash: string,
 ): Promise<void> {
   await tx.user.upsert({
-    where: { tenantId_email: { tenantId, email: DEMO_OWNER_EMAIL } },
+    where: { tenantId_email: { tenantId, email: preset.ownerEmail } },
     update: {
-      fullName: 'Dra. Sofía Morales',
+      fullName: preset.ownerName,
       passwordHash: demoPasswordHash,
       role: 'OWNER',
       isActive: true,
     },
     create: {
       tenantId,
-      email: DEMO_OWNER_EMAIL,
-      fullName: 'Dra. Sofía Morales',
+      email: preset.ownerEmail,
+      fullName: preset.ownerName,
       passwordHash: demoPasswordHash,
       role: 'OWNER',
       isActive: true,
@@ -256,17 +488,17 @@ async function ensureCanonicalUsers(
   });
 
   await tx.user.upsert({
-    where: { tenantId_email: { tenantId, email: DEMO_RECEPTION_EMAIL } },
+    where: { tenantId_email: { tenantId, email: preset.receptionEmail } },
     update: {
-      fullName: 'Camila Navarro',
+      fullName: preset.receptionName,
       passwordHash: demoPasswordHash,
       role: 'RECEPTIONIST',
       isActive: true,
     },
     create: {
       tenantId,
-      email: DEMO_RECEPTION_EMAIL,
-      fullName: 'Camila Navarro',
+      email: preset.receptionEmail,
+      fullName: preset.receptionName,
       passwordHash: demoPasswordHash,
       role: 'RECEPTIONIST',
       isActive: true,
@@ -274,7 +506,11 @@ async function ensureCanonicalUsers(
   });
 }
 
-async function wipeTenantData(tx: Prisma.TransactionClient, tenantId: string): Promise<void> {
+async function wipeTenantData(
+  tx: Prisma.TransactionClient,
+  tenantId: string,
+  preset: DemoLocaleSeedPreset,
+): Promise<void> {
   await tx.waitlistOffer.deleteMany({ where: { tenantId } });
   await tx.waitlistEntry.deleteMany({ where: { tenantId } });
   await tx.notificationLog.deleteMany({ where: { tenantId } });
@@ -294,7 +530,7 @@ async function wipeTenantData(tx: Prisma.TransactionClient, tenantId: string): P
   await tx.user.deleteMany({
     where: {
       tenantId,
-      email: { notIn: [DEMO_OWNER_EMAIL, DEMO_RECEPTION_EMAIL] },
+      email: { notIn: [preset.ownerEmail, preset.receptionEmail] },
     },
   });
 }
@@ -324,6 +560,13 @@ async function collectSummaryCounts(
   };
 }
 
+function resolveDemoLocale(tenantSlug: string, explicitLocale?: AppLocale): AppLocale {
+  if (explicitLocale) {
+    return explicitLocale;
+  }
+  return tenantSlug === DEFAULT_EN_DEMO_TENANT_SLUG ? 'en' : 'es';
+}
+
 /**
  * Seeds or atomically resets a demo tenant in a single PostgreSQL transaction.
  * Only records scoped to the resolved tenantId are deleted or recreated.
@@ -333,6 +576,8 @@ export async function seedDemoTenant(
   options: DemoSeedOptions = {},
 ): Promise<DemoSeedResult> {
   const tenantSlug = options.tenantSlug?.trim() || DEFAULT_DEMO_TENANT_SLUG;
+  const locale = resolveDemoLocale(tenantSlug, options.locale);
+  const preset = DEMO_PRESETS[locale];
   const forceReset = options.forceReset ?? false;
   const now = options.now ?? new Date();
   const seedTokenPrefix =
@@ -345,10 +590,11 @@ export async function seedDemoTenant(
       const tenant = await tx.tenant.upsert({
         where: { slug: tenantSlug },
         update: {
-          name: 'Clínica Aura Dental & Estética',
+          name: preset.tenantName,
           industry: 'clinic',
-          timezone: DEMO_TIMEZONE,
+          timezone: preset.timezone,
           currency: 'USD',
+          locale: preset.locale,
           slotGranularityMinutes: 15,
           waitlistOfferTtlMinutes: 15,
           lateCancelHours: 6,
@@ -357,10 +603,11 @@ export async function seedDemoTenant(
         },
         create: {
           slug: tenantSlug,
-          name: 'Clínica Aura Dental & Estética',
+          name: preset.tenantName,
           industry: 'clinic',
-          timezone: DEMO_TIMEZONE,
+          timezone: preset.timezone,
           currency: 'USD',
+          locale: preset.locale,
           slotGranularityMinutes: 15,
           waitlistOfferTtlMinutes: 15,
           lateCancelHours: 6,
@@ -377,44 +624,27 @@ export async function seedDemoTenant(
           },
         });
         if (existingSeedCount > 0) {
-          await ensureCanonicalUsers(tx, tenant.id, demoPasswordHash);
+          await ensureCanonicalUsers(tx, tenant.id, preset, demoPasswordHash);
           return collectSummaryCounts(tx, tenant.id, tenant.slug, false);
         }
       }
 
-      await wipeTenantData(tx, tenant.id);
-      await ensureCanonicalUsers(tx, tenant.id, demoPasswordHash);
+      await wipeTenantData(tx, tenant.id, preset);
+      await ensureCanonicalUsers(tx, tenant.id, preset, demoPasswordHash);
 
-      const sofia = await tx.specialist.create({
-        data: {
-          tenantId: tenant.id,
-          name: 'Dra. Sofía Morales',
-          title: 'Odontología Estética',
-          colorHex: '#1D5BF5',
-          isActive: true,
-        },
+      const [sp0, sp1, sp2] = preset.specialists;
+      const primary = await tx.specialist.create({
+        data: { tenantId: tenant.id, name: sp0.name, title: sp0.title, colorHex: sp0.colorHex, isActive: true },
       });
-      const mateo = await tx.specialist.create({
-        data: {
-          tenantId: tenant.id,
-          name: 'Dr. Mateo Vargas',
-          title: 'Ortodoncia Clínica',
-          colorHex: '#0D8A62',
-          isActive: true,
-        },
+      const secondary = await tx.specialist.create({
+        data: { tenantId: tenant.id, name: sp1.name, title: sp1.title, colorHex: sp1.colorHex, isActive: true },
       });
-      const valeria = await tx.specialist.create({
-        data: {
-          tenantId: tenant.id,
-          name: 'Dra. Valeria Ríos',
-          title: 'Armonización Facial',
-          colorHex: '#E85D1F',
-          isActive: true,
-        },
+      const tertiary = await tx.specialist.create({
+        data: { tenantId: tenant.id, name: sp2.name, title: sp2.title, colorHex: sp2.colorHex, isActive: true },
       });
 
-      const servicesByName = new Map<string, Service>();
-      for (const item of SERVICES_SEED) {
+      const servicesByKey = new Map<DemoServiceSeed['key'], Service>();
+      for (const item of preset.services) {
         const saved = await tx.service.create({
           data: {
             tenantId: tenant.id,
@@ -427,16 +657,16 @@ export async function seedDemoTenant(
             isActive: true,
           },
         });
-        servicesByName.set(item.name, saved);
+        servicesByKey.set(item.key, saved);
       }
 
-      const limpieza = servicesByName.get('Limpieza Dental Profunda');
-      const blanqueamiento = servicesByName.get('Blanqueamiento LED');
-      const ortodoncia = servicesByName.get('Control de Ortodoncia');
-      const diseno = servicesByName.get('Diseño de Sonrisa Valoración');
-      const facial = servicesByName.get('Hidratación Facial Clínica');
+      const cleaning = servicesByKey.get('cleaning');
+      const whitening = servicesByKey.get('whitening');
+      const ortho = servicesByKey.get('ortho');
+      const smile = servicesByKey.get('smile');
+      const facial = servicesByKey.get('facial');
 
-      if (!limpieza || !blanqueamiento || !ortodoncia || !diseno || !facial) {
+      if (!cleaning || !whitening || !ortho || !smile || !facial) {
         throw new Error('Failed to seed demo services');
       }
 
@@ -444,21 +674,21 @@ export async function seedDemoTenant(
         data: [
           {
             tenantId: tenant.id,
-            specialistId: sofia.id,
-            serviceId: limpieza.id,
+            specialistId: primary.id,
+            serviceId: cleaning.id,
             customDurationMinutes: 40,
           },
-          { tenantId: tenant.id, specialistId: sofia.id, serviceId: blanqueamiento.id },
-          { tenantId: tenant.id, specialistId: sofia.id, serviceId: diseno.id },
-          { tenantId: tenant.id, specialistId: mateo.id, serviceId: limpieza.id },
-          { tenantId: tenant.id, specialistId: mateo.id, serviceId: ortodoncia.id },
-          { tenantId: tenant.id, specialistId: valeria.id, serviceId: diseno.id },
-          { tenantId: tenant.id, specialistId: valeria.id, serviceId: facial.id },
+          { tenantId: tenant.id, specialistId: primary.id, serviceId: whitening.id },
+          { tenantId: tenant.id, specialistId: primary.id, serviceId: smile.id },
+          { tenantId: tenant.id, specialistId: secondary.id, serviceId: cleaning.id },
+          { tenantId: tenant.id, specialistId: secondary.id, serviceId: ortho.id },
+          { tenantId: tenant.id, specialistId: tertiary.id, serviceId: smile.id },
+          { tenantId: tenant.id, specialistId: tertiary.id, serviceId: facial.id },
         ],
       });
 
       await tx.workingHour.createMany({
-        data: [sofia, mateo, valeria].flatMap((specialist) =>
+        data: [primary, secondary, tertiary].flatMap((specialist) =>
           STANDARD_WEEK_BLOCKS.map((block) => ({
             tenantId: tenant.id,
             specialistId: specialist.id,
@@ -470,7 +700,7 @@ export async function seedDemoTenant(
       });
 
       const customers: Customer[] = [];
-      for (const item of CUSTOMERS_SEED) {
+      for (const item of preset.customers) {
         const saved = await tx.customer.create({
           data: {
             tenantId: tenant.id,
@@ -494,17 +724,17 @@ export async function seedDemoTenant(
         return customer;
       };
 
-      const todayLocal = DateTime.fromJSDate(now).setZone(DEMO_TIMEZONE).startOf('day');
+      const todayLocal = DateTime.fromJSDate(now).setZone(preset.timezone).startOf('day');
       const pastBusinessDays = getPastBusinessDays(todayLocal, 29);
 
       const specialistCatalog: SeedSpecialistServiceConfig[] = [
-        { specialist: sofia, service: limpieza, durationMinutes: 40, bufferMinutes: 15 },
-        { specialist: sofia, service: blanqueamiento, durationMinutes: 60, bufferMinutes: 15 },
-        { specialist: sofia, service: diseno, durationMinutes: 45, bufferMinutes: 15 },
-        { specialist: mateo, service: ortodoncia, durationMinutes: 30, bufferMinutes: 10 },
-        { specialist: mateo, service: limpieza, durationMinutes: 45, bufferMinutes: 15 },
-        { specialist: valeria, service: facial, durationMinutes: 50, bufferMinutes: 15 },
-        { specialist: valeria, service: diseno, durationMinutes: 45, bufferMinutes: 15 },
+        { specialist: primary, service: cleaning, durationMinutes: 40, bufferMinutes: 15 },
+        { specialist: primary, service: whitening, durationMinutes: 60, bufferMinutes: 15 },
+        { specialist: primary, service: smile, durationMinutes: 45, bufferMinutes: 15 },
+        { specialist: secondary, service: ortho, durationMinutes: 30, bufferMinutes: 10 },
+        { specialist: secondary, service: cleaning, durationMinutes: 45, bufferMinutes: 15 },
+        { specialist: tertiary, service: facial, durationMinutes: 50, bufferMinutes: 15 },
+        { specialist: tertiary, service: smile, durationMinutes: 45, bufferMinutes: 15 },
       ];
 
       const slotAnchors = [
@@ -529,7 +759,7 @@ export async function seedDemoTenant(
             specialistId: null,
             startsAt: trainingDay.set({ hour: 16, minute: 0 }).toJSDate(),
             endsAt: trainingDay.set({ hour: 18, minute: 0 }).toJSDate(),
-            reason: 'Jornada de actualización clínica',
+            reason: preset.trainingReason,
           },
         });
       }
@@ -657,7 +887,7 @@ export async function seedDemoTenant(
             priceCentsSnapshot: config.service.priceCents,
             currency: 'USD',
             publicToken: nextToken('rec-win'),
-            notes: 'Turno recuperado desde lista de espera.',
+            notes: preset.recoveredNote,
           },
         });
 
@@ -743,8 +973,8 @@ export async function seedDemoTenant(
       const upcomingAgenda = [
         {
           day: activeDay,
-          specialist: sofia,
-          service: limpieza,
+          specialist: primary,
+          service: cleaning,
           durationMinutes: 40,
           bufferMinutes: 15,
           hour: 9,
@@ -754,20 +984,20 @@ export async function seedDemoTenant(
         },
         {
           day: activeDay,
-          specialist: sofia,
-          service: blanqueamiento,
+          specialist: primary,
+          service: whitening,
           durationMinutes: 60,
           bufferMinutes: 15,
           hour: 10,
           minute: 30,
           customer: customerAt(3),
           status: 'PENDING' as const,
-          notes: 'Cliente con historial de ausencias tardías.',
+          notes: preset.lateCancelNote,
         },
         {
           day: activeDay,
-          specialist: mateo,
-          service: ortodoncia,
+          specialist: secondary,
+          service: ortho,
           durationMinutes: 30,
           bufferMinutes: 10,
           hour: 10,
@@ -777,7 +1007,7 @@ export async function seedDemoTenant(
         },
         {
           day: activeDay,
-          specialist: valeria,
+          specialist: tertiary,
           service: facial,
           durationMinutes: 50,
           bufferMinutes: 15,
@@ -788,8 +1018,8 @@ export async function seedDemoTenant(
         },
         {
           day: nextBusinessDay,
-          specialist: sofia,
-          service: diseno,
+          specialist: primary,
+          service: smile,
           durationMinutes: 45,
           bufferMinutes: 15,
           hour: 9,
@@ -799,8 +1029,8 @@ export async function seedDemoTenant(
         },
         {
           day: nextBusinessDay,
-          specialist: mateo,
-          service: limpieza,
+          specialist: secondary,
+          service: cleaning,
           durationMinutes: 45,
           bufferMinutes: 15,
           hour: 14,
@@ -810,7 +1040,7 @@ export async function seedDemoTenant(
         },
         {
           day: nextBusinessDay,
-          specialist: valeria,
+          specialist: tertiary,
           service: facial,
           durationMinutes: 50,
           bufferMinutes: 15,
@@ -859,8 +1089,8 @@ export async function seedDemoTenant(
           {
             tenantId: tenant.id,
             customerId: customerAt(7).id,
-            serviceId: limpieza.id,
-            preferredSpecialistId: sofia.id,
+            serviceId: cleaning.id,
+            preferredSpecialistId: primary.id,
             preferredDate: activeDay.toJSDate(),
             windowStartLocal: '09:00',
             windowEndLocal: '13:00',
@@ -870,7 +1100,7 @@ export async function seedDemoTenant(
           {
             tenantId: tenant.id,
             customerId: customerAt(9).id,
-            serviceId: blanqueamiento.id,
+            serviceId: whitening.id,
             preferredSpecialistId: null,
             preferredDate: activeDay.toJSDate(),
             windowStartLocal: '09:00',
@@ -882,7 +1112,7 @@ export async function seedDemoTenant(
             tenantId: tenant.id,
             customerId: customerAt(10).id,
             serviceId: facial.id,
-            preferredSpecialistId: valeria.id,
+            preferredSpecialistId: tertiary.id,
             preferredDate: nextBusinessDay.toJSDate(),
             windowStartLocal: '14:00',
             windowEndLocal: '18:00',
@@ -896,4 +1126,23 @@ export async function seedDemoTenant(
     },
     { timeout: 30_000, maxWait: 10_000 },
   );
+}
+
+export async function seedAllDemoTenants(
+  prisma: PrismaClient,
+  options: { esSlug?: string; enSlug?: string; forceReset?: boolean; now?: Date } = {},
+): Promise<DemoSeedResult[]> {
+  const esResult = await seedDemoTenant(prisma, {
+    tenantSlug: options.esSlug?.trim() || DEFAULT_DEMO_TENANT_SLUG,
+    locale: 'es',
+    forceReset: options.forceReset,
+    now: options.now,
+  });
+  const enResult = await seedDemoTenant(prisma, {
+    tenantSlug: options.enSlug?.trim() || DEFAULT_EN_DEMO_TENANT_SLUG,
+    locale: 'en',
+    forceReset: options.forceReset,
+    now: options.now,
+  });
+  return [esResult, enResult];
 }

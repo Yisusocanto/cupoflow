@@ -7,21 +7,26 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import type { Tenant, User } from '@prisma/client';
-import type {
-  AuthMessageResponse,
-  AuthResponse,
-  AuthTenant,
-  AuthUser,
-  ForgotPasswordInput,
-  LoginInput,
-  RegisterTenantInput,
-  ResetPasswordInput,
+import {
+  resolveAppLocale,
+  type AuthMessageResponse,
+  type AuthResponse,
+  type AuthTenant,
+  type AuthUser,
+  type ForgotPasswordInput,
+  type LoginInput,
+  type RegisterTenantInput,
+  type ResetPasswordInput,
 } from '@cupoflow/shared';
 import { randomBytes } from 'node:crypto';
 import { getPrimaryWebUrl, type EnvConfig } from '../../config/env.schema';
 import { DemoPolicyService } from '../../infrastructure/database/demo-policy.service';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
 import { renderPasswordResetEmail } from '../../infrastructure/notifications/email-templates';
+import {
+  buildLocalizedWebUrl,
+  getPasswordResetMessages,
+} from '../../infrastructure/notifications/i18n/notification-messages';
 import { QueuesService } from '../../infrastructure/queues/queues.service';
 import { isUniqueViolationError } from './prisma-auth.helpers';
 import { hashOpaqueToken, hashPassword, verifyPassword } from './password-hasher';
@@ -65,6 +70,7 @@ export class AuthService {
             slug: input.tenantSlug,
             timezone: input.timezone,
             industry: input.industry,
+            locale: input.locale,
           },
         });
 
@@ -208,7 +214,7 @@ export class AuthService {
   }
 
   async forgotPassword(input: ForgotPasswordInput): Promise<AuthMessageResponse> {
-    const demoSlug = this.demoPolicy.getDemoTenantSlug();
+    const demoSlugs = this.demoPolicy.getDemoTenantSlugs();
     if (input.tenantSlug && this.demoPolicy.isDemoSlug(input.tenantSlug)) {
       return { message: FORGOT_PASSWORD_NEUTRAL_MESSAGE };
     }
@@ -219,11 +225,11 @@ export class AuthService {
         isActive: true,
         tenant: {
           isActive: true,
-          slug: input.tenantSlug ? input.tenantSlug : { not: demoSlug },
+          slug: input.tenantSlug ? input.tenantSlug : { notIn: demoSlugs },
         },
       },
       include: {
-        tenant: { select: { id: true, name: true, slug: true } },
+        tenant: { select: { id: true, name: true, slug: true, locale: true } },
       },
     });
 
@@ -260,18 +266,17 @@ export class AuthService {
         });
       });
 
-      const resetUrl = `${webUrl}/reset-password/${rawToken}`;
-      const textBody = [
-        `Hola ${user.fullName},`,
-        '',
-        `Recibimos una solicitud para restablecer tu contraseña en ${user.tenant.name} (CupoFlow).`,
-        `Abre el siguiente enlace para crear una nueva contraseña (válido por ${ttlMinutes} minutos):`,
+      const locale = resolveAppLocale(user.tenant.locale);
+      const resetUrl = buildLocalizedWebUrl(webUrl, locale, `/reset-password/${rawToken}`);
+      const msg = getPasswordResetMessages(locale, {
+        fullName: user.fullName,
+        tenantName: user.tenant.name,
         resetUrl,
-        '',
-        'Si no realizaste esta solicitud, puedes ignorar este correo.',
-      ].join('\n');
+        ttlMinutes,
+      });
 
       const htmlBody = renderPasswordResetEmail({
+        locale,
         fullName: user.fullName,
         tenantName: user.tenant.name,
         resetUrl,
@@ -284,8 +289,8 @@ export class AuthService {
         recipient: user.email,
         template: 'PASSWORD_RESET',
         idempotencyKey: `password-reset:${record.id}`,
-        subject: `Restablece tu contraseña en ${user.tenant.name}`,
-        textBody,
+        subject: msg.subject,
+        textBody: msg.textBody,
         htmlBody,
         payload: { userId: user.id, tenantSlug: user.tenant.slug, expiresAt: expiresAt.toISOString() },
       });
@@ -484,6 +489,7 @@ export class AuthService {
       industry: tenant.industry,
       timezone: tenant.timezone,
       currency: tenant.currency,
+      locale: resolveAppLocale(tenant.locale),
     };
   }
 }

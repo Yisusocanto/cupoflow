@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
 import {
   ArrowRight,
   BellRing,
@@ -12,8 +11,10 @@ import {
   Play,
   Sparkles,
 } from 'lucide-react';
+import { useLocale, useTranslations } from 'next-intl';
 import { HeroLogoReveal } from '@/components/ui/brand-mark';
 import { HalftoneCanvas } from '@/components/ui/halftone-canvas';
+import { Link } from '@/i18n/navigation';
 
 interface SimBlock {
   id: string;
@@ -35,10 +36,10 @@ const TOTAL_MINUTES = (END_HOUR - START_HOUR) * 60;
 const HOUR_MARKS = [9, 10, 11, 12, 13, 14, 15, 16, 17, 18];
 
 const HERO_ACTS = [
-  { id: 0, code: '01', label: 'Agenda del día' },
-  { id: 1, code: '02', label: 'Cancelación' },
-  { id: 2, code: '03', label: 'Invitación 15m' },
-  { id: 3, code: '04', label: 'Cupo recuperado' },
+  { id: 0, code: '01' },
+  { id: 1, code: '02' },
+  { id: 2, code: '03' },
+  { id: 3, code: '04' },
 ] as const;
 
 function formatMinutesLabel(totalMinutes: number): string {
@@ -48,6 +49,8 @@ function formatMinutesLabel(totalMinutes: number): string {
 }
 
 export function HeroStage() {
+  const locale = useLocale();
+  const t = useTranslations('landing.hero');
   const [activeAct, setActiveAct] = useState<number>(2);
   const [cursorMinute, setCursorMinute] = useState<number>(15 * 60 + 30);
   const [playingDay, setPlayingDay] = useState(false);
@@ -64,8 +67,17 @@ export function HeroStage() {
     return () => window.clearInterval(interval);
   }, [playingDay]);
 
+  const cleaningPrice = locale === 'en' ? 110 : 65;
+
   const blocks = useMemo<SimBlock[]>(() => {
-    const sofiaAfternoonKind: SimBlock['kind'] =
+    const sp1Name = t('demoClinic.sp1Name');
+    const sp1Spec = t('demoClinic.sp1Spec');
+    const sp2Name = t('demoClinic.sp2Name');
+    const sp2Spec = t('demoClinic.sp2Spec');
+    const sp3Name = t('demoClinic.sp3Name');
+    const sp3Spec = t('demoClinic.sp3Spec');
+
+    const sp1AfternoonKind: SimBlock['kind'] =
       activeAct === 0
         ? 'normal'
         : activeAct === 1
@@ -74,120 +86,126 @@ export function HeroStage() {
             ? 'hold'
             : 'recovered';
 
-    const sofiaAfternoonPatient =
+    const sp1AfternoonPatient =
       activeAct === 0
-        ? 'Luis H.'
+        ? locale === 'en'
+          ? 'Lucas P.'
+          : 'Luis H.'
         : activeAct === 1
-          ? 'Libre'
+          ? t('patientFree')
           : activeAct === 2
-            ? 'En espera'
-            : 'Mariana M.';
+            ? t('patientHold')
+            : locale === 'en'
+              ? 'Emma H.'
+              : 'Mariana M.';
 
     return [
       {
-        id: 'sofia-am',
-        specialist: 'Dra. Sofía Morales',
-        specialty: 'Odontología Estética',
+        id: 'sp1-am',
+        specialist: sp1Name,
+        specialty: sp1Spec,
         color: '#1D5BF5',
-        patient: 'Carlos B.',
-        service: 'Blanqueamiento LED',
+        patient: locale === 'en' ? 'Liam A.' : 'Carlos B.',
+        service: t('demoClinic.svcWhitening'),
         startMin: 9 * 60 + 15,
         endMin: 10 * 60 + 15,
         blockedEndMin: 10 * 60 + 30,
-        priceUsd: 180,
+        priceUsd: locale === 'en' ? 240 : 180,
         kind: 'normal',
       },
       {
-        id: 'sofia-pm',
-        specialist: 'Dra. Sofía Morales',
-        specialty: 'Odontología Estética',
+        id: 'sp1-pm',
+        specialist: sp1Name,
+        specialty: sp1Spec,
         color: '#1D5BF5',
-        patient: sofiaAfternoonPatient,
-        service: 'Limpieza Dental',
+        patient: sp1AfternoonPatient,
+        service: t('demoClinic.svcCleaning'),
         startMin: 16 * 60,
         endMin: 16 * 60 + 45,
         blockedEndMin: 17 * 60,
-        priceUsd: 65,
-        kind: sofiaAfternoonKind,
+        priceUsd: cleaningPrice,
+        kind: sp1AfternoonKind,
       },
       {
-        id: 'mateo-am',
-        specialist: 'Dr. Mateo Vargas',
-        specialty: 'Ortodoncia Clínica',
+        id: 'sp2-am',
+        specialist: sp2Name,
+        specialty: sp2Spec,
         color: '#0D8A62',
-        patient: 'Valeria Q.',
-        service: 'Control Ortodoncia',
+        patient: locale === 'en' ? 'Olivia C.' : 'Valeria Q.',
+        service: t('demoClinic.svcOrtho'),
         startMin: 10 * 60,
         endMin: 10 * 60 + 45,
         blockedEndMin: 11 * 60,
-        priceUsd: 50,
+        priceUsd: locale === 'en' ? 75 : 50,
         kind: 'normal',
       },
       {
-        id: 'mateo-pm',
-        specialist: 'Dr. Mateo Vargas',
-        specialty: 'Ortodoncia Clínica',
+        id: 'sp2-pm',
+        specialist: sp2Name,
+        specialty: sp2Spec,
         color: '#0D8A62',
-        patient: 'Daniela L.',
-        service: 'Limpieza Dental',
+        patient: locale === 'en' ? 'Sophia T.' : 'Daniela L.',
+        service: t('demoClinic.svcCleaning'),
         startMin: 14 * 60 + 30,
         endMin: 15 * 60 + 15,
         blockedEndMin: 15 * 60 + 30,
-        priceUsd: 65,
+        priceUsd: cleaningPrice,
         kind: 'normal',
       },
       {
-        id: 'valeria-am',
-        specialist: 'Dra. Valeria Ríos',
-        specialty: 'Estética Facial',
+        id: 'sp3-am',
+        specialist: sp3Name,
+        specialty: sp3Spec,
         color: '#E85D1F',
-        patient: 'Isabella S.',
-        service: 'Diseño de Sonrisa',
+        patient: locale === 'en' ? 'Chloe M.' : 'Isabella S.',
+        service: t('demoClinic.svcSmile'),
         startMin: 11 * 60 + 15,
         endMin: 12 * 60,
         blockedEndMin: 12 * 60 + 15,
-        priceUsd: 90,
+        priceUsd: locale === 'en' ? 120 : 90,
         kind: 'normal',
       },
       {
-        id: 'valeria-pm',
-        specialist: 'Dra. Valeria Ríos',
-        specialty: 'Estética Facial',
+        id: 'sp3-pm',
+        specialist: sp3Name,
+        specialty: sp3Spec,
         color: '#E85D1F',
-        patient: 'Camila P.',
-        service: 'Hidratación Facial',
+        patient: locale === 'en' ? 'Ava R.' : 'Camila P.',
+        service: t('demoClinic.svcFacial'),
         startMin: 14 * 60 + 45,
         endMin: 15 * 60 + 35,
         blockedEndMin: 15 * 60 + 50,
-        priceUsd: 120,
+        priceUsd: locale === 'en' ? 160 : 120,
         kind: 'normal',
       },
     ];
-  }, [activeAct]);
+  }, [activeAct, cleaningPrice, locale, t]);
 
-  const rows = useMemo(
-    () => [
+  const rows = useMemo(() => {
+    const sp1Name = t('demoClinic.sp1Name');
+    const sp2Name = t('demoClinic.sp2Name');
+    const sp3Name = t('demoClinic.sp3Name');
+    return [
       {
-        name: 'Dra. Sofía Morales',
-        specialty: 'Odontología Estética',
+        name: sp1Name,
+        specialty: t('demoClinic.sp1Spec'),
         color: '#1D5BF5',
-        items: blocks.filter((b) => b.specialist === 'Dra. Sofía Morales'),
+        items: blocks.filter((b) => b.specialist === sp1Name),
       },
       {
-        name: 'Dr. Mateo Vargas',
-        specialty: 'Ortodoncia Clínica',
+        name: sp2Name,
+        specialty: t('demoClinic.sp2Spec'),
         color: '#0D8A62',
-        items: blocks.filter((b) => b.specialist === 'Dr. Mateo Vargas'),
+        items: blocks.filter((b) => b.specialist === sp2Name),
       },
       {
-        name: 'Dra. Valeria Ríos',
-        specialty: 'Estética Facial',
+        name: sp3Name,
+        specialty: t('demoClinic.sp3Spec'),
         color: '#E85D1F',
-        items: blocks.filter((b) => b.specialist === 'Dra. Valeria Ríos'),
+        items: blocks.filter((b) => b.specialist === sp3Name),
       },
-    ],
-    [blocks],
-  );
+    ];
+  }, [blocks, t]);
 
   const cursorPercent = ((cursorMinute - START_HOUR * 60) / TOTAL_MINUTES) * 100;
 
@@ -209,7 +227,7 @@ export function HeroStage() {
     return acc + block.priceUsd;
   }, 0);
 
-  const recoveredUsd = activeAct === 3 ? 65 : 0;
+  const recoveredUsd = activeAct === 3 ? cleaningPrice : 0;
 
   return (
     <section className="relative overflow-x-clip pt-28 pb-16 sm:pt-36 sm:pb-24">
@@ -237,41 +255,39 @@ export function HeroStage() {
             <div className="flex flex-wrap items-center gap-3">
               <span className="inline-flex items-center gap-2 rounded-full border border-[var(--cf-emerald)]/35 bg-[var(--cf-emerald-soft)] px-3 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-[var(--cf-emerald)]">
                 <span className="h-1.5 w-1.5 rounded-full bg-[var(--cf-emerald)]" />
-                Beta Pública · Acceso Anticipado
+                {t('betaBadge')}
               </span>
             </div>
             <button
               type="button"
               onClick={() => setLogoReplayKey((prev) => prev + 1)}
-              aria-label="CupoFlow — reproducir animación del logo"
+              aria-label={t('logoAria')}
               className="group inline-flex rounded-2xl p-1 -m-1 transition focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--cf-accent)]"
             >
               <HeroLogoReveal key={logoReplayKey} />
             </button>
             <h1 className="break-words font-display text-[clamp(2rem,7vw,4.65rem)] leading-[0.98] font-semibold tracking-[-0.042em] text-balance text-[var(--cf-ink)]">
-              Llena tu agenda automáticamente cuando un cliente cancela.
+              {t('headline')}
             </h1>
           </div>
 
           <div className="min-w-0 space-y-5">
             <p className="max-w-md text-base leading-relaxed text-[var(--cf-ink-2)] text-pretty">
-              Gestiona reservas online 24/7, organiza a tus especialistas con tiempos de
-              preparación entre citas y recupera cancelaciones de última hora en 15 minutos sin
-              hacer llamadas.
+              {t('subheadline')}
             </p>
 
             <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--cf-ink-2)]">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--cf-border)] bg-[var(--cf-surface)] px-3 py-1 shadow-[var(--cf-shadow-rest)]">
                 <CalendarCheck2 className="h-3.5 w-3.5 text-[var(--cf-accent)]" />
-                Reservas online 24/7
+                {t('pillBooking')}
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--cf-border)] bg-[var(--cf-surface)] px-3 py-1 shadow-[var(--cf-shadow-rest)]">
                 <Clock className="h-3.5 w-3.5 text-[var(--cf-solar)]" />
-                Relleno en 15 min
+                {t('pillRecovery')}
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--cf-border)] bg-[var(--cf-surface)] px-3 py-1 shadow-[var(--cf-shadow-rest)]">
                 <BellRing className="h-3.5 w-3.5 text-[var(--cf-emerald)]" />
-                Anti-ausencias
+                {t('pillAntiNoShow')}
               </span>
             </div>
 
@@ -280,21 +296,21 @@ export function HeroStage() {
                 href="/register"
                 className="inline-flex h-11 items-center gap-2 rounded-full bg-[var(--cf-accent)] px-5 text-sm font-medium text-[var(--cf-accent-ink)] shadow-[var(--cf-shadow-rest)] transition hover:brightness-110 active:scale-[0.98]"
               >
-                <span>Crear cuenta gratis</span>
+                <span>{t('ctaRegister')}</span>
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
                 href="/demo"
                 className="inline-flex h-11 items-center gap-2 rounded-full border border-[var(--cf-border-strong)] bg-[var(--cf-surface)] px-5 text-sm font-medium text-[var(--cf-ink)] shadow-[var(--cf-shadow-rest)] transition hover:bg-[var(--cf-surface-2)] active:scale-[0.98]"
               >
-                <span>Ver demo interactivo</span>
+                <span>{t('ctaDemo')}</span>
               </Link>
               <button
                 type="button"
                 onClick={() => setCanvasPaused((prev) => !prev)}
                 className="inline-flex h-9 items-center rounded-full border border-[var(--cf-border)] bg-[var(--cf-surface)]/80 px-3 font-mono text-[11px] text-[var(--cf-ink-3)] transition hover:text-[var(--cf-ink)]"
               >
-                {canvasPaused ? 'Reanudar fondo' : 'Pausar fondo'}
+                {canvasPaused ? t('resumeCanvas') : t('pauseCanvas')}
               </button>
             </div>
           </div>
@@ -305,14 +321,14 @@ export function HeroStage() {
             <div className="flex items-center gap-2">
               <Sparkles className="h-4 w-4 text-[var(--cf-accent)]" />
               <span className="font-mono text-xs font-medium tracking-[0.04em] text-[var(--cf-ink)]">
-                CLÍNICA AURA · ASÍ SE VE UN DÍA DE OPERACIÓN EN CUPOFLOW
+                {t('boardTitle')}
               </span>
             </div>
 
             <div
               className="flex flex-wrap items-center gap-1.5"
               role="tablist"
-              aria-label="Etapas del turno recuperado"
+              aria-label={t('actsAria')}
             >
               {HERO_ACTS.map((act) => {
                 const isSelected = activeAct === act.id;
@@ -333,7 +349,7 @@ export function HeroStage() {
                     }`}
                   >
                     <span className="opacity-65">{act.code}</span>
-                    <span>{act.label}</span>
+                    <span>{t(`acts.${act.id}`)}</span>
                   </button>
                 );
               })}
@@ -344,7 +360,7 @@ export function HeroStage() {
             <div className="min-w-[680px]">
               <div className="relative mb-2 grid grid-cols-[185px_minmax(0,1fr)] items-center">
                 <span className="font-mono text-[11px] uppercase tracking-wider text-[var(--cf-ink-3)]">
-                  Especialista
+                  {t('specialistHeader')}
                 </span>
                 <div className="relative h-5">
                   {HOUR_MARKS.map((hour, idx) => {
@@ -449,7 +465,7 @@ export function HeroStage() {
                             <div
                               style={{ width: `${100 - servicePctOfBlock}%` }}
                               className="cf-buffer-hatch h-full border-l border-dashed border-[var(--cf-border-strong)]"
-                              title="Tiempo de preparación entre citas"
+                              title={t('bufferTitle')}
                             />
                           </div>
                         );
@@ -475,7 +491,7 @@ export function HeroStage() {
               >
                 <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--cf-ink)] px-3 py-1 font-mono text-[10px] font-medium tracking-[0.06em] uppercase text-[var(--cf-surface)] shadow-[var(--cf-shadow-rest)]">
                   <MoveHorizontal className="h-3 w-3 shrink-0" />
-                  Arrastra la hora · {formatMinutesLabel(cursorMinute)}
+                  {t('dragTimeLabel', { time: formatMinutesLabel(cursorMinute) })}
                 </span>
               </div>
 
@@ -498,7 +514,7 @@ export function HeroStage() {
 
                 <input
                   type="range"
-                  aria-label="Seleccionar hora en la regla del día"
+                  aria-label={t('sliderAria')}
                   min={START_HOUR * 60}
                   max={END_HOUR * 60}
                   step={15}
@@ -521,7 +537,7 @@ export function HeroStage() {
             <div className="mt-4 grid gap-3 border-t border-[var(--cf-border)] pt-4 sm:grid-cols-4">
               <div className="flex items-center justify-between sm:block">
                 <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--cf-ink-3)]">
-                  Hora seleccionada
+                  {t('selectedTime')}
                 </p>
                 <div className="mt-1 flex items-center gap-2">
                   <span className="font-display text-lg font-semibold tabular-nums text-[var(--cf-ink)]">
@@ -533,26 +549,26 @@ export function HeroStage() {
                     className="inline-flex items-center gap-1 rounded-full border border-[var(--cf-border)] bg-[var(--cf-surface)] px-2.5 py-1 font-mono text-[10px] font-medium text-[var(--cf-ink-2)] transition hover:text-[var(--cf-ink)]"
                   >
                     {playingDay ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
-                    <span>{playingDay ? 'Pausar' : 'Reproducir día'}</span>
+                    <span>{playingDay ? t('pauseDay') : t('playDay')}</span>
                   </button>
                 </div>
               </div>
 
               <div className="flex items-center justify-between sm:block">
                 <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--cf-ink-3)]">
-                  Especialistas en consulta
+                  {t('specialistsBusy')}
                 </p>
                 <p className="mt-1 font-display text-lg font-semibold tabular-nums text-[var(--cf-ink)]">
                   {activeAtCursor.length}/3{' '}
                   <span className="font-mono text-[11px] font-normal text-[var(--cf-ink-2)]">
-                    {isInBufferAtCursor ? '· en preparación' : ''}
+                    {isInBufferAtCursor ? t('inPrepSuffix') : ''}
                   </span>
                 </p>
               </div>
 
               <div className="flex items-center justify-between sm:block">
                 <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--cf-ink-3)]">
-                  Facturación del día
+                  {t('dayRevenue')}
                 </p>
                 <p className="mt-1 font-display text-lg font-semibold tabular-nums text-[var(--cf-ink)]">
                   ${totalRevenueUsd} USD
@@ -561,7 +577,7 @@ export function HeroStage() {
 
               <div className="flex items-center justify-between sm:block">
                 <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--cf-ink-3)]">
-                  Ingresos rescatados
+                  {t('recoveredRevenue')}
                 </p>
                 <p
                   className={`mt-1 font-display text-lg font-semibold tabular-nums ${
@@ -571,10 +587,10 @@ export function HeroStage() {
                   {recoveredUsd > 0
                     ? `+$${recoveredUsd} USD`
                     : activeAct === 1
-                      ? 'Hueco de $65 abierto'
+                      ? t('openGap')
                       : activeAct === 2
-                        ? 'Invitación 15m ($65)'
-                        : 'Agenda cubierta'}
+                        ? t('inviteActive')
+                        : t('scheduleCovered')}
                 </p>
               </div>
             </div>

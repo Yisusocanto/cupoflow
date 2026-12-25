@@ -11,9 +11,11 @@ The core domain is industry-agnostic (`Tenants`, `Specialists`, `Services`, `Wor
 cupoflow/
 ├── apps/
 │   ├── api/            NestJS modular monolith (REST API + workers)
-│   └── web/            Next.js App Router (public booking + operations dashboard)
+│   └── web/            Next.js 16 App Router (next-intl EN/ES + dashboard)
 ├── packages/
-│   └── shared/         Zod schemas, domain enums, state transitions, shared helpers
+│   └── shared/         Zod schemas, domain enums, locale contracts, state transitions, shared helpers
+├── scripts/
+│   └── check-i18n.mjs  EN/ES translation key and placeholder parity validator
 └── docs/
     └── ARCHITECTURE.md Technical architecture and design decisions
 ```
@@ -25,13 +27,15 @@ cupoflow/
 - **Layered Separation Inside Complex Domains:** For core domains (`availability`, `appointments`, `waitlist`), separate pure domain logic (`domain/`), orchestration/use cases (`application/`), persistence/queue adapters (`infrastructure/`), and HTTP/DTO boundaries (`presentation/`).
 - **Ports & Adapters for External Systems:** External integrations (`NotificationProvider`, queues, email/Telegram transport) must sit behind explicit interfaces/tokens so providers can be swapped without touching domain logic. Avoid unnecessary abstractions or repository wrappers around simple CRUD queries.
 - **Global Cross-Cutting Infrastructure:** `DatabaseModule` (Prisma) and `RedisModule` live under `src/infrastructure/` and inject cleanly into feature modules.
+- **Localized Notifications:** Outbound emails, reminders, waitlist offers, password resets, and Telegram bot replies must respect `tenants.locale` via `src/infrastructure/notifications/i18n/notification-messages.ts`.
 - **API Conventions:** Global prefix `/api/v1`, explicit HTTP status codes, validated configuration via Zod at startup, and database constraint errors mapped cleanly to domain HTTP responses (`23P01` exclusion violation -> `409 Conflict`).
 
 ### Shared Contracts (`packages/shared`)
 - Define domain enums, state transition rules, and request/response Zod schemas once in `@cupoflow/shared` and consume them from both `apps/api` and `apps/web`.
 
 ### Frontend (`apps/web`)
-- Use Next.js App Router with Server Components by default and Client Components only where interactivity is required.
+- Use Next.js 16 App Router with Server Components by default, Client Components only where interactivity is required, and `src/proxy.ts` for `next-intl` routing (`en` default at `/`, `es` at `/es`).
+- Keep all UI strings in paired JSON files under `apps/web/messages/{en,es}/`, import navigation primitives (`Link`, `useRouter`, `usePathname`, `redirect`) from `@/i18n/navigation`, and verify parity with `pnpm i18n:check`.
 - Keep API access centralized in `src/lib/` and validate responses against `@cupoflow/shared` schemas.
 
 ## Database, Time & Concurrency Rules

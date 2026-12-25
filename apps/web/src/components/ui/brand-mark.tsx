@@ -1,3 +1,5 @@
+import { useTranslations } from 'next-intl';
+
 interface BrandMarkProps {
   compact?: boolean;
   subtitle?: string;
@@ -47,6 +49,7 @@ export function BrandMark({ compact = false, subtitle }: BrandMarkProps) {
 }
 
 export function HeroLogoReveal() {
+  const t = useTranslations('common.brand');
   return (
     <span className="inline-flex min-w-0 max-w-full items-center gap-3.5 text-left">
       <span
@@ -81,7 +84,7 @@ export function HeroLogoReveal() {
             Cupo<span className="text-[var(--cf-accent)]">Flow</span>
           </span>
           <span className="mt-1 block font-mono text-[10px] tracking-[0.08em] uppercase text-[var(--cf-ink-3)]">
-            Agenda inteligente y lista de espera
+            {t('subtitle')}
           </span>
         </span>
       </span>

@@ -1,12 +1,14 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { ArrowRight, Check, Link2, TrendingUp } from 'lucide-react';
+import { useLocale, useTranslations } from 'next-intl';
+import type { AppLocale } from '@cupoflow/shared';
+import { Link } from '@/i18n/navigation';
 import {
-  CALCULATOR_PRESETS,
   getCalculatorPresetById,
+  getCalculatorPresets,
   type CalculatorPreset,
 } from '@/lib/seo-pages';
 
@@ -30,18 +32,34 @@ function clampParam(raw: string | null, min: number, max: number, fallback: numb
 }
 
 export function ShareableCalculator() {
+  const locale = useLocale() as AppLocale;
+  const t = useTranslations('seo.calculator');
   const searchParams = useSearchParams();
-  const initialPreset = getCalculatorPresetById(searchParams.get('rubro'));
+  const presets = getCalculatorPresets(locale);
+  const initialPreset = getCalculatorPresetById(
+    locale,
+    searchParams.get('preset') ?? searchParams.get('rubro'),
+  );
 
   const [activePresetId, setActivePresetId] = useState<CalculatorPreset['id']>(initialPreset.id);
   const [avgTicketUsd, setAvgTicketUsd] = useState(() =>
     clampParam(searchParams.get('ticket'), 20, 250, initialPreset.avgTicketUsd),
   );
   const [weeklyCancels, setWeeklyCancels] = useState(() =>
-    clampParam(searchParams.get('cancelaciones'), 1, 25, initialPreset.weeklyCancels),
+    clampParam(
+      searchParams.get('cancels') ?? searchParams.get('cancelaciones'),
+      1,
+      25,
+      initialPreset.weeklyCancels,
+    ),
   );
   const [recoveryRatePct, setRecoveryRatePct] = useState(() =>
-    clampParam(searchParams.get('recuperacion'), 50, 85, initialPreset.recoveryRatePct),
+    clampParam(
+      searchParams.get('rate') ?? searchParams.get('recuperacion'),
+      50,
+      85,
+      initialPreset.recoveryRatePct,
+    ),
   );
   const [copied, setCopied] = useState(false);
 
@@ -61,12 +79,14 @@ export function ShareableCalculator() {
 
   const handleCopyShareLink = async () => {
     const params = new URLSearchParams({
-      rubro: activePresetId,
+      preset: activePresetId,
       ticket: String(avgTicketUsd),
-      cancelaciones: String(weeklyCancels),
-      recuperacion: String(recoveryRatePct),
+      cancels: String(weeklyCancels),
+      rate: String(recoveryRatePct),
     });
-    const shareUrl = `${window.location.origin}/calculadora-cancelaciones?${params.toString()}`;
+    const basePath =
+      locale === 'es' ? '/es/calculadora-cancelaciones' : '/cancellation-calculator';
+    const shareUrl = `${window.location.origin}${basePath}?${params.toString()}`;
 
     try {
       await navigator.clipboard.writeText(shareUrl);
@@ -81,8 +101,8 @@ export function ShareableCalculator() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Valores sugeridos por sector">
-        {CALCULATOR_PRESETS.map((preset) => {
+      <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t('presetsAria')}>
+        {presets.map((preset) => {
           const isActive = activePresetId === preset.id;
           return (
             <button
@@ -107,7 +127,7 @@ export function ShareableCalculator() {
             <div>
               <div className="flex items-center justify-between text-sm">
                 <label htmlFor="share-calc-ticket" className="font-medium text-[var(--cf-ink)]">
-                  Valor promedio por cita
+                  {t('ticketLabel')}
                 </label>
                 <span className="font-mono font-semibold tabular-nums text-[var(--cf-ink)]">
                   ${avgTicketUsd} USD
@@ -135,10 +155,10 @@ export function ShareableCalculator() {
             <div>
               <div className="flex items-center justify-between text-sm">
                 <label htmlFor="share-calc-cancels" className="font-medium text-[var(--cf-ink)]">
-                  Cancelaciones o ausencias por semana
+                  {t('cancelsLabel')}
                 </label>
                 <span className="font-mono font-semibold tabular-nums text-[var(--cf-ink)]">
-                  {weeklyCancels} citas / semana
+                  {t('cancelsValue', { count: weeklyCancels })}
                 </span>
               </div>
               <input
@@ -155,15 +175,15 @@ export function ShareableCalculator() {
                 className="mt-2.5 w-full cursor-pointer"
               />
               <div className="mt-1 flex justify-between font-mono text-[10px] text-[var(--cf-ink-3)]">
-                <span>1 / sem</span>
-                <span>25 / sem</span>
+                <span>{t('cancelsMin')}</span>
+                <span>{t('cancelsMax')}</span>
               </div>
             </div>
 
             <div>
               <div className="flex items-center justify-between text-sm">
                 <label htmlFor="share-calc-rate" className="font-medium text-[var(--cf-ink)]">
-                  Cupos que cubre la lista de espera
+                  {t('rateLabel')}
                 </label>
                 <span className="font-mono font-semibold tabular-nums text-[var(--cf-emerald)]">
                   {recoveryRatePct}%
@@ -183,22 +203,24 @@ export function ShareableCalculator() {
                 className="mt-2.5 w-full cursor-pointer"
               />
               <div className="mt-1 flex justify-between font-mono text-[10px] text-[var(--cf-ink-3)]">
-                <span>50% conservador</span>
-                <span>85% alta demanda</span>
+                <span>{t('rateMin')}</span>
+                <span>{t('rateMax')}</span>
               </div>
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--cf-border)] bg-[var(--cf-surface-2)]/80 p-4">
-              <p className="text-xs leading-relaxed text-[var(--cf-ink-2)]">
-                Comparte esta simulación exacta con tu socio o administrador mediante enlace directo.
-              </p>
+              <p className="text-xs leading-relaxed text-[var(--cf-ink-2)]">{t('shareHint')}</p>
               <button
                 type="button"
                 onClick={() => void handleCopyShareLink()}
                 className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--cf-border-strong)] bg-[var(--cf-surface)] px-3.5 py-2 font-mono text-[11px] font-medium text-[var(--cf-ink)] transition hover:border-[var(--cf-accent)] hover:text-[var(--cf-accent)]"
               >
-                {copied ? <Check className="h-3.5 w-3.5 text-[var(--cf-emerald)]" /> : <Link2 className="h-3.5 w-3.5" />}
-                <span>{copied ? 'Enlace copiado' : 'Copiar enlace de este cálculo'}</span>
+                {copied ? (
+                  <Check className="h-3.5 w-3.5 text-[var(--cf-emerald)]" />
+                ) : (
+                  <Link2 className="h-3.5 w-3.5" />
+                )}
+                <span>{copied ? t('linkCopied') : t('copyLink')}</span>
               </button>
             </div>
           </div>
@@ -208,7 +230,7 @@ export function ShareableCalculator() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--cf-ink-3)]">
-                    En riesgo / mes
+                    {t('atRiskMonth')}
                   </p>
                   <p className="mt-1 font-display text-2xl font-semibold text-[var(--cf-solar)] tabular-nums">
                     {formatUsd(monthlyAtRisk)}
@@ -216,7 +238,7 @@ export function ShareableCalculator() {
                 </div>
                 <div>
                   <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--cf-ink-3)]">
-                    En riesgo / año
+                    {t('atRiskYear')}
                   </p>
                   <p className="mt-1 font-display text-2xl font-semibold text-[var(--cf-ink-2)] tabular-nums">
                     {formatUsd(yearlyAtRisk)}
@@ -227,14 +249,14 @@ export function ShareableCalculator() {
               <div className="rounded-2xl border border-[var(--cf-emerald)]/35 bg-[var(--cf-emerald-soft)] p-5">
                 <div className="flex items-center justify-between">
                   <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--cf-emerald)]">
-                    Recuperación estimada mensual
+                    {t('recoveredMonth')}
                   </span>
                   <TrendingUp className="h-4 w-4 text-[var(--cf-emerald)]" />
                 </div>
                 <p className="mt-2 font-display text-[clamp(2.2rem,4vw,3.3rem)] leading-none font-bold tracking-tight text-[var(--cf-ink)] tabular-nums">
                   +{formatUsd(monthlyRecovered)}
                   <span className="ml-1.5 font-mono text-sm font-medium text-[var(--cf-ink-2)]">
-                    USD / mes
+                    {t('perMonth')}
                   </span>
                 </p>
               </div>
@@ -242,7 +264,7 @@ export function ShareableCalculator() {
               <div className="grid grid-cols-2 gap-3">
                 <div className="rounded-xl border border-[var(--cf-border)] bg-[var(--cf-surface)] p-4">
                   <p className="font-mono text-[10px] uppercase text-[var(--cf-ink-3)]">
-                    Proyección anual
+                    {t('yearlyProjection')}
                   </p>
                   <p className="mt-1 font-display text-xl font-semibold tabular-nums text-[var(--cf-ink)]">
                     +{formatUsd(yearlyRecovered)}
@@ -250,10 +272,10 @@ export function ShareableCalculator() {
                 </div>
                 <div className="rounded-xl border border-[var(--cf-border)] bg-[var(--cf-surface)] p-4">
                   <p className="font-mono text-[10px] uppercase text-[var(--cf-ink-3)]">
-                    Citas rescatadas / mes
+                    {t('rescuedMonth')}
                   </p>
                   <p className="mt-1 font-display text-xl font-semibold tabular-nums text-[var(--cf-ink)]">
-                    ~{recoveredHoursMonth} turnos
+                    {t('rescuedValue', { count: recoveredHoursMonth })}
                   </p>
                 </div>
               </div>
@@ -264,14 +286,14 @@ export function ShareableCalculator() {
                 href="/register"
                 className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-[var(--cf-accent)] px-5 py-3 text-sm font-medium text-[var(--cf-accent-ink)] shadow-[var(--cf-shadow-rest)] transition hover:brightness-110"
               >
-                <span>Empezar gratis</span>
+                <span>{t('startFree')}</span>
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
                 href="/demo"
                 className="inline-flex items-center justify-center rounded-full border border-[var(--cf-border-strong)] bg-[var(--cf-surface)] px-5 py-3 text-sm font-medium text-[var(--cf-ink)] transition hover:bg-[var(--cf-surface-2)]"
               >
-                Ver demo
+                {t('viewDemo')}
               </Link>
             </div>
           </div>

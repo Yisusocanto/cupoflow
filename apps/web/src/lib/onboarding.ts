@@ -1,4 +1,13 @@
+export const DEMO_TENANT_SLUGS = ['clinica-aura', 'aura-dental-clinic'] as const;
 export const DEMO_TENANT_SLUG = 'clinica-aura';
+
+export function isDemoTenantSlug(slug: string | undefined): boolean {
+  if (!slug) {
+    return false;
+  }
+  const normalized = slug.trim().toLowerCase();
+  return (DEMO_TENANT_SLUGS as readonly string[]).includes(normalized);
+}
 
 const JUST_REGISTERED_KEY = 'cupoflow:onboarding:just-registered';
 const TOUR_DONE_PREFIX = 'cupoflow:onboarding:tour-done:';
@@ -35,7 +44,7 @@ export function isOnboardingEligible(
   tenantSlug: string | undefined,
   canManageCatalog: boolean,
 ): boolean {
-  return Boolean(tenantSlug && tenantSlug !== DEMO_TENANT_SLUG && canManageCatalog);
+  return Boolean(tenantSlug && !isDemoTenantSlug(tenantSlug) && canManageCatalog);
 }
 
 export function markJustRegistered(): void {

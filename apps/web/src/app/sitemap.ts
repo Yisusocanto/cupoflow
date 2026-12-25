@@ -1,68 +1,54 @@
 import type { MetadataRoute } from 'next';
 import { SITE_URL } from '@/lib/legal';
-import { COMPARISON_PAGES, VERTICAL_PAGES } from '@/lib/seo-pages';
+import { COMPARISON_SLUG_PAIRS, VERTICAL_SLUG_PAIRS } from '@/lib/seo-pages';
+
+function localizedEntry(
+  enPath: string,
+  esPath: string,
+  lastModified: Date,
+  changeFrequency: MetadataRoute.Sitemap[number]['changeFrequency'],
+  priority: number,
+): MetadataRoute.Sitemap {
+  const enUrl = `${SITE_URL}${enPath}`;
+  const esUrl = `${SITE_URL}/es${esPath}`;
+  const languages = {
+    en: enUrl,
+    es: esUrl,
+    'x-default': enUrl,
+  };
+
+  return [
+    { url: enUrl, lastModified, changeFrequency, priority, alternates: { languages } },
+    { url: esUrl, lastModified, changeFrequency, priority, alternates: { languages } },
+  ];
+}
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const lastModified = new Date();
 
-  const verticalEntries: MetadataRoute.Sitemap = VERTICAL_PAGES.map((page) => ({
-    url: `${SITE_URL}/para/${page.slug}`,
-    lastModified,
-    changeFrequency: 'monthly',
-    priority: 0.85,
-  }));
+  const verticalEntries = VERTICAL_SLUG_PAIRS.flatMap((pair) =>
+    localizedEntry(`/for/${pair.en}`, `/para/${pair.es}`, lastModified, 'monthly', 0.85),
+  );
 
-  const comparisonEntries: MetadataRoute.Sitemap = COMPARISON_PAGES.map((page) => ({
-    url: `${SITE_URL}/comparar/${page.slug}`,
-    lastModified,
-    changeFrequency: 'monthly',
-    priority: 0.8,
-  }));
+  const comparisonEntries = COMPARISON_SLUG_PAIRS.flatMap((pair) =>
+    localizedEntry(`/compare/${pair.en}`, `/comparar/${pair.es}`, lastModified, 'monthly', 0.8),
+  );
 
   return [
-    {
-      url: SITE_URL,
+    ...localizedEntry('', '', lastModified, 'weekly', 1),
+    ...localizedEntry('/demo', '/demo', lastModified, 'weekly', 0.9),
+    ...localizedEntry(
+      '/cancellation-calculator',
+      '/calculadora-cancelaciones',
       lastModified,
-      changeFrequency: 'weekly',
-      priority: 1,
-    },
-    {
-      url: `${SITE_URL}/demo`,
-      lastModified,
-      changeFrequency: 'weekly',
-      priority: 0.9,
-    },
-    {
-      url: `${SITE_URL}/calculadora-cancelaciones`,
-      lastModified,
-      changeFrequency: 'weekly',
-      priority: 0.9,
-    },
+      'weekly',
+      0.9,
+    ),
     ...verticalEntries,
     ...comparisonEntries,
-    {
-      url: `${SITE_URL}/register`,
-      lastModified,
-      changeFrequency: 'monthly',
-      priority: 0.8,
-    },
-    {
-      url: `${SITE_URL}/login`,
-      lastModified,
-      changeFrequency: 'monthly',
-      priority: 0.5,
-    },
-    {
-      url: `${SITE_URL}/terminos`,
-      lastModified,
-      changeFrequency: 'yearly',
-      priority: 0.3,
-    },
-    {
-      url: `${SITE_URL}/privacidad`,
-      lastModified,
-      changeFrequency: 'yearly',
-      priority: 0.3,
-    },
+    ...localizedEntry('/register', '/register', lastModified, 'monthly', 0.8),
+    ...localizedEntry('/login', '/login', lastModified, 'monthly', 0.5),
+    ...localizedEntry('/terms', '/terminos', lastModified, 'yearly', 0.3),
+    ...localizedEntry('/privacy', '/privacidad', lastModified, 'yearly', 0.3),
   ];
 }
